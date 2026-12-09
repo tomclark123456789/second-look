@@ -1,0 +1,68 @@
+// Serverless function (Vercel): sends the trader's screenshots and prompt to Claude
+// and returns the written answer. The Anthropic API key stays on the server.
+//
+// Environment variables (Vercel → Project → Settings → Environment Variables):
+//   ANTHROPIC_API_KEY  required — from console.anthropic.com
+//   ANTHROPIC_MODEL    optional — defaults to claude-sonnet-5-5
+//   ACCESS_CODE        optional — if set, visitors must enter this code before the AI will run
+//   HOURLY_LIMIT       optional — max AI requests per visitor per hour (default 20)
+
+export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '4.5mb' } } };
+
+const MAX_IMAGES = 4;
+const hits = new Map(); // simple per-visitor limit (resets when the server instance restarts)
+
+function limited(ip) {
+  const max = parseInt(process.env.HOURLY_LIMIT || '20', 10);
+  const now = Date.now(), hour = 3600_000;
+  const list = (hits.get(ip) || []).filter(t => now - t < hour);
+  if (list.length >= max) { hits.set(ip, list); return true; }
+  list.push(now); hits.set(ip, list);
+  return false;
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return res.status(500).json({ error: 'The server has no ANTHROPIC_API_KEY set yet.' });
+
+  const code = process.env.ACCESS_CODE;
+  if (code && req.headers['x-access-code'] !== code) return res.status(401).json({ error: 'Access code needed' });
+
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  if (limited(ip)) return res.status(429).json({ error: 'Too many reviews this hour — try again later.' });
+
+  const { prompt, images = [] } = req.body || {};
+  if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'Missing prompt' });
+  if (!Array.isArray(images) || images.length > MAX_IMAGES) return res.status(400).json({ error: 'Up to 4 images' });
+
+  const content = [];
+  for (const im of images) {
+    const type = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(im?.media_type) ? im.media_type : 'image/jpeg';
+    if (typeof im?.data !== 'string') return res.status(400).json({ error: 'Bad image' });
+    content.push({ type: 'image', source: { type: 'base64', media_type: type, data: im.data } });
+  }
+  content.push({ type: 'text', text: prompt.slice(0, 20000) });
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+        max_tokens: 4096,
+        messages: [{ role: 'user', content }],
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = d?.error?.message || `AI request failed (${r.status})`;
+      return res.status(r.status === 429 ? 429 : 502).json({ error: msg });
+    }
+    const text = (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    return res.status(200).json({ text, truncated: d.stop_reason === 'max_tokens' });
+  } catch (e) {
+    return res.status(502).json({ error: 'Could not reach the AI right now' });
+  }
+}

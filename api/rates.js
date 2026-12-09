@@ -14,6 +14,7 @@ async function oandaRate(from, to) {
   const host = process.env.OANDA_ENV === 'live' ? 'api-fxtrade.oanda.com' : 'api-fxpractice.oanda.com';
   const acct = process.env.OANDA_ACCOUNT_ID;
   const headers = { Authorization: `Bearer ${process.env.OANDA_API_KEY}` };
+  // OANDA lists each pair one way round only, so try both directions.
   for (const [inst, invert] of [[`${from}_${to}`, false], [`${to}_${from}`, true]]) {
     try {
       const d = await getJson(`https://${host}/v3/accounts/${acct}/pricing?instruments=${inst}`, headers);
@@ -58,6 +59,7 @@ export default async function handler(req, res) {
     } else {
       out = await freeRate(from, to);
     }
+    // Cache briefly at the edge: live prices for 30s, daily rates for an hour.
     res.setHeader('Cache-Control', `s-maxage=${out.source === 'OANDA live' ? 30 : 3600}, stale-while-revalidate=60`);
     return res.status(200).json(out);
   } catch (e) {
