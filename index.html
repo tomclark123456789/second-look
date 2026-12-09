@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot Size Calculator</title>
+<meta name="description" content="Forex lot size calculator: work out your position size from account currency, balance, risk %, stop loss in pips and currency pair, using up-to-date exchange rates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2B2E34;--panel:#35393F;--panel2:#40454D;--line:#50565F;--ink:#FFFFFF;--mute:#C9CED6;--acc:#15803D;--accH:#166534;--red:#DC2626;--good:#4ADE80;--bad:#F87171}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font-family:'Space Grotesk',Inter,sans-serif;margin:0;line-height:1.1;font-size:clamp(28px,4vw,40px)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:28px max(4vw,16px) 48px}
+.muted{color:var(--mute)}.small{font-size:13px}.hide{display:none!important}
+.calc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start;margin-top:20px}
+@media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.cf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cf .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--mute)}
+input,select{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:16px}
+.rate{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--panel2);font-size:14px}
+.rate b{font-family:'Space Grotesk';font-size:17px}
+.btn{border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn:hover{background:var(--accH)}
+.big{background:var(--acc);color:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.big span{font-size:14px;opacity:.9}.big b{font-family:'Space Grotesk';font-size:clamp(40px,6vw,60px);line-height:1}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.kv div,.box{background:var(--panel2);border-radius:12px;padding:12px 14px}
+.kv span{display:block;font-size:13px;color:var(--mute)}.kv b{font-family:'Space Grotesk';font-size:22px;white-space:nowrap}
+.box{margin-top:14px;font-size:14px}.box b{display:block;font-size:12px;color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--good)}
+.err{color:var(--bad);font-weight:600}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute);padding:20px max(4vw,16px)}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>Lot size calculator</h1>
+<p class="muted" style="margin:6px 0 0">Work out your position size from your balance, risk and stop loss.</p>
+<div class="calc">
+<form class="card" id="f" novalidate>
+<div class="cf">
+<label class="f">Account currency<select id="acc"></select></label>
+<label class="f">Account balance<input type="number" id="bal" min="0" step="any" inputmode="decimal" value="1000"></label>
+<label class="f">Risk %<input type="number" id="risk" min="0" step="0.1" inputmode="decimal" value="1"></label>
+<label class="f">Stop loss (pips)<input type="number" id="stop" min="0" step="0.1" inputmode="decimal" value="20"></label>
+<label class="f full">Currency pair<select id="pair"></select></label>
+</div>
+<div class="rate" id="rateBox"><span><span class="muted">Exchange rate</span><br><b id="rateTxt">—</b><br><span class="small muted" id="rateSrc"></span></span><button class="btn" type="button" id="refresh">Refresh</button></div>
+<label class="f hide" id="manualWrap" style="margin-top:12px"><span id="manualLbl">Enter rate manually</span><input type="number" id="manual" min="0" step="any" inputmode="decimal"></label>
+<p class="small muted" style="margin:14px 0 0">Pip = 0.0001, or 0.01 for JPY pairs. One standard lot = 100,000 units of the base currency.</p>
+</form>
+<section class="card" aria-live="polite">
+<div class="big"><span>Position size</span><b id="oLots">—</b><span id="oSub">standard lots</span></div>
+<div class="kv">
+<div><span>Amount at risk</span><b id="oRisk">—</b></div>
+<div><span>Units</span><b id="oUnits">—</b></div>
+<div><span>Mini lots (0.1)</span><b id="oMini">—</b></div>
+<div><span>Micro lots (0.01)</span><b id="oMicro">—</b></div>
+<div><span>Pip value per standard lot</span><b id="oPip">—</b></div>
+<div><span>Pip value at your size</span><b id="oPipYou">—</b></div>
+</div>
+<div class="box"><b>Rounded to 0.01 lots</b><span id="oRound">—</span><div class="bar"><i id="oBar" style="width:0"></i></div></div>
+<p class="small err" id="oErr" style="margin:12px 0 0"></p>
+</section>
+</div>
+</main>
+<footer>For education only. Not financial advice. Check position size with your broker before placing a trade.</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const CCY=['GBP','USD','EUR','JPY','AUD','CAD','CHF','NZD'];
+const PAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
+$('#acc').innerHTML=CCY.map(c=>`<option>${c}</option>`).join('');
+$('#pair').innerHTML=PAIRS.map(p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`).join('');
+const LK='lotcalc-v1';
+try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v)for(const k of ['acc','bal','risk','stop','pair'])if(v[k]!=null)$('#'+k).value=v[k]}catch(e){}
+const money=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,maximumFractionDigits:c==='JPY'?0:2}).format(v)}catch(e){return v.toFixed(2)+' '+c}};
+let rate=null,rateKey='',reqId=0;
+
+async function loadRate(force){
+ const A=$('#acc').value,Q=$('#pair').value.slice(3),key=A+Q;
+ if(!force&&key===rateKey&&rate)return;
+ rateKey=key;rate=null;
+ if(A===Q){rate=1;$('#rateBox').classList.add('hide');$('#manualWrap').classList.add('hide');calc();return}
+ $('#rateBox').classList.remove('hide');$('#rateTxt').textContent='Loading…';$('#rateSrc').textContent='';calc();
+ const id=++reqId;
+ try{const r=await fetch(`/api/rates?from=${A}&to=${Q}`);const d=await r.json();if(id!==reqId)return;
+  if(!r.ok||!(d.rate>0))throw new Error();
+  rate=d.rate;$('#manualWrap').classList.add('hide');
+  $('#rateTxt').textContent=`1 ${A} = ${rate.toFixed(Q==='JPY'?3:5)} ${Q}`;
+  $('#rateSrc').textContent=d.source+(d.time?' · '+(d.source==='OANDA live'?new Date(d.time).toLocaleTimeString('en-GB'):d.time):'');
+ }catch(e){if(id!==reqId)return;
+  $('#rateTxt').textContent='Couldn’t load the rate';$('#rateSrc').textContent='Enter it below, or press Refresh.';
+  $('#manualLbl').textContent=`Enter rate: 1 ${A} = ? ${Q}`;$('#manualWrap').classList.remove('hide');}
+ calc();}
+
+function calc(){
+ const A=$('#acc').value,P=$('#pair').value,Q=P.slice(3),pip=Q==='JPY'?0.01:0.0001;
+ const bal=parseFloat($('#bal').value),risk=parseFloat($('#risk').value),stop=parseFloat($('#stop').value);
+ const R=rate||parseFloat($('#manual').value);
+ try{localStorage.setItem(LK,JSON.stringify({acc:A,bal:$('#bal').value,risk:$('#risk').value,stop:$('#stop').value,pair:P}))}catch(e){}
+ const set=(id,t)=>$(id).textContent=t;
+ let err='';if(!(bal>0))err='Enter your account balance.';else if(!(risk>0))err='Enter the % you want to risk.';else if(!(stop>0))err='Enter your stop loss in pips.';else if(!(R>0))err='Waiting for the exchange rate…';
+ if(err){['#oLots','#oRisk','#oUnits','#oMini','#oMicro','#oPip','#oPipYou','#oRound'].forEach(i=>set(i,'—'));$('#oBar').style.width='0';set('#oErr',err);return}
+ const riskAmt=bal*risk/100,pipStd=100000*pip/R,lots=riskAmt/(stop*pipStd);
+ set('#oLots',lots.toFixed(2));set('#oSub',`standard lots · risking ${risk}% of ${money(bal,A)}`);
+ set('#oRisk',money(riskAmt,A));set('#oUnits',Math.round(lots*100000).toLocaleString('en-GB'));
+ set('#oMini',(lots*10).toFixed(2));set('#oMicro',(lots*100).toFixed(1));
+ set('#oPip',money(pipStd,A));set('#oPipYou',money(pipStd*lots,A));
+ const r2=Math.floor(lots*100)/100,act=r2*pipStd*stop;
+ set('#oRound',r2>0?`${r2.toFixed(2)} lots risks ${money(act,A)} (${(act/bal*100).toFixed(2)}% of balance)`:'Below 0.01 lots — the smallest size most brokers allow.');
+ $('#oBar').style.width=Math.min(100,act/riskAmt*100)+'%';
+ set('#oErr',risk>2?'Heads up: risking more than 2% per trade is aggressive for most strategies.':'');}
+
+['#bal','#risk','#stop','#manual'].forEach(id=>$(id).addEventListener('input',calc));
+['#acc','#pair'].forEach(id=>$(id).addEventListener('change',()=>loadRate(false)));
+$('#refresh').addEventListener('click',()=>loadRate(true));
+$('#f').addEventListener('submit',e=>e.preventDefault());
+loadRate(true);
+}
+</script>
+</body>
+</html>
