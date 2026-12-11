@@ -231,6 +231,7 @@ textarea{min-height:84px;resize:vertical}
 .tscore{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;background:var(--panel2);min-height:58px}
 .tscore b{font-family:'Space Grotesk';font-size:28px}.tscore small{display:block;color:var(--mute);font-size:13px}
 .tscore.ok b{color:var(--good)}.tscore.no b{color:var(--bad)}
+.ttf-sub{text-transform:none;letter-spacing:0;font-weight:400;font-size:13px}
 .ttf{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 0 6px}
 .trow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--panel2);margin-bottom:6px;min-height:52px;cursor:pointer}
 .trow input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}.trow .tt{flex:1}.trow .tw{font-size:13px;color:var(--mute);white-space:nowrap}
@@ -890,7 +891,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.0 · three pattern options</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.1 · for entry label</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1127,7 +1128,7 @@ function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
  $('#tscore').className='tscore '+(ok?'ok':'no');
  $('#tscore').innerHTML=`<b>${sc.pct}%</b><span><strong>${ok?'Meets your checklist':'Not ready yet'}</strong><small>${sc.miss.length?'Required not met: '+esc(sc.miss.join(', ')):`Minimum ${minScore}%`}</small></span>`;
  const groups=[];rules.forEach((r,i)=>{const g=r.tf||'Other';let G=groups.find(x=>x.n===g);if(!G)groups.push(G={n:g,items:[]});G.items.push([r,i])});
- $('#tlist').innerHTML=groups.map(G=>`<div class="ttf">${esc(G.n)}</div>`+G.items.map(([r,i])=>{const id=ruleId(r,i),v=sl.ticks[id],txt=esc((x=>x.charAt(0).toUpperCase()+x.slice(1))(r.choice?'Continuation / reversal pattern <small class="muted">— either or</small>':r.t.replace(/^(Weekly|Daily|4H|4 hour|15\/30 min):\s*/i,''))).replace('&lt;small class=&quot;muted&quot;&gt;','<small class="muted">').replace('&lt;/small&gt;','</small>');
+ $('#tlist').innerHTML=groups.map(G=>`<div class="ttf">${esc(G.n)}${G.n==='Extra confluence'?' <span class="ttf-sub">— for entry</span>':''}</div>`+G.items.map(([r,i])=>{const id=ruleId(r,i),v=sl.ticks[id],txt=esc((x=>x.charAt(0).toUpperCase()+x.slice(1))(r.choice?'Continuation / reversal pattern <small class="muted">— either or</small>':r.t.replace(/^(Weekly|Daily|4H|4 hour|15\/30 min):\s*/i,''))).replace('&lt;small class=&quot;muted&quot;&gt;','<small class="muted">').replace('&lt;/small&gt;','</small>');
   if(r.choice)return `<div class="trow ch ${v?'met':''}"><span class="tt">${txt}${r.req?'<span class="req">REQUIRED</span>':''}</span><div class="tchoice" role="group" aria-label="${esc(r.t)}">${r.choice.map(c=>`<button type="button" data-rid="${esc(id)}" data-c="${esc(c)}" aria-pressed="${v===c}">${esc(c)}</button>`).join('')}</div><span class="tw">${+r.w||0}%</span></div>`;
   return `<label class="trow ${v===true?'met':''}"><input type="checkbox" data-rid="${esc(id)}" ${v===true?'checked':''}><span class="tt">${txt}${r.req?'<span class="req">REQUIRED</span>':''}</span><span class="tw">${+r.w||0}%</span></label>`}).join('')).join('');}
 $('#tslots').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(!b)return;slot=+b.dataset.slot;saveTrades();drawTrades();});
