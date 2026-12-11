@@ -890,7 +890,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 2.8 · round number check</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 2.9 · R:R and session checks</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -912,7 +912,9 @@ const DEFAULT_RULES=[
  {id:'h-ema',tf:'4 hour',t:'4H: EMA acting as support / resistance',w:5},
  {id:'l-candle',tf:'15 / 30 min',t:'15/30 min: candlestick pattern (entry confirmation)',w:10},
  {id:'l-break',tf:'15 / 30 min',t:'15/30 min: break / continuation pattern',w:10},
- {id:'x-round',tf:'Extra confluence',t:'Round psychological level at or near the area of interest (e.g. 1.2500, 150.00)',w:5}];
+ {id:'x-round',tf:'Extra confluence',t:'Round psychological level at or near the area of interest (e.g. 1.2500, 150.00)',w:5},
+ {id:'x-rr',tf:'Extra confluence',t:'Minimum 1:2 risk to reward, with no area of interest in the way of the take profit',w:5},
+ {id:'x-session',tf:'Extra confluence',t:'Good session time — London 8:00–10:30 or New York 13:30–16:00 (UK time)',w:5}];
 const MODES={entry:'Potential entry',live:'Live trade',closed:'Closed trade'};
 let mode='entry', imgs=[], rules=DEFAULT_RULES.map(r=>({...r})), minScore=80, reviews=[], db=null, uid=null, sample=null, busy=false;
 
@@ -1107,7 +1109,7 @@ $('#resetRules').addEventListener('click',()=>{rules=DEFAULT_RULES.map(r=>({...r
 $('#minScore').addEventListener('input',e=>{minScore=Math.max(0,Math.min(100,+e.target.value||0))});
 $('#saveRules').addEventListener('click',async()=>{rules=rules.filter(r=>r.t.trim());drawRules();drawTrades();const tot=rules.reduce((a,r)=>a+(+r.w||0),0);
  if(!db||!uid){$('#ruleMsg').textContent='Using this checklist for this visit. It will be kept in this browser.';return}
- try{await db.collection('data/users/'+uid).doc('checklist').set({v:6,rules:JSON.parse(JSON.stringify(rules)),minScore});$('#ruleMsg').textContent='Saved.'}
+ try{await db.collection('data/users/'+uid).doc('checklist').set({v:7,rules:JSON.parse(JSON.stringify(rules)),minScore});$('#ruleMsg').textContent='Saved.'}
  catch(e){$('#ruleMsg').textContent='Couldn’t save right now.'}});
 drawRules();drawJournal();
 /* ---- trade checklists (3 slots) ---- */
@@ -1187,7 +1189,7 @@ const sampleP=(async()=>{try{return await claude.use('sample')}catch(e){return n
  if(!sample)$('#aiNote').textContent='AI review isn’t available right now.'})();
 (async()=>{try{db=await claude.use('db');const user=await claude.use('user');if(db&&user)uid=await user.id()}catch(e){db=null}
  if(!db||!uid)return;
- try{const s=await db.collection('data/users/'+uid).doc('checklist').get();if(s.exists){const d=s.data();if(d.v===6&&Array.isArray(d.rules)&&d.rules.length)rules=d.rules.map((r,i)=>({id:String(r.id||('c'+i)),tf:r.tf?String(r.tf):undefined,choice:Array.isArray(r.choice)?r.choice.map(String):undefined,t:String(r.t||''),w:+r.w||0,req:!!r.req}));if(typeof d.minScore==='number')minScore=d.minScore;drawRules();drawTrades()}}catch(e){}
+ try{const s=await db.collection('data/users/'+uid).doc('checklist').get();if(s.exists){const d=s.data();if(d.v===7&&Array.isArray(d.rules)&&d.rules.length)rules=d.rules.map((r,i)=>({id:String(r.id||('c'+i)),tf:r.tf?String(r.tf):undefined,choice:Array.isArray(r.choice)?r.choice.map(String):undefined,t:String(r.t||''),w:+r.w||0,req:!!r.req}));if(typeof d.minScore==='number')minScore=d.minScore;drawRules();drawTrades()}}catch(e){}
  try{const s=await db.collection('data/users/'+uid).doc('trades').get();if(s.exists){const d=s.data();if(Array.isArray(d.slots)&&d.slots.length===3){slots=d.slots.map(x=>({pair:String(x.pair||'EURUSD'),ticks:x.ticks||{}}));drawTrades()}}}catch(e){}
  const t=setTimeout(()=>{if(!reviews.length)$('#jl').insertAdjacentHTML('afterbegin','<p class="muted small">Still loading your journal…</p>')},10000);
  col().orderBy('created','desc').limit(200).onSnapshot(snap=>{clearTimeout(t);const local=reviews.filter(r=>String(r.id).startsWith('local'));
