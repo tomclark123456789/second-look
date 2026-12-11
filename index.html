@@ -32,44 +32,164 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </head>
 <body>
 <script>
-/* Standalone runtime: gives the app the same claude.use() interface it has on claude.ai,
-   backed by this site's own server (AI) and the browser's storage (journal, checklist, progress). */
+/* Second Look standalone runtime.
+   Gives the app the same claude.use() interface it has on claude.ai:
+   - sample: AI reviews through this site's /api/review
+   - db: the signed-in user's cloud storage (Supabase), or this browser's storage when signed out
+   - user: the signed-in user's id
+   - downloads: save a file */
 (function(){
- const ACC='sl-access-code';
+ const ACC='sl-access-code', MIGRATED='sl-migrated-';
  const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b);});
+ let sb=null, session=null, cfg={};
+
+ /* ---------- start-up: config + Supabase session ---------- */
+ const ready=(async()=>{
+  try{cfg=await (await fetch('/api/config')).json();}catch(e){cfg={};}
+  if(cfg.url&&cfg.anon){
+   try{
+    const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    sb=m.createClient(cfg.url,cfg.anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    session=(await sb.auth.getSession()).data.session;
+    sb.auth.onAuthStateChange((ev,s)=>{
+     const was=session?.user?.id;session=s;
+     if(ev==='PASSWORD_RECOVERY'){openAuth('newpass');return;}
+     if((s?.user?.id||null)!==(was||null))location.reload();
+    });
+    if(session)await migrateLocal();
+   }catch(e){console.warn('Accounts unavailable',e);sb=null;}
+  }
+  drawAccount();
+ })();
+
+ /* ---------- AI ---------- */
  async function ask(input,opts={}){
+  await ready;
   const prompt=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');
   const images=await Promise.all((opts.images||[]).map(async b=>({media_type:b.type||'image/jpeg',data:await toB64(b)})));
   for(let attempt=0;attempt<2;attempt++){
    const headers={'Content-Type':'application/json'};let code='';try{code=localStorage.getItem(ACC)||''}catch(e){}
    if(code)headers['x-access-code']=code;
+   if(session?.access_token)headers['Authorization']='Bearer '+session.access_token;
    const r=await fetch('/api/review',{method:'POST',headers,body:JSON.stringify({prompt,images,tier:opts.modelTier||'default'}),signal:opts.signal});
-   if(r.status===401){const c=prompt_('This app needs an access code. Enter it to continue:');if(!c)throw {code:'not_granted',message:'Access code needed'};try{localStorage.setItem(ACC,c.trim())}catch(e){}continue;}
    const d=await r.json().catch(()=>({}));
+   if(r.status===401&&d.code==='login'){openAuth('signin','Sign in to use AI reviews.');throw {code:'not_granted',message:'Sign in to use AI reviews'};}
+   if(r.status===401){const c=window.prompt('This app needs an access code. Enter it to continue:');if(!c)throw {code:'not_granted',message:'Access code needed'};try{localStorage.setItem(ACC,c.trim())}catch(e){}continue;}
    if(!r.ok)throw {code:r.status===429?'rate_limited':'error',message:d.error||('HTTP '+r.status)};
    if(opts.onText)try{opts.onText({text:d.text,delta:d.text})}catch(e){}
    return {text:d.text,truncated:!!d.truncated};}
   throw {code:'not_granted',message:'Access code not accepted'};}
- function prompt_(msg){return window.prompt(msg);}
  ask.limits=async()=>({images:true});
- /* tiny local "database" with the same shape the app uses */
- const K=p=>'sl-db:'+p, read=p=>{try{return JSON.parse(localStorage.getItem(K(p))||'{}')}catch(e){return {}}};
- const listeners={};
- const write=(p,o)=>{try{localStorage.setItem(K(p),JSON.stringify(o))}catch(e){throw new Error('Storage full')}(listeners[p]||[]).forEach(f=>f());};
+
+ /* ---------- storage: same shape the app uses ---------- */
+ const listeners={};const fire=p=>(listeners[p]||[]).forEach(f=>f());
+ const sortLimit=(docs,field,dir,n)=>{if(field)docs.sort((a,b)=>((a.data()[field]>b.data()[field])?1:-1)*(dir==='desc'?-1:1));return n?docs.slice(0,n):docs;};
+ /* browser storage (signed out) */
+ const K=p=>'sl-db:'+p, lread=p=>{try{return JSON.parse(localStorage.getItem(K(p))||'{}')}catch(e){return {}}};
+ const lwrite=(p,o)=>{try{localStorage.setItem(K(p),JSON.stringify(o))}catch(e){throw new Error('Storage full')}fire(p);};
+ const local={
+  list:async p=>Object.entries(lread(p)).map(([id,v])=>({id,data:()=>v})),
+  get:async(p,id)=>{const o=lread(p);return {exists:id in o,id,data:()=>o[id]};},
+  set:async(p,id,d)=>{const o=lread(p);o[id]=JSON.parse(JSON.stringify(d));lwrite(p,o);},
+  del:async(p,id)=>{const o=lread(p);delete o[id];lwrite(p,o);}};
+ /* cloud storage (signed in) — table user_docs(user_id, path, doc_id, data) */
+ const cloud={
+  list:async p=>{const {data,error}=await sb.from('user_docs').select('doc_id,data').eq('path',p);if(error)throw error;return (data||[]).map(r=>({id:r.doc_id,data:()=>r.data}));},
+  get:async(p,id)=>{const {data,error}=await sb.from('user_docs').select('data').eq('path',p).eq('doc_id',id).maybeSingle();if(error)throw error;return {exists:!!data,id,data:()=>data?data.data:undefined};},
+  set:async(p,id,d)=>{const {error}=await sb.from('user_docs').upsert({user_id:session.user.id,path:p,doc_id:String(id),data:JSON.parse(JSON.stringify(d)),updated_at:new Date().toISOString()},{onConflict:'user_id,path,doc_id'});if(error)throw error;fire(p);},
+  del:async(p,id)=>{const {error}=await sb.from('user_docs').delete().eq('path',p).eq('doc_id',String(id));if(error)throw error;fire(p);}};
+ const store=()=>(sb&&session)?cloud:local;
  function collection(path){
-  const snap=(field,dir,n)=>{let docs=Object.entries(read(path)).map(([id,v])=>({id,data:()=>v}));if(field)docs.sort((a,b)=>((a.data()[field]>b.data()[field])?1:-1)*(dir==='desc'?-1:1));if(n)docs=docs.slice(0,n);return {docs};};
-  const q=(field,dir,n)=>({orderBy:(f,d)=>q(f,d,n),limit:m=>q(field,dir,m),get:async()=>snap(field,dir,n),
-   onSnapshot:(cb)=>{const f=()=>cb(snap(field,dir,n));(listeners[path]=listeners[path]||[]).push(f);setTimeout(f,0);return ()=>{listeners[path]=(listeners[path]||[]).filter(x=>x!==f)};}});
-  return {...q(),doc:id=>({
-   get:async()=>{const o=read(path);return {exists:id in o,id,data:()=>o[id]};},
-   set:async d=>{const o=read(path);o[id]=JSON.parse(JSON.stringify(d));write(path,o);},
-   delete:async()=>{const o=read(path);delete o[id];write(path,o);}})};}
+  const q=(field,dir,n)=>({orderBy:(f,d)=>q(f,d,n),limit:m=>q(field,dir,m),
+   get:async()=>({docs:sortLimit(await store().list(path),field,dir,n)}),
+   onSnapshot:(cb,err)=>{const f=()=>store().list(path).then(d=>cb({docs:sortLimit(d,field,dir,n)})).catch(e=>err&&err(e));(listeners[path]=listeners[path]||[]).push(f);setTimeout(f,0);return ()=>{listeners[path]=(listeners[path]||[]).filter(x=>x!==f)};}});
+  return {...q(),doc:id=>({get:()=>store().get(path,id),set:d=>store().set(path,id,d),delete:()=>store().del(path,id)})};}
+
+ /* first sign-in on this browser: copy browser-saved data into the account (never overwrites) */
+ async function migrateLocal(){
+  const uid=session.user.id;try{if(localStorage.getItem(MIGRATED+uid))return;}catch(e){return;}
+  const rows=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('sl-db:'))continue;
+   const path=k.slice(6).replace(/^data\/users\/me(\/|$)/,`data/users/${uid}$1`);let o={};try{o=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
+   Object.entries(o).forEach(([id,d])=>rows.push({user_id:uid,path,doc_id:String(id),data:d,updated_at:new Date().toISOString()}));}
+  try{for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('user_docs').upsert(rows.slice(i,i+200),{onConflict:'user_id,path,doc_id',ignoreDuplicates:true});if(error)throw error;}
+   localStorage.setItem(MIGRATED+uid,'1');}catch(e){console.warn('Could not copy browser data to account',e);}}
+
+ /* ---------- account button + sign-in dialog ---------- */
+ const css=`.acct{display:flex;align-items:center;flex:none}
+@media(max-width:900px){.top .wrap>nav{order:2}.acct{order:1;margin-left:8px}}
+.acct button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:grid;place-items:center;padding:0;position:relative}
+.acct button svg{width:22px;height:22px}
+.acct button.in{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.adlg{border:0;padding:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.adlg::backdrop{background:rgba(10,12,16,.7)}
+.adlg form{padding:24px;display:flex;flex-direction:column;gap:12px}
+.adlg h2{font-size:22px;margin:0}.adlg p{margin:0;color:var(--mute);font-size:14px}
+.adlg label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.adlg input{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:0 12px;font-size:16px}
+.adlg .go2{min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:16px}
+.adlg .lnk{border:0;background:none;color:var(--good);font-weight:600;padding:4px 0;min-height:32px;align-self:flex-start}
+.adlg .msg{font-size:14px;min-height:20px}.adlg .msg.err{color:var(--bad)}.adlg .msg.ok{color:var(--good)}
+.adlg .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:22px}
+`;
+ function drawAccount(){
+  if(!sb)return;const wrap=document.querySelector('.top .wrap');if(!wrap)return;
+  if(!document.getElementById('acctCss')){const st=document.createElement('style');st.id='acctCss';st.textContent=css;document.head.append(st);}
+  let box=document.getElementById('acct');if(!box){box=document.createElement('div');box.id='acct';box.className='acct';wrap.append(box);}
+  if(session){const em=session.user.email||'Account',q=em.replace(/"/g,'&quot;');box.innerHTML=`<button type="button" class="in" id="acctBtn" title="Signed in as ${q}" aria-label="Account: signed in as ${q}">${(em[0]||'A').toUpperCase().replace('<','')}</button>`;}
+  else box.innerHTML='<button type="button" id="acctBtn" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>';
+  document.getElementById('acctBtn').onclick=()=>openAuth(session?'account':'signin');}
+ let dlg=null;
+ function openAuth(mode,note){
+  if(!sb)return;if(!dlg){dlg=document.createElement('dialog');dlg.className='adlg';document.body.append(dlg);}
+  const views={
+   signin:`<h2>Sign in</h2><p>${note||'Your journal, checklists and progress are saved to your account and sync across your devices.'}</p>
+    <label>Email<input type="email" name="email" autocomplete="email" required></label>
+    <label>Password<input type="password" name="pw" autocomplete="current-password" required minlength="6"></label>
+    <button class="go2" type="submit">Sign in</button><div class="msg" aria-live="polite"></div>
+    <button type="button" class="lnk" data-m="signup">New here? Create an account</button><button type="button" class="lnk" data-m="forgot">Forgotten your password?</button>`,
+   signup:`<h2>Create your account</h2><p>Anything you've already saved on this device is copied into your account.</p>
+    <label>Email<input type="email" name="email" autocomplete="email" required></label>
+    <label>Password<input type="password" name="pw" autocomplete="new-password" required minlength="8"><small style="font-weight:400;color:var(--mute)">At least 8 characters</small></label>
+    <button class="go2" type="submit">Create account</button><div class="msg" aria-live="polite"></div>
+    <button type="button" class="lnk" data-m="signin">Already have an account? Sign in</button>`,
+   forgot:`<h2>Reset your password</h2><p>We'll email you a link to set a new one.</p>
+    <label>Email<input type="email" name="email" autocomplete="email" required></label>
+    <button class="go2" type="submit">Send reset link</button><div class="msg" aria-live="polite"></div>
+    <button type="button" class="lnk" data-m="signin">Back to sign in</button>`,
+   newpass:`<h2>Set a new password</h2>
+    <label>New password<input type="password" name="pw" autocomplete="new-password" required minlength="8"></label>
+    <button class="go2" type="submit">Save password</button><div class="msg" aria-live="polite"></div>`,
+   account:`<h2>Your account</h2><p>Signed in as <b style="color:var(--ink)">${(session?.user?.email||'').replace(/</g,'&lt;')}</b>. Your journal, checklists and Learn progress are saved to this account.</p>
+    <button class="go2" type="submit" style="background:var(--red)">Sign out</button><div class="msg" aria-live="polite"></div>`};
+  dlg.innerHTML=`<form method="dialog" novalidate>${views[mode]}</form><button type="button" class="x" aria-label="Close">×</button>`;
+  dlg.querySelector('.x').onclick=()=>dlg.close();
+  dlg.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>openAuth(b.dataset.m));
+  const f=dlg.querySelector('form'),msg=f.querySelector('.msg');
+  const say=(t,ok)=>{msg.textContent=t;msg.className='msg '+(ok?'ok':'err');};
+  f.onsubmit=async e=>{e.preventDefault();const em=f.email?.value.trim(),pw=f.pw?.value,btn=f.querySelector('.go2');
+   if(f.email&&!/^\S+@\S+\.\S+$/.test(em)){say('Enter a valid email address.');return;}
+   if(f.pw&&pw.length<(mode==='signin'?6:8)){say(mode==='signin'?'Enter your password.':'Use at least 8 characters.');return;}
+   btn.disabled=true;const back=window.location.origin+'/';
+   try{
+    if(mode==='signin'){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error;say('Signed in — loading your data…',1);}
+    else if(mode==='signup'){const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:back}});if(error)throw error;
+     if(!data.session)say('Check your email and tap the confirmation link to finish creating your account.',1);else say('Account created — loading…',1);}
+    else if(mode==='forgot'){const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:back});if(error)throw error;say('If that email has an account, a reset link is on its way.',1);}
+    else if(mode==='newpass'){const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;say('Password saved.',1);setTimeout(()=>dlg.close(),1200);}
+    else if(mode==='account'){await sb.auth.signOut();}
+   }catch(err){say(err?.message||'Something went wrong — try again.');}
+   btn.disabled=false;};
+  if(!dlg.open)dlg.showModal();
+  setTimeout(()=>f.querySelector('input')?.focus(),50);}
+
  const NS={
   sample:ask,
   db:{collection},
-  user:{id:async()=>'me'},
+  user:{id:async()=>{await ready;return session?.user?.id||'me';}},
   downloads:{save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename||'download';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}}};
- window.claude={use:async n=>NS[n]||null};
+ document.addEventListener('DOMContentLoaded',()=>ready.then(drawAccount));
+ window.claude={use:async n=>{if(n==='db'||n==='user')await ready;return NS[n]||null;}};
 })();
 </script>
 
@@ -891,7 +1011,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.2 · two pattern options</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.3 · accounts</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {

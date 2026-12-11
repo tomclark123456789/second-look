@@ -22,3 +22,12 @@ After adding or changing a variable, redeploy (Deployments → ⋯ → Redeploy)
 ## Storage
 Journal, checklist and Learn progress are saved in the visitor's browser for now.
 Stage 3 adds accounts so they follow the user across devices.
+
+## Accounts (stage 3)
+1. Create a free project at supabase.com.
+2. SQL Editor → New query → paste `supabase-setup.sql` → Run.
+3. Authentication → URL Configuration → set Site URL to your Vercel address.
+4. In Vercel add `SUPABASE_URL` (Project URL) and `SUPABASE_ANON_KEY` (anon / publishable key), then redeploy.
+5. Optional: `REQUIRE_LOGIN` = `1` so only signed-in users can run AI reviews.
+
+Signed-out visitors still work — their data stays in their browser and is copied into their account the first time they sign in.

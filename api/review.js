@@ -6,6 +6,8 @@
 //   ANTHROPIC_MODEL    optional — defaults to claude-sonnet-5-5
 //   ACCESS_CODE        optional — if set, visitors must enter this code before the AI will run
 //   HOURLY_LIMIT       optional — max AI requests per visitor per hour (default 20)
+//   SUPABASE_URL / SUPABASE_ANON_KEY  set for accounts (stage 3)
+//   REQUIRE_LOGIN      optional — set to 1 so only signed-in users can run AI reviews
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '4.5mb' } } };
 
@@ -27,11 +29,25 @@ export default async function handler(req, res) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return res.status(500).json({ error: 'The server has no ANTHROPIC_API_KEY set yet.' });
 
+  // Who is asking? Signed-in users are checked with Supabase; otherwise the optional access code applies.
+  let userId = null;
+  const auth = String(req.headers.authorization || '');
+  if (auth.startsWith('Bearer ') && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) {
+    try {
+      const u = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, {
+        headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: auth },
+      });
+      if (u.ok) userId = (await u.json()).id || null;
+    } catch (e) { /* treat as signed out */ }
+  }
+  if (process.env.REQUIRE_LOGIN === '1' && !userId) {
+    return res.status(401).json({ error: 'Sign in to use AI reviews', code: 'login' });
+  }
   const code = process.env.ACCESS_CODE;
-  if (code && req.headers['x-access-code'] !== code) return res.status(401).json({ error: 'Access code needed' });
+  if (!userId && code && req.headers['x-access-code'] !== code) return res.status(401).json({ error: 'Access code needed' });
 
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  if (limited(ip)) return res.status(429).json({ error: 'Too many reviews this hour — try again later.' });
+  if (limited(userId ? 'u:' + userId : ip)) return res.status(429).json({ error: 'Too many reviews this hour — try again later.' });
 
   const { prompt, images = [] } = req.body || {};
   if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'Missing prompt' });
