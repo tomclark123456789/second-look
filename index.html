@@ -781,7 +781,7 @@ const GL=[
 ['Top-down analysis','Reading the weekly, then daily, then 4 hour before dropping to a lower time frame for the entry.','topdown'],
 ['Wick','The thin line above or below a candle body, showing how far price reached before pulling back.','candles']
 ].sort((a,b)=>a[0].localeCompare(b[0]));
-S.splice(1,0,{id:'practice',n:'Spot the pattern',lead:'Practise on fresh charts. Tap the candle or area the question asks for — every chart is new. Easy mode gives hints and a little leeway; Hard mode hides the hints, makes patterns subtler and adds decoys.',special:'practice',c:[]});
+S.push({id:'practice',n:'Spot the pattern',lead:'Practise on fresh charts. Tap the candle or area the question asks for — every chart is new. Easy mode gives hints and a little leeway; Hard mode hides the hints, makes patterns subtler and adds decoys.',special:'practice',c:[]});
 S.push({id:'glossary',n:'Glossary',lead:'Every term in the guide, A to Z. Tap a term\'s section link to learn more.',special:'glossary',c:[]});
 
 /* ---------- quizzes: [question, options, correct index, why] ---------- */
@@ -1035,7 +1035,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.4 · practice modes & quiz reset</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.5 · practice moved back</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
