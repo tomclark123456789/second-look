@@ -516,6 +516,13 @@ textarea{min-height:84px;resize:vertical}
 .pr-mode button{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:none;color:var(--mute);font-weight:700}
 .pr-mode button[aria-pressed=true]{background:var(--acc);color:#fff}
 .pr-mode button[data-mode=hard][aria-pressed=true]{background:var(--red)}
+.pr-mode button[data-mode=expert][aria-pressed=true]{background:#7C3AED}
+.xp-svg{touch-action:none;cursor:crosshair;max-height:460px}
+.xp-tools{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.xlabs,.xact{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.xlab{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700}
+.xlab small{font-weight:500;color:var(--mute);margin-left:4px}.xlab[aria-pressed=true]{background:#fff;color:#14161A;border-color:#fff}.xlab[aria-pressed=true] small{color:#50565F}
+.xact .btn2:disabled,.xact .lbtn:disabled{opacity:.45;cursor:default}
 .lreset{margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600}
 .lreset:disabled{opacity:.45;cursor:default}.lreset.armed{background:var(--red);border-color:var(--red);color:#fff}
 .lprog-t{align-items:center}
@@ -781,7 +788,7 @@ const GL=[
 ['Top-down analysis','Reading the weekly, then daily, then 4 hour before dropping to a lower time frame for the entry.','topdown'],
 ['Wick','The thin line above or below a candle body, showing how far price reached before pulling back.','candles']
 ].sort((a,b)=>a[0].localeCompare(b[0]));
-S.push({id:'practice',n:'Spot the pattern',lead:'Practise on fresh charts. Tap the candle or area the question asks for — every chart is new. Easy mode gives hints and a little leeway; Hard mode hides the hints, makes patterns subtler and adds decoys.',special:'practice',c:[]});
+S.push({id:'practice',n:'Spot the pattern',lead:'Practise on fresh charts. Tap the candle or area the question asks for — every chart is new. Easy mode gives hints and a little leeway; Hard mode hides the hints, makes patterns subtler and adds decoys; Expert mode has you mark structure, draw areas of interest and necklines, and spot the EMA at work.',special:'practice',c:[]});
 S.push({id:'glossary',n:'Glossary',lead:'Every term in the guide, A to Z. Tap a term\'s section link to learn more.',special:'glossary',c:[]});
 
 /* ---------- quizzes: [question, options, correct index, why] ---------- */
@@ -850,14 +857,14 @@ tools:[['Price is above the EMA. You look for…',['Buys','Sells','Nothing','A w
 
 /* ---------- progress storage (local + account) ---------- */
 const blankP=()=>({ok:0,n:0,streak:0,best:0});
-const normPrac=p=>{if(!p||typeof p!=='object')return {easy:blankP(),hard:blankP()};if('n' in p&&!p.easy)return {easy:{...blankP(),...p},hard:blankP()};return {easy:{...blankP(),...(p.easy||{})},hard:{...blankP(),...(p.hard||{})}};};
+const normPrac=p=>{if(!p||typeof p!=='object')return {easy:blankP(),hard:blankP(),expert:blankP()};if('n' in p&&!p.easy)return {easy:{...blankP(),...p},hard:blankP(),expert:blankP()};return {easy:{...blankP(),...(p.easy||{})},hard:{...blankP(),...(p.hard||{})},expert:{...blankP(),...(p.expert||{})}};};
 let PR={quiz:{},prac:normPrac(null)};
 try{const v=JSON.parse(localStorage.getItem('sl-progress')||'null');if(v)PR={quiz:v.quiz||{},prac:normPrac(v.prac)}}catch(e){}
 let pdb=null,puid=null;
 (async()=>{try{pdb=await claude.use('db');const u=await claude.use('user');puid=pdb&&u?await u.id():null;
  if(pdb&&puid){const d=await pdb.collection('data/users/'+puid).doc('learn').get();if(d.exists){const x=d.data();
   Object.entries(x.quiz||{}).forEach(([k,v])=>{const c=PR.quiz[k];if(!c||(v.best||0)>(c.best||0))PR.quiz[k]=v});
-  const xp=normPrac(x.prac);['easy','hard'].forEach(m=>{if((xp[m].n||0)>(PR.prac[m].n||0))PR.prac[m]=xp[m]});drawProgress();drawPracStats();}}}catch(e){pdb=null}})();
+  const xp=normPrac(x.prac);['easy','hard','expert'].forEach(m=>{if((xp[m].n||0)>(PR.prac[m].n||0))PR.prac[m]=xp[m]});drawProgress();drawPracStats();}}}catch(e){pdb=null}})();
 function saveProgress(){try{localStorage.setItem('sl-progress',JSON.stringify(PR))}catch(e){}
  if(pdb&&puid)pdb.collection('data/users/'+puid).doc('learn').set(PR).catch(()=>{});}
 
@@ -898,8 +905,8 @@ function drawClock(){const c=clockState();
 /* ---------- glossary & practice markup ---------- */
 function glossaryHTML(){return `<div class="lcards gl">${GL.map(g=>{const si=S.findIndex(s=>s.id===g[2]);return `<article class="lcard"><h3><span>${g[0]}</span></h3><p style="margin:0">${g[1]}</p>${si>=0?`<button type="button" class="glink" data-go="${g[2]}">${S[si].n} →</button>`:''}</article>`}).join('')}</div>`;}
 function practiceHTML(){return `<div class="prac card"><div class="pr-top"><div><div class="pr-q" id="prQ">Loading…</div><div class="small muted" id="prHint"></div></div><div class="pr-stats" id="prStats"></div></div>
- <div class="pr-chart" id="prChart"></div><div class="pr-fb" id="prFb" aria-live="polite"></div>
- <div class="pr-btns"><div class="pr-mode" role="group" aria-label="Difficulty"><button type="button" data-mode="easy">Easy</button><button type="button" data-mode="hard">Hard</button></div><select id="prType" aria-label="Pattern type"><option value="all">All patterns</option><option value="candle">Candlestick patterns</option><option value="chart">Chart patterns</option></select><button type="button" class="lbtn nxt" id="prNext">New chart</button></div></div>`;}
+ <div class="pr-chart" id="prChart"></div><div class="xp-tools hide" id="xpTools"></div><div class="pr-fb" id="prFb" aria-live="polite"></div>
+ <div class="pr-btns"><div class="pr-mode" role="group" aria-label="Difficulty"><button type="button" data-mode="easy">Easy</button><button type="button" data-mode="hard">Hard</button><button type="button" data-mode="expert">Expert</button></div><select id="prType" aria-label="Pattern type"><option value="all">All patterns</option><option value="candle">Candlestick patterns</option><option value="chart">Chart patterns</option></select><button type="button" class="lbtn nxt" id="prNext">New chart</button></div></div>`;}
 function quizHTML(id){const qs=QZ[id];if(!qs)return '';return `<div class="lquiz card" data-q="${id}"><div class="qz-head"><h3>Section quiz</h3><span class="small muted" id="qzb-${id}"></span></div><div class="qz-body"></div></div>`;}
 
 const side=document.getElementById('lside'),body=document.getElementById('lbody'),q=document.getElementById('lq');
@@ -946,7 +953,7 @@ Object.keys(QZ).forEach(renderQuiz);
 function drawProgress(){const ids=Object.keys(QZ),done=ids.filter(id=>(PR.quiz[id]?.best||0)>=4).length;
  ids.forEach(id=>{const b=document.getElementById('lb-'+id),best=PR.quiz[id]?.best;if(b)b.innerHTML=best==null?'':best>=4?`<em class="ok">✓ ${best}/5</em>`:`<em>${best}/5</em>`;
   const qb=document.getElementById('qzb-'+id);if(qb)qb.textContent=best==null?'5 questions':`Best score: ${best}/5`;});
- const pb=document.getElementById('lb-practice'),tn=PR.prac.easy.n+PR.prac.hard.n,to=PR.prac.easy.ok+PR.prac.hard.ok;if(pb)pb.innerHTML=tn?`<em>${to}/${tn}</em>`:'';
+ const pb=document.getElementById('lb-practice'),tn=PR.prac.easy.n+PR.prac.hard.n+PR.prac.expert.n,to=PR.prac.easy.ok+PR.prac.hard.ok+PR.prac.expert.ok;if(pb)pb.innerHTML=tn?`<em>${to}/${tn}</em>`:'';
  document.getElementById('lprog').innerHTML=`<div class="lprog-t"><b>Your progress</b><span>${done} of ${ids.length} sections complete</span><button type="button" class="lreset" id="lreset"${Object.keys(PR.quiz).length?'':' disabled'}>Reset quizzes</button></div><div class="lprog-bar"><i style="width:${done/ids.length*100}%"></i></div>`;}
 
 /* ---------- spot the pattern ---------- */
@@ -1004,10 +1011,13 @@ function drawPractice(reveal,tap){const {a,ans}=prState,step=7,W=a.length*step+1
  if(tap!=null){const x=5+tap*step+2.5;s+=`<path d="M${x} ${H-2}V${H-12}" stroke="#fff" stroke-width="1.4" marker-end="url(#mkw)"/>`;}
  a.forEach((c,i)=>{s+=`<rect class="pr-hit" data-i="${i}" x="${5+i*step-1}" y="0" width="${step}" height="${H}" fill="transparent"/>`;});
  document.getElementById('prChart').innerHTML=`<svg class="dg pr-svg ${reveal?'done':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Practice chart — tap a candle">${s}</svg>`;}
-let prMode='easy';try{prMode=localStorage.getItem('sl-prac-mode')==='hard'?'hard':'easy'}catch(e){}
+let prMode='easy';try{const m=localStorage.getItem('sl-prac-mode');prMode=['hard','expert'].includes(m)?m:'easy'}catch(e){}
+let prOpts='';function setPrOpts(){const want=prMode==='expert'?'x':'n';if(prOpts===want)return;prOpts=want;const sel=document.getElementById('prType');
+ sel.innerHTML=want==='x'?'<option value="all">All tasks</option><option value="structure">Market structure</option><option value="aoi">Areas of interest</option><option value="ema">EMA support / resistance</option><option value="patterns">Patterns</option>':'<option value="all">All patterns</option><option value="candle">Candlestick patterns</option><option value="chart">Chart patterns</option>';
+ document.getElementById('xpTools').classList.toggle('hide',want!=='x');}
 function drawPracStats(){const el=document.getElementById('prStats');if(!el)return;const p=PR.prac[prMode];document.querySelectorAll('.pr-mode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===prMode)));
  el.innerHTML=`<span><b>${p.ok}/${p.n}</b>correct</span><span><b>${p.streak||0}</b>streak</span><span><b>${p.best||0}</b>best streak</span>`;drawProgress();}
-function newPractice(){const f=document.getElementById('prType')?.value||'all';const pool=Object.keys(PT).filter(k=>f==='all'||PT[k].k===f);
+function newPractice(){setPrOpts();if(prMode==='expert'){prState=null;return newExpert();}XS=null;const f=document.getElementById('prType')?.value||'all';const pool=Object.keys(PT).filter(k=>f==='all'||PT[k].k===f);
  const type=pool[Math.floor(Math.random()*pool.length)];prState={...genPractice(type,prMode==='hard'),done:false,mode:prMode};const T=PT[type];
  document.getElementById('prQ').textContent=T.k==='chart'?`Tap anywhere on the ${T.n}.`:`Tap the ${T.n}.`;
  document.getElementById('prHint').textContent=prMode==='hard'?'Hard mode — no hints, and there may be a decoy pattern.':T.k==='chart'?'Look at the overall shape — switch your eyes to "line chart" mode.':'Check the trend before it — reversal candles come at the end of a move.';
@@ -1025,6 +1035,145 @@ let rsT=null;document.getElementById('lprog').addEventListener('click',e=>{const
  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to reset all quizzes';b.classList.add('armed');clearTimeout(rsT);rsT=setTimeout(()=>drawProgress(),4000);return;}
  clearTimeout(rsT);PR.quiz={};saveProgress();Object.keys(QZ).forEach(renderQuiz);drawProgress();});
 
+/* ---------- EXPERT MODE: draw on the chart ---------- */
+const XT={
+ structure:{cat:'structure',n:'Market structure'},
+ aoi:{cat:'aoi',n:'Area of interest'},
+ ema:{cat:'ema',n:'EMA support / resistance'},
+ neck:{cat:'patterns',n:'Neckline'},
+ hs:{cat:'patterns',n:'Head and shoulders'},
+ br:{cat:'patterns',n:'Break and re-test'}};
+let XS=null;const XSTEP=8,XH=230;
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1));
+const hiIdx=(a,i,r=2)=>{let b=i;for(let k=Math.max(0,i-r);k<=Math.min(a.length-1,i+r);k++)if(a[k][1]>a[b][1])b=k;return b;};
+const loIdx=(a,i,r=2)=>{let b=i;for(let k=Math.max(0,i-r);k<=Math.min(a.length-1,i+r);k++)if(a[k][2]<a[b][2])b=k;return b;};
+const flip=a=>a.map(c=>[200-c[0],200-c[2],200-c[1],200-c[3]]);
+const emaOf=(a,n=21)=>{const k=2/(n+1);let e=a[0][3];return a.map(c=>e=c[3]*k+e*(1-k));};
+function xGen(type){
+ const vol=.3,bull=Math.random()<.5;
+ for(let tries=0;tries<80;tries++){
+  let a=[[100,100.2,99.8,100]];const u=rnd(1.4,1.9);
+  if(type==='structure'){fill(a,ri(4,7),0,vol);const b=a[a.length-1][3],sw=[];let hi=b,lo=b;
+   const legs=[];for(let k=0;k<4;k++){hi=lo+u*rnd(2.2,3.2);legs.push(['H',hi]);lo=lo+u*rnd(.9,1.6);if(k<3)legs.push(['L',lo]);}
+   legs.forEach(([t,p])=>{walk(a,p,ri(4,6),vol);sw.push({t,i:a.length-1});});fill(a,ri(3,6),-.1,vol);
+   if(!bull)a=flip(a);
+   const H=sw.filter(s=>s.t==='H').map(s=>bull?hiIdx(a,s.i):loIdx(a,s.i)),L=sw.filter(s=>s.t==='L').map(s=>bull?loIdx(a,s.i):hiIdx(a,s.i));
+   const l1=bull?'HH':'LL',l2=bull?'HL':'LH';
+   return {type,a,bull,labels:[l1,l2],tool:'points',
+    q:bull?'Mark the last 2 higher highs (HH) and the last 2 higher lows (HL).':'Mark the last 2 lower lows (LL) and the last 2 lower highs (LH).',
+    tip:`Pick ${l1} or ${l2} below, then tap the candle at that swing point.`,
+    req:[{label:l1,i:H[H.length-1]},{label:l1,i:H[H.length-2]},{label:l2,i:L[L.length-1]},{label:l2,i:L[L.length-2]}],tol:1,
+    why:bull?'In an uptrend each swing high is above the last (HH) and each pullback low stays above the previous low (HL).':'In a downtrend each swing low is below the last (LL) and each rally high stays below the previous high (LH).'};}
+  if(type==='aoi'||type==='br'){const res=Math.random()<.5;fill(a,ri(4,7),0,vol);const b=a[a.length-1][3],Z=b+u*2.6,taps=[];
+   const nT=type==='br'?ri(2,3):ri(3,4);
+   for(let k=0;k<nT;k++){walk(a,Z+rnd(-.12,.08)*u,ri(4,6),vol);taps.push(a.length-1);walk(a,Z-u*rnd(1.4,2.2),ri(3,5),vol);}
+   let brk=null,rt=null;
+   if(type==='br'){walk(a,Z+u*.25,ri(3,4),vol);walk(a,Z+u*1.4,ri(2,3),vol);brk=a.findIndex((c,i)=>i>taps[taps.length-1]&&c[3]>Z+u*.12);
+    walk(a,Z+u*.12,ri(3,4),vol);rt=loIdx(a,a.length-1,1);walk(a,Z+u*2.4,ri(4,6),vol);}
+   else fill(a,ri(3,6),-.1,vol);
+   const tapHi=taps.map(i=>a[hiIdx(a,i,1)][1]),tapCl=taps.map(i=>Math.max(a[i][0],a[i][3]));
+   let zone=[Math.min(...tapCl),Math.max(...tapHi)];
+   if(zone[1]-zone[0]<u*.25)zone=[zone[1]-u*.25,zone[1]];
+   if(!res){a=flip(a);zone=[200-zone[1],200-zone[0]];}
+   if(type==='aoi')return {type,a,zone,tool:'box',x0:taps[0],x1:taps[taps.length-1],res,
+    q:`Drag a box over the area of interest — the ${res?'resistance':'support'} level price has rejected ${nT} times.`,
+    tip:'Press and drag across the chart to draw the box. Keep it tight around the wicks and bodies of the touches.',
+    why:'A strong area of interest has 3+ taps. Draw it from the bodies to the wick tips of those rejections, and keep it within about 60 pips.'};
+   if(brk<0||!rt)continue;
+   return {type,a,zone,res,tool:'points',labels:['Break','Re-test'],
+    q:`Mark the candle that breaks the ${res?'resistance':'support'} (Break) and the candle that re-tests it (Re-test).`,
+    tip:'Pick Break or Re-test below, then tap the candle.',
+    req:[{label:'Break',i:brk,tol:1},{label:'Re-test',i:rt,tol:2}],
+    why:'The break is the first candle to close through the level. The re-test is the pullback that comes back to touch the level from the other side before continuing.'};}
+  if(type==='ema'){fill(a,22,0,vol);const up=bull;
+   for(let k=0;k<4;k++){walk(a,a[a.length-1][3]+u*rnd(2,3),ri(5,7),vol);walk(a,a[a.length-1][3]-u*rnd(1.1,1.7),ri(3,4),vol);}
+   fill(a,4,.2,vol);if(!up)a=flip(a);
+   const e=emaOf(a),tol=.32,hits=[];
+   for(let i=24;i<a.length-3;i++){const c=a[i];
+    if(up&&c[2]<=e[i]+tol&&c[2]>=e[i]-tol*1.8&&c[3]>e[i]&&a[i+3][3]>c[3]&&a[i-4][3]>e[i-4])hits.push(i);
+    if(!up&&c[1]>=e[i]-tol&&c[1]<=e[i]+tol*1.8&&c[3]<e[i]&&a[i+3][3]<c[3]&&a[i-4][3]<e[i-4])hits.push(i);}
+   if(!hits.length)continue;
+   return {type,a,ema:e,tool:'points',labels:['EMA'],hits,
+    q:`Tap a candle where the EMA acted as ${up?'support (price dipped to it and bounced up)':'resistance (price rallied to it and turned down)'}.`,
+    tip:'Tap one candle — the yellow line is the EMA.',
+    req:[{label:'EMA',any:hits,tol:1}],
+    why:`On the 4 hour and below the EMA can act as dynamic ${up?'support: price stays above it and buyers step in when it pulls back to it':'resistance: price stays below it and sellers step in when it rallies into it'}.`};}
+  if(type==='neck'||type==='hs'){fill(a,ri(5,8),.25,vol);const p=a[a.length-1][3],neck=p+.45*u;
+   walk(a,p+1.7*u,ri(4,5),vol);const ls=a.length-1;walk(a,neck,ri(3,5),vol);const t1=a.length-1;walk(a,p+3*u,ri(4,5),vol);const hd=a.length-1;
+   walk(a,neck,ri(3,5),vol);const t2=a.length-1;walk(a,p+1.6*u,ri(3,5),vol);const rs=a.length-1;walk(a,neck-.8*u,ri(3,4),vol);fill(a,ri(4,7),-.25,vol);
+   const inv=Math.random()<.5;if(inv)a=flip(a);const pk=i=>inv?loIdx(a,i):hiIdx(a,i);const nk=inv?200-neck:neck;
+   if(type==='hs')return {type,a,tool:'points',labels:['LS','Head','RS'],
+    q:`Mark the left shoulder (LS), the head and the right shoulder (RS) of this ${inv?'inverted ':''}head and shoulders.`,
+    tip:'Pick LS, Head or RS below, then tap the candle at that peak.',
+    req:[{label:'LS',i:pk(ls)},{label:'Head',i:pk(hd)},{label:'RS',i:pk(rs)}],tol:1,
+    why:'The head is the most extreme peak, with a lower shoulder either side. It only becomes valid once price breaks the neckline.'};
+   return {type,a,tool:'line',neck:nk,span:[t1,t2],inv,
+    q:`Draw the neckline of this ${inv?'inverted ':''}head and shoulders.`,
+    tip:'Press and drag from one end of the neckline to the other.',
+    why:'The neckline joins the two pullbacks either side of the head. The pattern is confirmed when price breaks through it.'};}
+ }}
+const xEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function xScale(){const a=XS.a,vals=a.flat().concat(XS.ema||[]),mx=Math.max(...vals)+.3,mn=Math.min(...vals)-.3;
+ return {mx,mn,y:v=>28+(mx-v)/(mx-mn)*(XH-56),p:yy=>mx-(yy-28)/(XH-56)*(mx-mn),x:i=>6+i*XSTEP,i:xx=>Math.max(0,Math.min(XS.a.length-1,Math.round((xx-6-2.75)/XSTEP)))};}
+function xDraw(){const {a}=XS,S=xScale(),W=a.length*XSTEP+12;let s='';
+ a.forEach((c,i)=>{const x=S.x(i),col=c[3]>=c[0]?G:R,t=S.y(Math.max(c[0],c[3])),h=Math.max(Math.abs(S.y(c[0])-S.y(c[3])),1);
+  s+=`<path d="M${x+2.75} ${S.y(c[1])}V${S.y(c[2])}" stroke="${col}" stroke-width="1"/><rect x="${x}" y="${t}" width="5.5" height="${h}" fill="${col}"/>`;});
+ if(XS.ema)s+=`<polyline points="${XS.ema.map((v,i)=>`${S.x(i)+2.75},${S.y(v)}`).join(' ')}" fill="none" stroke="${Y}" stroke-width="1.6"/>`;
+ document.getElementById('prChart').innerHTML=`<svg class="dg pr-svg xp-svg" viewBox="0 0 ${W} ${XH}" role="img" aria-label="Expert practice chart — draw your answer"><rect x="0" y="0" width="${W}" height="${XH}" fill="transparent"/>${s}<g id="xo"></g><g id="xa"></g></svg>`;
+ xOverlay();xBind();}
+function xMarkSvg(m,S,col,dash){const c=XS.a[m.i],top=Math.min(S.y(c[1]),S.y(m.p??c[1]));const above=m.below?false:true;
+ const yy=above?S.y(c[1])-8:S.y(c[2])+8;const x=S.x(m.i)+2.75;const w=m.label.length*5.2+8;
+ return `<circle cx="${x}" cy="${above?S.y(c[1])-3:S.y(c[2])+3}" r="5.5" fill="none" stroke="${col}" stroke-width="1.6" ${dash?'stroke-dasharray="2 2"':''}/><rect x="${x-w/2}" y="${above?yy-17:yy+1}" width="${w}" height="13" rx="3" fill="#14161A" opacity=".85"/><text x="${x}" y="${above?yy-7:yy+11}" text-anchor="middle" font-size="9" font-weight="700" fill="${col}">${xEsc(m.label)}</text>`;}
+function xBelow(m){if(XS.type==='structure')return (XS.bull&&m.label==='HL')||(!XS.bull&&m.label==='LL');if(XS.type==='ema')return XS.a[m.i][3]>XS.ema[m.i];if(XS.type==='hs')return !!XS.inv;if(XS.type==='br')return !XS.res;return false;}
+function xOverlay(){const S=xScale(),g=document.getElementById('xo');if(!g)return;let s='';
+ XS.marks.forEach(m=>{s+=xMarkSvg({...m,below:xBelow(m)},S,'#FFFFFF');});
+ if(XS.box){const b=XS.box;s+=`<rect x="${Math.min(b.x0,b.x1)}" y="${S.y(Math.max(b.p0,b.p1))}" width="${Math.abs(b.x1-b.x0)}" height="${Math.abs(S.y(b.p0)-S.y(b.p1))}" fill="#FFFFFF" fill-opacity=".12" stroke="#FFFFFF" stroke-width="1.4"/>`;}
+ if(XS.line){const l=XS.line;s+=`<line x1="${l.x0}" y1="${S.y(l.p0)}" x2="${l.x1}" y2="${S.y(l.p1)}" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>`;}
+ g.innerHTML=s;}
+function xBind(){const svg=document.querySelector('.xp-svg');if(!svg)return;let drag=null;
+ const pos=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const S=xScale();return {x:q.x,i:S.i(q.x),p:S.p(q.y)};};
+ svg.addEventListener('pointerdown',e=>{if(!XS||XS.done)return;const q=pos(e);
+  if(XS.tool==='points'){const lab=XS.cur;const ex=XS.marks.findIndex(m=>m.i===q.i&&m.label===lab);if(ex>=0)XS.marks.splice(ex,1);else XS.marks.push({i:q.i,label:lab});xOverlay();xToolbar();return;}
+  e.preventDefault();svg.setPointerCapture(e.pointerId);drag=q;
+  if(XS.tool==='box')XS.box={x0:q.x,x1:q.x,p0:q.p,p1:q.p,i0:q.i,i1:q.i};else XS.line={x0:q.x,x1:q.x,p0:q.p,p1:q.p,i0:q.i,i1:q.i};xOverlay();});
+ svg.addEventListener('pointermove',e=>{if(!drag)return;const q=pos(e);const o=XS.tool==='box'?XS.box:XS.line;o.x1=q.x;o.p1=q.p;o.i1=q.i;xOverlay();});
+ const end=()=>{if(!drag)return;drag=null;xToolbar();};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);}
+function xToolbar(){const t=document.getElementById('xpTools');if(!t||!XS)return;
+ const labs=XS.tool==='points'?XS.labels.map(l=>`<button type="button" class="xlab" data-lab="${xEsc(l)}" aria-pressed="${XS.cur===l}">${xEsc(l)} <small>${XS.marks.filter(m=>m.label===l).length}</small></button>`).join(''):`<span class="small muted">${XS.tool==='box'?'Box tool':'Line tool'} — drag on the chart</span>`;
+ const has=XS.marks.length||XS.box||XS.line;
+ t.innerHTML=`<div class="xlabs">${labs}</div><div class="xact"><button type="button" class="btn2" id="xUndo" ${has&&!XS.done?'':'disabled'}>Undo</button><button type="button" class="btn2" id="xClear" ${has&&!XS.done?'':'disabled'}>Clear</button><button type="button" class="lbtn nxt" id="xCheck" ${has&&!XS.done?'':'disabled'}>Check answer</button></div>`;}
+function xCheck(){const S=xScale();let ok=false,score=0,msg='',ans='';
+ if(XS.tool==='points'){const used=new Set();let hit=0;
+  XS.req.forEach(r=>{const tol=r.tol??XS.tol??1;const k=XS.marks.findIndex((m,j)=>!used.has(j)&&m.label===r.label&&(r.any?r.any.some(i=>Math.abs(i-m.i)<=tol):Math.abs(m.i-r.i)<=tol));if(k>=0){used.add(k);hit++;}});
+  const extra=XS.marks.length-used.size;score=Math.max(0,(hit-.5*extra)/XS.req.length);ok=hit===XS.req.length&&extra===0;
+  msg=`${hit} of ${XS.req.length} correct${extra?`, ${extra} marker${extra>1?'s':''} in the wrong place`:''}.`;
+  ans=(XS.req[0].any?XS.req[0].any.filter((i,k,arr)=>k===0||i-arr[k-1]>2).map(i=>({i,label:'EMA'})):XS.req.map(r=>({i:r.i,label:r.label})));}
+ else if(XS.tool==='box'){const b=XS.box,lo=Math.min(b.p0,b.p1),hi=Math.max(b.p0,b.p1),[zl,zh]=XS.zone,zH=zh-zl;
+  const ov=Math.max(0,Math.min(hi,zh)-Math.max(lo,zl))/zH,tall=(hi-lo)>Math.max(zH*3,.9),wide=Math.abs(b.x1-b.x0)<XSTEP*3;
+  ok=ov>=.5&&!tall&&!wide;score=ok?1:ov>=.5?.5:0;
+  msg=ov<.5?'Your box misses most of the area where price rejected.':tall?'Your box covers the right area but is too tall — keep areas of interest tight (max about 60 pips).':wide?'Draw the box across the touches, not just one candle.':'Nicely placed — tight around the rejections.';}
+ else{const l=XS.line,avg=(l.p0+l.p1)/2,[t1,t2]=XS.span,lx0=S.i(Math.min(l.x0,l.x1)),lx1=S.i(Math.max(l.x0,l.x1)),ov=Math.max(0,Math.min(lx1,t2)-Math.max(lx0,t1))/Math.max(1,t2-t1);
+  const tol=.55;ok=Math.abs(avg-XS.neck)<=tol&&ov>=.5;score=ok?1:Math.abs(avg-XS.neck)<=tol*1.8?.5:0;
+  msg=Math.abs(avg-XS.neck)>tol?`Your line is ${avg>XS.neck?'above':'below'} the neckline — it should join the two lows either side of the head${XS.inv?' (the highs, for an inverted pattern)':''}.`:ov<.5?'Right level — stretch the line from the left shoulder\'s pullback to the right shoulder\'s pullback.':'Spot on.';}
+ XS.done=true;const p=PR.prac.expert;p.n++;if(ok){p.ok++;p.streak=(p.streak||0)+1;p.best=Math.max(p.best||0,p.streak);}else p.streak=0;p.pts=(p.pts||0)+score;saveProgress();drawPracStats();
+ /* show the answer */
+ const A=document.getElementById('xa');let s='';
+ if(XS.tool==='points')ans.forEach(m=>{s+=xMarkSvg({...m,below:xBelow(m)},S,G,true);});
+ if(XS.zone&&XS.tool!=='line'){const W=XS.a.length*XSTEP+12;s+=`<rect x="0" y="${S.y(XS.zone[1])}" width="${W}" height="${S.y(XS.zone[0])-S.y(XS.zone[1])}" fill="${G}" fill-opacity=".14" stroke="${G}" stroke-dasharray="4 3"/>`;}
+ if(XS.tool==='line'){const [t1,t2]=XS.span;s+=`<line x1="${S.x(t1)-10}" y1="${S.y(XS.neck)}" x2="${S.x(t2)+16}" y2="${S.y(XS.neck)}" stroke="${G}" stroke-width="2" stroke-dasharray="5 3"/><text x="${S.x(t2)+18}" y="${S.y(XS.neck)-4}" font-size="9" font-weight="700" fill="${G}">neckline</text>`;}
+ A.innerHTML=s;xToolbar();
+ document.getElementById('prFb').innerHTML=`<div class="pr-msg ${ok?'ok':'no'}"><b>${ok?'Correct!':score>=.5?'Close.':'Not this time.'}</b> ${xEsc(msg)} The answer is shown in green (dashed). ${xEsc(XS.why)}</div>`;}
+function newExpert(){const f=document.getElementById('prType')?.value||'all';const pool=Object.keys(XT).filter(k=>f==='all'||XT[k].cat===f);
+ const type=pool[Math.floor(Math.random()*pool.length)];const g=xGen(type);
+ XS={...g,marks:[],box:null,line:null,done:false,cur:g.labels?g.labels[0]:null};
+ document.getElementById('prQ').textContent=XS.q;document.getElementById('prHint').textContent=XS.tip;document.getElementById('prFb').innerHTML='';
+ xDraw();xToolbar();drawPracStats();}
+document.getElementById('xpTools').addEventListener('click',e=>{if(!XS)return;const l=e.target.closest('[data-lab]');
+ if(l){XS.cur=l.dataset.lab;xToolbar();return;}
+ if(e.target.closest('#xUndo')){if(XS.tool==='points')XS.marks.pop();else XS.box=XS.line=null;xOverlay();xToolbar();}
+ if(e.target.closest('#xClear')){XS.marks=[];XS.box=XS.line=null;xOverlay();xToolbar();}
+ if(e.target.closest('#xCheck'))xCheck();});
+
 drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 
 }
@@ -1035,7 +1184,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.5 · practice moved back</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.6 · expert practice</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
