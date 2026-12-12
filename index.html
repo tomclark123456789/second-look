@@ -620,7 +620,7 @@ const S=[
  {t:'Prop firms (funded accounts)',b:['Pass a profit challenge over a set period (e.g. 10% in a month).','Get funded with the firm\'s capital and keep a share of the profits.','Start with a small account size for your first challenge.']}
 ]},
 {id:'structure',n:'Market structure & trend',lead:'The trend is your friend — read the structure first and everything else follows.',c:[
- {t:'Bullish vs bearish structure',key:1,b:['Higher highs + higher lows = <b>bullish</b> (HH, HL).','Lower lows + lower highs = <b>bearish</b> (LL, LH).','<b>Elbows</b> = sharp price rejections where the market turns.'],d:zz({p:[[6,96],[30,72],[44,82],[70,48],[84,64],[110,30],[124,46],[150,14]],o:[[70,48],[84,64],[110,30],[124,46]],t:[[70,42,'HH',R],[84,76,'HL',R],[110,24,'HH',R],[124,58,'HL',R],[170,100,'bullish',G,9]],al:'Bullish zigzag with higher highs and higher lows'})},
+ {t:'Bullish vs bearish structure',key:1,b:['Higher highs + higher lows = <b>bullish</b> (HH, HL).','Lower lows + lower highs = <b>bearish</b> (LL, LH).','Mark structure on the <b>candle bodies</b> — wicks don\'t count.','<b>Elbows</b> = sharp price rejections where the market turns.'],d:zz({p:[[6,96],[30,72],[44,82],[70,48],[84,64],[110,30],[124,46],[150,14]],o:[[70,48],[84,64],[110,30],[124,46]],t:[[70,42,'HH',R],[84,76,'HL',R],[110,24,'HH',R],[124,58,'HL',R],[170,100,'bullish',G,9]],al:'Bullish zigzag with higher highs and higher lows'})},
  {t:'Bullish market',b:['As long as price stays between the last HH and HL, the market is still bullish.','That holds even if price moves sideways, up or down inside that range.'],d:zz({h:[{y:24,t:'HH',x1:80},{y:76,t:'HL',x1:44}],p:[[8,104],[30,56],[44,76],[80,24],[100,62],[118,32],[136,66],[154,38],[176,46]],al:'Price ranging between HH and HL'})},
  {t:'Bearish market',b:['As long as price stays between the last LL and LH, the market is still bearish.','That holds even if price moves sideways, up or down inside that range.'],d:zz({h:[{y:34,t:'LH',x1:92},{y:92,t:'LL',x1:64}],p:[[8,6],[28,40],[64,92],[92,34],[116,80],[134,46],[150,78],[166,52],[182,70]],al:'Price ranging between LL and LH'})},
  {t:'The snake trick',b:['Use it to find HH, HL, LL and LH points.','Wait for the first big turning point, then trace the move like a snake until it turns again.','Place HH, HL, LH and LL lines on your charts.','Check the trend on every time frame (top-down analysis). If they all clearly point one way, that is strong confirmation of a respected trend.'],d:zz({h:[{y:18,t:'HH',x1:110},{y:72,t:'HL',x1:110}],p:[[10,80],[40,40],[62,62],[90,22],[112,90],[130,64],[142,74],[176,14]],p2:[{pts:[[112,92],[128,70],[142,78],[168,26]],c:R}],al:'Snake trick tracing the turn'}),tip:'The snake works both ways: trace a pullback until it turns, and that turning point is your HL (or your LH in a downtrend).'},
@@ -637,7 +637,7 @@ const S=[
  {t:'Trade the 4 hour',b:['The 4 hour is the perfect middle ground: strong, respected confirmation without trades taking too long.','Drop to the 30m or 15m to time the entry.']}
 ]},
 {id:'aoi',n:'Areas of interest & S/R',lead:'Support, resistance, areas of interest, round numbers and liquidity.',c:[
- {t:'Area of interest rules',key:1,b:['Only mark areas of interest within the current HH/HL or LL/LH range on the weekly and daily.','Buy at support and target resistance. Sell at resistance and target support.','<b>Maximum zone size: 60 pips</b> (minimum 5) — aim for <b>20–35 pips</b>.','Look for areas of interest mainly on the weekly and daily.','Switch between candles and the line chart to find elbows and taps.'],d:zz({b:[[10,190,50,64]],p:[[10,80],[30,50],[50,18],[70,54],[90,30],[110,62],[130,96],[150,62],[170,20],[190,52]],t:[[192,47,'60 pips max',R,7,'end']],al:'Area of interest zone across several touches'})},
+ {t:'Area of interest rules',key:1,b:['Only mark areas of interest within the current HH/HL or LL/LH range on the weekly and daily.','Buy at support and target resistance. Sell at resistance and target support.','<b>Maximum zone size: 60 pips</b> (minimum 5) — aim for <b>20–35 pips</b>.','Look for areas of interest mainly on the weekly and daily.','Switch between candles and the line chart to find elbows and taps.','Draw areas of interest across the <b>candle bodies</b> — wicks don\'t count.'],d:zz({b:[[10,190,50,64]],p:[[10,80],[30,50],[50,18],[70,54],[90,30],[110,62],[130,96],[150,62],[170,20],[190,52]],t:[[192,47,'60 pips max',R,7,'end']],al:'Area of interest zone across several touches'})},
  {t:'Support and resistance',b:['<b>Support</b> — the floor. Sellers push price down onto it, buyers step in and price rises again.','<b>Resistance</b> — the ceiling. Buyers push price up into it, sellers step in and price drops.','Support and resistance are areas of interest. Looking to sell → resistance is your area. Looking to buy → support is your area.'],d:zz({h:[{y:86,t:'support',c:W,x2:100,tx:100},{y:20,t:'resistance',c:W,x1:104}],p:[[6,30],[26,72],[38,62],[52,86],[70,70],[78,78],[98,44]],p2:[{pts:[[106,96],[130,70],[146,78],[162,20],[184,64]],c:W}],al:'Support and resistance examples'})},
  {t:'Strong area of interest',key:1,b:['More than 3–4 taps on that time frame in that area.','More rejections = more respected.','A tap = price touching the area and rejecting it.'],d:zz({h:[{y:26,t:'resistance (area of interest)'}],p:[[8,96],[40,26],[54,80],[62,64],[80,26],[96,66],[108,56],[128,26],[150,100]],ln:[[40,96,40,34,W],[80,90,80,34,W],[128,90,128,34,W]],t:[[40,104,'1'],[80,104,'2'],[128,104,'3']],al:'Three taps at resistance'})},
  {t:'Trading the 4th touch',b:['A valid support or resistance level has held 3 or more taps.','Once support has been touched 3 or more times, look to buy when price comes back (the 4th touch).','Once resistance has been touched 3 or more times, look to sell when price comes back.','Levels on higher time frames are more respected.'],d:zz({b:[[6,194,82,90,G]],p:[[6,22],[28,86],[48,22],[70,86],[90,22],[112,86],[132,30],[156,86]],p2:[{pts:[[158,82],[184,36]],c:G,d:1}],o:[[156,86,6,G]],t:[[150,104,'buy here (4th)',G]],al:'Buying the fourth touch of support'})},
@@ -1045,8 +1045,9 @@ const XT={
  br:{cat:'patterns',n:'Break and re-test'}};
 let XS=null;const XSTEP=8,XH=230;
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1));
-const hiIdx=(a,i,r=2)=>{let b=i;for(let k=Math.max(0,i-r);k<=Math.min(a.length-1,i+r);k++)if(a[k][1]>a[b][1])b=k;return b;};
-const loIdx=(a,i,r=2)=>{let b=i;for(let k=Math.max(0,i-r);k<=Math.min(a.length-1,i+r);k++)if(a[k][2]<a[b][2])b=k;return b;};
+const bTop=c=>Math.max(c[0],c[3]),bBot=c=>Math.min(c[0],c[3]);
+const hiIdx=(a,i,r=2)=>{let b=i;for(let k=Math.max(0,i-r);k<=Math.min(a.length-1,i+r);k++)if(bTop(a[k])>bTop(a[b]))b=k;return b;};
+const loIdx=(a,i,r=2)=>{let b=i;for(let k=Math.max(0,i-r);k<=Math.min(a.length-1,i+r);k++)if(bBot(a[k])<bBot(a[b]))b=k;return b;};
 const flip=a=>a.map(c=>[200-c[0],200-c[2],200-c[1],200-c[3]]);
 const emaOf=(a,n=21)=>{const k=2/(n+1);let e=a[0][3];return a.map(c=>e=c[3]*k+e*(1-k));};
 function xGen(type){
@@ -1063,7 +1064,7 @@ function xGen(type){
     q:bull?'Mark the last 2 higher highs (HH) and the last 2 higher lows (HL).':'Mark the last 2 lower lows (LL) and the last 2 lower highs (LH).',
     tip:`Pick ${l1} or ${l2} below, then tap the candle at that swing point.`,
     req:[{label:l1,i:H[H.length-1]},{label:l1,i:H[H.length-2]},{label:l2,i:L[L.length-1]},{label:l2,i:L[L.length-2]}],tol:1,
-    why:bull?'In an uptrend each swing high is above the last (HH) and each pullback low stays above the previous low (HL).':'In a downtrend each swing low is below the last (LL) and each rally high stays below the previous high (LH).'};}
+    why:bull?'In an uptrend each swing high is above the last (HH) and each pullback low stays above the previous low (HL). Use the candle bodies — wicks don\'t count.':'In a downtrend each swing low is below the last (LL) and each rally high stays below the previous high (LH). Use the candle bodies — wicks don\'t count.'};}
   if(type==='aoi'||type==='br'){const res=Math.random()<.5;fill(a,ri(4,7),0,vol);const b=a[a.length-1][3],Z=b+u*2.6,taps=[];
    const nT=type==='br'?ri(2,3):ri(3,4);
    for(let k=0;k<nT;k++){walk(a,Z+rnd(-.12,.08)*u,ri(4,6),vol);taps.push(a.length-1);walk(a,Z-u*rnd(1.4,2.2),ri(3,5),vol);}
@@ -1071,14 +1072,14 @@ function xGen(type){
    if(type==='br'){walk(a,Z+u*.25,ri(3,4),vol);walk(a,Z+u*1.4,ri(2,3),vol);brk=a.findIndex((c,i)=>i>taps[taps.length-1]&&c[3]>Z+u*.12);
     walk(a,Z+u*.12,ri(3,4),vol);rt=loIdx(a,a.length-1,1);walk(a,Z+u*2.4,ri(4,6),vol);}
    else fill(a,ri(3,6),-.1,vol);
-   const tapHi=taps.map(i=>a[hiIdx(a,i,1)][1]),tapCl=taps.map(i=>Math.max(a[i][0],a[i][3]));
-   let zone=[Math.min(...tapCl),Math.max(...tapHi)];
-   if(zone[1]-zone[0]<u*.25)zone=[zone[1]-u*.25,zone[1]];
+   const near=taps.map(i=>{let m=-1e9;for(let k=Math.max(0,i-1);k<=Math.min(a.length-1,i+1);k++)m=Math.max(m,bTop(a[k]));return m;});
+   let zone=[Math.min(...near),Math.max(...near)];
+   if(zone[1]-zone[0]<u*.25){const mid=(zone[0]+zone[1])/2;zone=[mid-u*.125,mid+u*.125];}
    if(!res){a=flip(a);zone=[200-zone[1],200-zone[0]];}
    if(type==='aoi')return {type,a,zone,tool:'box',x0:taps[0],x1:taps[taps.length-1],res,
     q:`Drag a box over the area of interest — the ${res?'resistance':'support'} level price has rejected ${nT} times.`,
-    tip:'Press and drag across the chart to draw the box. Keep it tight around the wicks and bodies of the touches.',
-    why:'A strong area of interest has 3+ taps. Draw it from the bodies to the wick tips of those rejections, and keep it within about 60 pips.'};
+    tip:'Press and drag across the chart to draw the box. Draw it across the candle bodies at the touches — wicks don\'t count.',
+    why:'A strong area of interest has 3+ taps. Draw it across the candle bodies where price turned — wicks don\'t count towards structure — and keep it within about 60 pips.'};
    if(brk<0||!rt)continue;
    return {type,a,zone,res,tool:'points',labels:['Break','Re-test'],
     q:`Mark the candle that breaks the ${res?'resistance':'support'} (Break) and the candle that re-tests it (Re-test).`,
@@ -1151,7 +1152,7 @@ function xCheck(){const S=xScale();let ok=false,score=0,msg='',ans='';
  else if(XS.tool==='box'){const b=XS.box,lo=Math.min(b.p0,b.p1),hi=Math.max(b.p0,b.p1),[zl,zh]=XS.zone,zH=zh-zl;
   const ov=Math.max(0,Math.min(hi,zh)-Math.max(lo,zl))/zH,tall=(hi-lo)>Math.max(zH*3,.9),wide=Math.abs(b.x1-b.x0)<XSTEP*3;
   ok=ov>=.5&&!tall&&!wide;score=ok?1:ov>=.5?.5:0;
-  msg=ov<.5?'Your box misses most of the area where price rejected.':tall?'Your box covers the right area but is too tall — keep areas of interest tight (max about 60 pips).':wide?'Draw the box across the touches, not just one candle.':'Nicely placed — tight around the rejections.';}
+  msg=ov<.5?'Your box misses most of the area where the candle bodies turned.':tall?'Your box covers the right area but is too tall — keep areas of interest tight (max about 60 pips).':wide?'Draw the box across the touches, not just one candle.':'Nicely placed — tight around the candle bodies at the touches.';}
  else{const l=XS.line,avg=(l.p0+l.p1)/2,[t1,t2]=XS.span,lx0=S.i(Math.min(l.x0,l.x1)),lx1=S.i(Math.max(l.x0,l.x1)),ov=Math.max(0,Math.min(lx1,t2)-Math.max(lx0,t1))/Math.max(1,t2-t1);
   const tol=.55;ok=Math.abs(avg-XS.neck)<=tol&&ov>=.5;score=ok?1:Math.abs(avg-XS.neck)<=tol*1.8?.5:0;
   msg=Math.abs(avg-XS.neck)>tol?`Your line is ${avg>XS.neck?'above':'below'} the neckline — it should join the two lows either side of the head${XS.inv?' (the highs, for an inverted pattern)':''}.`:ov<.5?'Right level — stretch the line from the left shoulder\'s pullback to the right shoulder\'s pullback.':'Spot on.';}
@@ -1184,7 +1185,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.6 · expert practice</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.7 · bodies not wicks</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1260,7 +1261,7 @@ Never give buy/sell signals or financial advice; describe what the chart shows a
 TRADE DETAILS
 ${ctx.join('\n')}
 
-THE TRADER'S CHECKLIST (judge each rule in this order; rules name a timeframe — if no screenshot shows that timeframe, answer "unclear"; AOI = area of interest, EMA = 50 EMA, SOS = shift of structure on the entry timeframe; a rule with "OR" is met if either pattern is present — say which one in the note)
+THE TRADER'S CHECKLIST (judge each rule in this order; rules name a timeframe — if no screenshot shows that timeframe, answer "unclear"; AOI = area of interest, EMA = 50 EMA, SOS = shift of structure on the entry timeframe; a rule with "OR" is met if either pattern is present — say which one in the note; market structure and areas of interest are judged on candle bodies, not wicks)
 ${rules.map((x,i)=>`${i+1}. ${x.t}`).join('\n')}
 
 Return ONLY a JSON object, no other text:
