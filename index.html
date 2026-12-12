@@ -512,6 +512,13 @@ textarea{min-height:84px;resize:vertical}
 .pr-stats{display:flex;gap:8px}.pr-stats span{background:var(--panel2);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--mute);text-align:center}.pr-stats b{display:block;font-family:'Space Grotesk';font-size:18px;color:var(--ink)}
 .pr-svg{max-height:420px;cursor:crosshair}.pr-svg.done{cursor:default}.pr-hit:hover{fill:rgba(255,255,255,.06)}.pr-svg.done .pr-hit:hover{fill:transparent}
 .pr-msg{padding:12px 14px;border-radius:12px;font-size:15px}.pr-msg.ok{background:rgba(74,222,128,.14)}.pr-msg.ok b{color:var(--good)}.pr-msg.no{background:rgba(248,113,113,.12)}.pr-msg.no b{color:var(--bad)}
+.pr-mode{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.pr-mode button{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:none;color:var(--mute);font-weight:700}
+.pr-mode button[aria-pressed=true]{background:var(--acc);color:#fff}
+.pr-mode button[data-mode=hard][aria-pressed=true]{background:var(--red)}
+.lreset{margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600}
+.lreset:disabled{opacity:.45;cursor:default}.lreset.armed{background:var(--red);border-color:var(--red);color:#fff}
+.lprog-t{align-items:center}
 .pr-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}.pr-btns select{width:auto;min-width:200px}
 .lempty{padding:30px;text-align:center;color:var(--mute)}
 .lkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-6px 0 16px}
@@ -774,7 +781,7 @@ const GL=[
 ['Top-down analysis','Reading the weekly, then daily, then 4 hour before dropping to a lower time frame for the entry.','topdown'],
 ['Wick','The thin line above or below a candle body, showing how far price reached before pulling back.','candles']
 ].sort((a,b)=>a[0].localeCompare(b[0]));
-S.push({id:'practice',n:'Spot the pattern',lead:'Practise on fresh charts. Tap the candle or area the question asks for — every chart is new.',special:'practice',c:[]});
+S.splice(1,0,{id:'practice',n:'Spot the pattern',lead:'Practise on fresh charts. Tap the candle or area the question asks for — every chart is new. Easy mode gives hints and a little leeway; Hard mode hides the hints, makes patterns subtler and adds decoys.',special:'practice',c:[]});
 S.push({id:'glossary',n:'Glossary',lead:'Every term in the guide, A to Z. Tap a term\'s section link to learn more.',special:'glossary',c:[]});
 
 /* ---------- quizzes: [question, options, correct index, why] ---------- */
@@ -842,13 +849,15 @@ tools:[['Price is above the EMA. You look for…',['Buys','Sells','Nothing','A w
 };
 
 /* ---------- progress storage (local + account) ---------- */
-let PR={quiz:{},prac:{ok:0,n:0,best:0}};
-try{const v=JSON.parse(localStorage.getItem('sl-progress')||'null');if(v)PR={...PR,...v}}catch(e){}
+const blankP=()=>({ok:0,n:0,streak:0,best:0});
+const normPrac=p=>{if(!p||typeof p!=='object')return {easy:blankP(),hard:blankP()};if('n' in p&&!p.easy)return {easy:{...blankP(),...p},hard:blankP()};return {easy:{...blankP(),...(p.easy||{})},hard:{...blankP(),...(p.hard||{})}};};
+let PR={quiz:{},prac:normPrac(null)};
+try{const v=JSON.parse(localStorage.getItem('sl-progress')||'null');if(v)PR={quiz:v.quiz||{},prac:normPrac(v.prac)}}catch(e){}
 let pdb=null,puid=null;
 (async()=>{try{pdb=await claude.use('db');const u=await claude.use('user');puid=pdb&&u?await u.id():null;
  if(pdb&&puid){const d=await pdb.collection('data/users/'+puid).doc('learn').get();if(d.exists){const x=d.data();
   Object.entries(x.quiz||{}).forEach(([k,v])=>{const c=PR.quiz[k];if(!c||(v.best||0)>(c.best||0))PR.quiz[k]=v});
-  if((x.prac?.n||0)>(PR.prac.n||0))PR.prac=x.prac;drawProgress();drawPracStats();}}}catch(e){pdb=null}})();
+  const xp=normPrac(x.prac);['easy','hard'].forEach(m=>{if((xp[m].n||0)>(PR.prac[m].n||0))PR.prac[m]=xp[m]});drawProgress();drawPracStats();}}}catch(e){pdb=null}})();
 function saveProgress(){try{localStorage.setItem('sl-progress',JSON.stringify(PR))}catch(e){}
  if(pdb&&puid)pdb.collection('data/users/'+puid).doc('learn').set(PR).catch(()=>{});}
 
@@ -890,7 +899,7 @@ function drawClock(){const c=clockState();
 function glossaryHTML(){return `<div class="lcards gl">${GL.map(g=>{const si=S.findIndex(s=>s.id===g[2]);return `<article class="lcard"><h3><span>${g[0]}</span></h3><p style="margin:0">${g[1]}</p>${si>=0?`<button type="button" class="glink" data-go="${g[2]}">${S[si].n} →</button>`:''}</article>`}).join('')}</div>`;}
 function practiceHTML(){return `<div class="prac card"><div class="pr-top"><div><div class="pr-q" id="prQ">Loading…</div><div class="small muted" id="prHint"></div></div><div class="pr-stats" id="prStats"></div></div>
  <div class="pr-chart" id="prChart"></div><div class="pr-fb" id="prFb" aria-live="polite"></div>
- <div class="pr-btns"><select id="prType" aria-label="Pattern type"><option value="all">All patterns</option><option value="candle">Candlestick patterns</option><option value="chart">Chart patterns</option></select><button type="button" class="lbtn nxt" id="prNext">New chart</button></div></div>`;}
+ <div class="pr-btns"><div class="pr-mode" role="group" aria-label="Difficulty"><button type="button" data-mode="easy">Easy</button><button type="button" data-mode="hard">Hard</button></div><select id="prType" aria-label="Pattern type"><option value="all">All patterns</option><option value="candle">Candlestick patterns</option><option value="chart">Chart patterns</option></select><button type="button" class="lbtn nxt" id="prNext">New chart</button></div></div>`;}
 function quizHTML(id){const qs=QZ[id];if(!qs)return '';return `<div class="lquiz card" data-q="${id}"><div class="qz-head"><h3>Section quiz</h3><span class="small muted" id="qzb-${id}"></span></div><div class="qz-body"></div></div>`;}
 
 const side=document.getElementById('lside'),body=document.getElementById('lbody'),q=document.getElementById('lq');
@@ -937,8 +946,8 @@ Object.keys(QZ).forEach(renderQuiz);
 function drawProgress(){const ids=Object.keys(QZ),done=ids.filter(id=>(PR.quiz[id]?.best||0)>=4).length;
  ids.forEach(id=>{const b=document.getElementById('lb-'+id),best=PR.quiz[id]?.best;if(b)b.innerHTML=best==null?'':best>=4?`<em class="ok">✓ ${best}/5</em>`:`<em>${best}/5</em>`;
   const qb=document.getElementById('qzb-'+id);if(qb)qb.textContent=best==null?'5 questions':`Best score: ${best}/5`;});
- const pb=document.getElementById('lb-practice');if(pb)pb.innerHTML=PR.prac.n?`<em>${PR.prac.ok}/${PR.prac.n}</em>`:'';
- document.getElementById('lprog').innerHTML=`<div class="lprog-t"><b>Your progress</b><span>${done} of ${ids.length} sections complete</span></div><div class="lprog-bar"><i style="width:${done/ids.length*100}%"></i></div>`;}
+ const pb=document.getElementById('lb-practice'),tn=PR.prac.easy.n+PR.prac.hard.n,to=PR.prac.easy.ok+PR.prac.hard.ok;if(pb)pb.innerHTML=tn?`<em>${to}/${tn}</em>`:'';
+ document.getElementById('lprog').innerHTML=`<div class="lprog-t"><b>Your progress</b><span>${done} of ${ids.length} sections complete</span><button type="button" class="lreset" id="lreset"${Object.keys(PR.quiz).length?'':' disabled'}>Reset quizzes</button></div><div class="lprog-bar"><i style="width:${done/ids.length*100}%"></i></div>`;}
 
 /* ---------- spot the pattern ---------- */
 const PT={
@@ -962,21 +971,30 @@ const det={
  'bear-eng':(a,i)=>i>0&&a[i][3]<a[i][0]&&a[i-1][3]>a[i-1][0]&&a[i][0]>=a[i-1][3]&&a[i][3]<=a[i-1][0]&&bodyOf(a[i])>1.2*bodyOf(a[i-1]),
  'hammer':(a,i)=>{const c=a[i],b=Math.max(bodyOf(c),.05),lo=Math.min(c[0],c[3])-c[2],hi=c[1]-Math.max(c[0],c[3]);return lo>2.2*b&&hi<.6*b&&lo>.5;},
  'shooting':(a,i)=>{const c=a[i],b=Math.max(bodyOf(c),.05),lo=Math.min(c[0],c[3])-c[2],hi=c[1]-Math.max(c[0],c[3]);return hi>2.2*b&&lo<.6*b&&hi>.5;}};
-function genPractice(type){const v=.9,vol=.32;
- for(let tries=0;tries<40;tries++){const a=[[100,100.2,99.8,100]];fill(a,8+Math.floor(Math.random()*8),0,vol);let ans;const T=PT[type];
-  if(T.k==='candle'){const d=T.dir;fill(a,7,-d*.28,vol);let p=a[a.length-1][3];const k=a.length;
-   if(type==='bull-eng'||type==='bear-eng'){const c1=mk(p,p-d*.6*v,vol*.6);a.push(c1);const o2=c1[3]-d*.05*v,c2=p+d*.55*v;a.push([o2,Math.max(o2,c2)+.06,Math.min(o2,c2)-.06,c2]);ans=[k+1,k+1];}
-   else if(type==='hammer'||type==='shooting'){const o=p,c=p+d*.18*v;a.push(d>0?[o,c+.05,p-1.7*v,c]:[o,p+1.7*v,c-.05,c]);ans=[k,k];}
-   else{const c1=mk(p,p-d*1.1*v,vol*.6);a.push(c1);const o2=c1[3]-d*.12*v,c2=o2+d*.08*v;a.push([o2,Math.max(o2,c2)+.12,Math.min(o2,c2)-.12,c2]);const c3=p-d*.12*v;a.push([c2,Math.max(c2,c3)+.08,Math.min(c2,c3)-.08,c3]);ans=[k,k+2];}
-   fill(a,8,d*.3,vol);
+const OPP={'bull-eng':'bear-eng','bear-eng':'bull-eng','hammer':'shooting','shooting':'hammer','morning':'evening','evening':'morning'};
+function addCandle(a,type,v,vol){const d=PT[type].dir;fill(a,7,-d*.28,vol);let p=a[a.length-1][3];const k=a.length;let ans;
+ if(type==='bull-eng'||type==='bear-eng'){const c1=mk(p,p-d*.6*v,vol*.6);a.push(c1);const o2=c1[3]-d*.05*v,c2=p+d*.55*v;a.push([o2,Math.max(o2,c2)+.06,Math.min(o2,c2)-.06,c2]);ans=[k+1,k+1];}
+ else if(type==='hammer'||type==='shooting'){const o=p,c=p+d*.18*v;a.push(d>0?[o,c+.05,p-1.7*v,c]:[o,p+1.7*v,c-.05,c]);ans=[k,k];}
+ else{const c1=mk(p,p-d*1.1*v,vol*.6);a.push(c1);const o2=c1[3]-d*.12*v,c2=o2+d*.08*v;a.push([o2,Math.max(o2,c2)+.12,Math.min(o2,c2)-.12,c2]);const c3=p-d*.12*v;a.push([c2,Math.max(c2,c3)+.08,Math.min(c2,c3)-.08,c3]);ans=[k,k+2];}
+ fill(a,8,d*.3,vol);return ans;}
+function genPractice(type,hard){const v=hard?.62:.95,vol=hard?.42:.3,u=hard?1.5:2.3;let last=null;
+ for(let tries=0;tries<60;tries++){const a=[[100,100.2,99.8,100]];fill(a,(hard?14:8)+Math.floor(Math.random()*8),0,vol);let ans;const T=PT[type];
+  if(T.k==='candle'){
+   const decoyFirst=Math.random()<.5;let decoy=null;
+   if(hard&&decoyFirst){decoy=addCandle(a,OPP[type],v,vol);fill(a,3,0,vol);}
+   ans=addCandle(a,type,v,vol);
+   if(hard&&!decoyFirst){fill(a,3,0,vol);decoy=addCandle(a,OPP[type],v,vol);}
+   if(hard)fill(a,4+Math.floor(Math.random()*6),0,vol);
+   last={a,ans,type,decoy};
    if(det[type]&&a.some((c,i)=>(i<ans[0]-1||i>ans[1]+1)&&det[type](a,i)))continue;
-   return {a,ans,type};}
-  /* chart patterns */
-  let p=a[a.length-1][3];const u=2.2,start=a.length;
+   return last;}
+  let p=a[a.length-1][3];
   if(type==='dtop'){fill(a,5,.3,vol);p=a[a.length-1][3];const top=p+2*u,neck=p+.7*u;walk(a,top,5,vol);const s=a.length-1;walk(a,neck,5,vol);walk(a,top,5,vol);walk(a,neck-.5*u,5,vol);ans=[s-2,a.length-1];fill(a,5,-.3,vol);}
   else if(type==='dbot'){fill(a,5,-.3,vol);p=a[a.length-1][3];const bot=p-2*u,neck=p-.7*u;walk(a,bot,5,vol);const s=a.length-1;walk(a,neck,5,vol);walk(a,bot,5,vol);walk(a,neck+.5*u,5,vol);ans=[s-2,a.length-1];fill(a,5,.3,vol);}
   else{fill(a,4,.3,vol);p=a[a.length-1][3];const neck=p+.4*u;walk(a,p+1.6*u,4,vol);const s=a.length-1;walk(a,neck,4,vol);walk(a,p+2.8*u,4,vol);walk(a,neck,4,vol);walk(a,p+1.5*u,4,vol);walk(a,neck-.6*u,4,vol);ans=[s-2,a.length-1];fill(a,4,-.3,vol);}
+  if(hard)fill(a,6+Math.floor(Math.random()*6),0,vol);
   return {a,ans,type};}
+ return last;
 }
 function drawPractice(reveal,tap){const {a,ans}=prState,step=7,W=a.length*step+10,H=160;
  const vals=a.flat(),mx=Math.max(...vals),mn=Math.min(...vals),y=v=>10+(mx-v)/(mx-mn)*(H-20);let s='';
@@ -986,20 +1004,26 @@ function drawPractice(reveal,tap){const {a,ans}=prState,step=7,W=a.length*step+1
  if(tap!=null){const x=5+tap*step+2.5;s+=`<path d="M${x} ${H-2}V${H-12}" stroke="#fff" stroke-width="1.4" marker-end="url(#mkw)"/>`;}
  a.forEach((c,i)=>{s+=`<rect class="pr-hit" data-i="${i}" x="${5+i*step-1}" y="0" width="${step}" height="${H}" fill="transparent"/>`;});
  document.getElementById('prChart').innerHTML=`<svg class="dg pr-svg ${reveal?'done':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Practice chart — tap a candle">${s}</svg>`;}
-function drawPracStats(){const el=document.getElementById('prStats');if(!el)return;const p=PR.prac;
+let prMode='easy';try{prMode=localStorage.getItem('sl-prac-mode')==='hard'?'hard':'easy'}catch(e){}
+function drawPracStats(){const el=document.getElementById('prStats');if(!el)return;const p=PR.prac[prMode];document.querySelectorAll('.pr-mode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===prMode)));
  el.innerHTML=`<span><b>${p.ok}/${p.n}</b>correct</span><span><b>${p.streak||0}</b>streak</span><span><b>${p.best||0}</b>best streak</span>`;drawProgress();}
 function newPractice(){const f=document.getElementById('prType')?.value||'all';const pool=Object.keys(PT).filter(k=>f==='all'||PT[k].k===f);
- const type=pool[Math.floor(Math.random()*pool.length)];prState={...genPractice(type),done:false};const T=PT[type];
+ const type=pool[Math.floor(Math.random()*pool.length)];prState={...genPractice(type,prMode==='hard'),done:false,mode:prMode};const T=PT[type];
  document.getElementById('prQ').textContent=T.k==='chart'?`Tap anywhere on the ${T.n}.`:`Tap the ${T.n}.`;
- document.getElementById('prHint').textContent=T.k==='chart'?'Look at the overall shape — switch your eyes to "line chart" mode.':'Check the trend before it — reversal candles come at the end of a move.';
+ document.getElementById('prHint').textContent=prMode==='hard'?'Hard mode — no hints, and there may be a decoy pattern.':T.k==='chart'?'Look at the overall shape — switch your eyes to "line chart" mode.':'Check the trend before it — reversal candles come at the end of a move.';
  document.getElementById('prFb').innerHTML='';drawPractice(false,null);drawPracStats();}
 body.addEventListener('click',e=>{const h=e.target.closest('.pr-hit');if(!h||!prState||prState.done)return;const i=+h.dataset.i,{ans,type}=prState;
- const T=PT[type],pad=T.k==='chart'?1:0,ok=i>=ans[0]-pad&&i<=ans[1]+pad;prState.done=true;
- const p=PR.prac;p.n++;if(ok){p.ok++;p.streak=(p.streak||0)+1;p.best=Math.max(p.best||0,p.streak);}else p.streak=0;saveProgress();
+ const T=PT[type],hard=prState.mode==='hard',pad=hard?0:(T.k==='chart'?2:1),ok=i>=ans[0]-pad&&i<=ans[1]+pad;prState.done=true;
+ const p=PR.prac[prState.mode];p.n++;if(ok){p.ok++;p.streak=(p.streak||0)+1;p.best=Math.max(p.best||0,p.streak);}else p.streak=0;saveProgress();
  drawPractice(true,i);drawPracStats();
- document.getElementById('prFb').innerHTML=`<div class="pr-msg ${ok?'ok':'no'}"><b>${ok?'Correct!':'Not this time.'}</b> The ${T.n} is highlighted in yellow. ${T.why}</div>`;});
+ const dec=prState.decoy&&i>=prState.decoy[0]&&i<=prState.decoy[1];
+ document.getElementById('prFb').innerHTML=`<div class="pr-msg ${ok?'ok':'no'}"><b>${ok?'Correct!':dec?'That was the decoy.':'Not this time.'}</b> ${dec?`You tapped a ${PT[OPP[type]].n} — the opposite signal. `:''}The ${T.n} is highlighted in yellow. ${T.why}</div>`;});
 document.getElementById('prNext').addEventListener('click',newPractice);
 document.getElementById('prType').addEventListener('change',newPractice);
+document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===prMode)return;prMode=b.dataset.mode;try{localStorage.setItem('sl-prac-mode',prMode)}catch(_){}newPractice();});
+let rsT=null;document.getElementById('lprog').addEventListener('click',e=>{const b=e.target.closest('#lreset');if(!b)return;
+ if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to reset all quizzes';b.classList.add('armed');clearTimeout(rsT);rsT=setTimeout(()=>drawProgress(),4000);return;}
+ clearTimeout(rsT);PR.quiz={};saveProgress();Object.keys(QZ).forEach(renderQuiz);drawProgress();});
 
 drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 
@@ -1011,7 +1035,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.3 · accounts</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 3.4 · practice modes & quiz reset</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
