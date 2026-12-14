@@ -193,7 +193,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   dlg.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>openAuth(b.dataset.m));
   const f=dlg.querySelector('form'),msg=f.querySelector('.msg');
   const say=(t,ok)=>{msg.textContent=t;msg.className='msg '+(ok?'ok':'err');};
-  f.onsubmit=async e=>{e.preventDefault();const em=f.email?.value.trim(),pw=f.pw?.value,btn=f.querySelector('.go2');
+  f.onsubmit=async e=>{e.preventDefault();const em=f.email?.value.trim(),pw=f.pw?.value,btn=e.submitter||f.querySelector('button[type=submit]');
    if(f.email&&!/^\S+@\S+\.\S+$/.test(em)){say('Enter a valid email address.');return;}
    if(f.pw&&pw.length<(mode==='signin'?6:8)){say(mode==='signin'?'Enter your password.':'Use at least 8 characters.');return;}
    btn.disabled=true;const back=window.location.origin+'/';
@@ -203,7 +203,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
      if(!data.session)say('Check your email and tap the confirmation link to finish creating your account.',1);else say('Account created — loading…',1);}
     else if(mode==='forgot'){const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:back});if(error)throw error;say('If that email has an account, a reset link is on its way.',1);}
     else if(mode==='newpass'){const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;say('Password saved.',1);setTimeout(()=>dlg.close(),1200);}
-    else if(mode==='account'){await sb.auth.signOut();}
+    else if(mode==='account'){say('Signing out…',1);try{await sb.auth.signOut();}catch(x){await sb.auth.signOut({scope:'local'}).catch(()=>{});}try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token$/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(x){}location.reload();return;}
    }catch(err){say(err?.message||'Something went wrong — try again.');}
    btn.disabled=false;};
   if(!dlg.open)dlg.showModal();
