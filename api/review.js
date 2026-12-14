@@ -32,10 +32,13 @@ export default async function handler(req, res) {
   // Who is asking? Signed-in users are checked with Supabase; otherwise the optional access code applies.
   let userId = null;
   const auth = String(req.headers.authorization || '');
-  if (auth.startsWith('Bearer ') && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) {
+  const clean = v => (v || '').trim().replace(/^["']|["']$/g, '').replace(/^[A-Z_]+=/, '').trim();
+  const SB_URL = clean(process.env.SUPABASE_URL).replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+  const SB_KEY = clean(process.env.SUPABASE_ANON_KEY);
+  if (auth.startsWith('Bearer ') && SB_URL && SB_KEY) {
     try {
-      const u = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, {
-        headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: auth },
+      const u = await fetch(`${SB_URL}/auth/v1/user`, {
+        headers: { apikey: SB_KEY, Authorization: auth },
       });
       if (u.ok) userId = (await u.json()).id || null;
     } catch (e) { /* treat as signed out */ }
