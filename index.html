@@ -179,6 +179,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .adlg .file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
 .adlg .file:focus-within{outline:2px solid var(--good);outline-offset:2px}
 .adlg .prow{display:flex;gap:8px}.adlg .prow input{flex:1;min-width:0}.adlg .prow .go3{padding:0 18px}
+.shr{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:grid;place-items:center;padding:0;flex:none;margin-right:8px}
+.shr svg{width:20px;height:20px}.top .wrap{align-items:center}
+@media(max-width:600px){.shr{display:none}}
+.adlg .shr2{display:flex;align-items:center;gap:8px;justify-content:center}.adlg .shr2 svg{width:18px;height:18px}
+.sltoast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:calc(100vw - 32px)}
+.sltoast.on{opacity:1;transform:translate(-50%,0)}
 .acct button img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .adlg .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:22px}
 `;
@@ -189,6 +195,20 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   if(session){const who=esc(profile.name||session.user.email||'Account');box.innerHTML=`<button type="button" class="in" id="acctBtn" title="Signed in as ${who}" aria-label="Account: signed in as ${who}">${profile.avatar?`<img src="${esc(profile.avatar)}" alt="">`:esc(initial())}</button>`;}
   else box.innerHTML='<button type="button" id="acctBtn" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>';
   document.getElementById('acctBtn').onclick=()=>{openAuth(session?'account':'signin');if(session)loadPlan();};}
+ /* ---------- share button ---------- */
+ function drawShare(){const wrap=document.querySelector('.top .wrap');if(!wrap||document.getElementById('shareBtn'))return;
+  if(!document.getElementById('acctCss')){const st=document.createElement('style');st.id='acctCss';st.textContent=css;document.head.append(st);}
+  let box=document.getElementById('acct');if(!box){box=document.createElement('div');box.id='acct';box.className='acct';wrap.append(box);}
+  const b=document.createElement('button');b.type='button';b.id='shareBtn';b.className='shr';b.title='Share Second Look';b.setAttribute('aria-label','Share Second Look');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  box.before(b);
+  b.onclick=shareApp;}
+ async function shareApp(){{const data={title:'Second Look',text:'Second Look: AI reviews of your forex trades against your own checklist, plus a lot size calculator and lessons.',url:location.origin+'/'};
+   if(navigator.share){try{await navigator.share(data);}catch(e){}return;}
+   try{await navigator.clipboard.writeText(data.url);toast('Link copied: '+data.url);}catch(e){window.prompt('Copy this link to share Second Look:',data.url);}}}
+ function toast(t){let el=document.getElementById('slToast');if(!el){el=document.createElement('div');el.id='slToast';el.className='sltoast';el.setAttribute('role','status');document.body.append(el);}
+  el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600);}
+
  let dlg=null;
  function openAuth(mode,note){
   if(!sb)return;if(!dlg){dlg=document.createElement('dialog');dlg.className='adlg';document.body.append(dlg);}
@@ -212,7 +232,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="go2" type="submit">Save password</button><div class="msg" aria-live="polite"></div>`,
    account:`<h2>Your account</h2>${note?`<div class="note">${note.replace(/</g,'&lt;')}</div>`:''}${profileHTML()}<p>Signed in as <b style="color:var(--ink)">${(session?.user?.email||'').replace(/</g,'&lt;')}</b>. Your journal, checklists and Learn progress are saved to this account.</p>${planHTML()}
     <button class="go3" type="submit">Sign out</button><div class="msg" aria-live="polite"></div>`};
-  dlg.innerHTML=`<form method="dialog" novalidate>${views[mode]}</form><button type="button" class="x" aria-label="Close">×</button>`;
+  const shareRow=mode==='newpass'?'':'<button type="button" class="go3 shr2" id="dlgShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share Second Look</button>';
+  dlg.innerHTML=`<form method="dialog" novalidate>${views[mode]}${shareRow}</form><button type="button" class="x" aria-label="Close">×</button>`;
+  const ds=dlg.querySelector('#dlgShare');if(ds)ds.onclick=shareApp;
   dlg.dataset.mode=mode;dlg.dataset.note=note||'';
   dlg.querySelector('.x').onclick=()=>dlg.close();
   dlg.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>billing(b.dataset.b,b));
@@ -249,6 +271,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   db:{collection},
   user:{id:async()=>{await ready;return session?.user?.id||'me';}},
   downloads:{save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename||'download';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}}};
+ document.addEventListener('DOMContentLoaded',()=>{drawShare();ready.then(drawShare);});
  document.addEventListener('DOMContentLoaded',()=>ready.then(async()=>{drawAccount();
   if(/[?&]upgraded=1/.test(location.search)&&session){history.replaceState(null,'',location.pathname);
    openAuth('account','Payment received — switching you to Pro…');
@@ -1284,7 +1307,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.4 · profile</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.5 · share button</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
