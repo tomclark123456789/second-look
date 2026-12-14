@@ -462,7 +462,7 @@ textarea{min-height:84px;resize:vertical}
 .chip.bu{background:rgba(74,222,128,.16);color:var(--good)}.chip.be{background:rgba(248,113,113,.16);color:var(--bad)}.chip.co{background:rgba(96,165,250,.18);color:#93C5FD}.chip.in{background:rgba(250,204,21,.16);color:#FDE047}
 .dg text{paint-order:stroke;stroke:#24272C;stroke-width:3px;stroke-linejoin:round}
 .dg{width:100%;height:auto;max-height:190px;background:#24272C;border-radius:12px;display:block}
-.dg.sm{max-height:130px}
+.dg.sm{max-height:130px}.dg.ct{max-height:300px}
 .dpair{display:grid;gap:8px}.dpair figure{margin:0}.dpair figcaption{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:0 0 4px 2px}
 .lcard.wide .dpair{grid-template-columns:1fr 1fr}@media(max-width:700px){.lcard.wide .dpair{grid-template-columns:1fr}}
 .ptbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
@@ -603,6 +603,20 @@ function emaDemo(){let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147
  cand.forEach((c,i)=>{const x=6+i*dx,col=c[3]>=c[0]?G:R,t=y(Math.max(c[0],c[3])),h=Math.max(Math.abs(y(c[0])-y(c[3])),.8);s+=`<path d="M${x+bw/2} ${y(c[1])}V${y(c[2])}" stroke="${col}" stroke-width=".7"/><rect x="${x}" y="${t}" width="${bw}" height="${h}" fill="${col}"/>`;});
  s+=`<polyline points="${ema.map((v,i)=>`${6+i*dx+bw/2},${y(v)}`).join(' ')}" fill="none" stroke="${Y}" stroke-width="1.6" stroke-linejoin="round"/><text x="8" y="14" text-anchor="start" font-size="8" fill="${Y}" font-weight="700">EMA</text>`;
  return `<svg class="dg" viewBox="0 0 200 104" role="img" aria-label="Candles trending above an EMA, then breaking below it">${s}</svg>`;}
+/* counter-trend demo (4H) */
+function ctDemo(){const C=[[2,4,1.6,3.8],[3.8,6,3.5,5.6],[5.6,6,4.6,4.9],[4.9,7.8,4.7,7.5],[7.5,9.6,7.2,9.2],[9.2,9.5,7.8,8.1],[8.1,8.4,7,7.3],[7.3,10.2,7.1,10],[10,12,9.7,11.6],[11.6,11.9,10.2,10.5],[10.5,10.8,9.2,9.6],[9.6,12.6,9.4,12.3],[12.3,14,12,13.7],[13.7,14.5,13.2,13.8],[13.8,14.6,13.4,13.6],[13.6,14.3,13.1,13.7],[13.7,14.2,12.6,12.8],[12.8,13,10.6,11],[11,11.2,9,9.2],[9.2,10.9,9,10.6],[10.6,11.8,10.4,11.5],[11.6,11.9,8.4,8.7],[8.7,9,7.2,7.5],[7.5,7.8,6,6.3]];
+ let e=C[0][3];const k=2/(8+1);const ema=C.map((c,i)=>e=i<2?(c[3]+e)/2:c[3]*k+e*(1-k));
+ const mx=15.6,mn=1,y=v=>22+(mx-v)/(mx-mn)*84,dx=184/C.length,bw=dx*.6,cx=i=>8+i*dx+bw/2;let s='';
+ s+=`<rect x="4" y="${y(14.6)}" width="${cx(17)}" height="${y(13.6)-y(14.6)}" fill="${R}" fill-opacity=".14" stroke="${R}" stroke-width="1"/><text x="6" y="${y(14.6)-3}" font-size="7.5" fill="${R}" font-weight="700">AOI / resistance</text>`;
+ s+=`<path d="M${cx(9)} ${y(9.6)}H196" stroke="${W}" stroke-width=".8" stroke-dasharray="3 3" opacity=".7"/><text x="${cx(9)-2}" y="${y(9.6)+9}" font-size="7" fill="${W}">4H HL</text>`;
+ C.forEach((c,i)=>{const x=8+i*dx,col=c[3]>=c[0]?G:R,t=y(Math.max(c[0],c[3])),h=Math.max(Math.abs(y(c[0])-y(c[3])),1);s+=`<path d="M${x+bw/2} ${y(c[1])}V${y(c[2])}" stroke="${col}" stroke-width=".8"/><rect x="${x}" y="${t}" width="${bw}" height="${h}" fill="${col}"/>`;});
+ s+=`<polyline points="${ema.map((v,i)=>`${cx(i)},${y(v)}`).join(' ')}" fill="none" stroke="${Y}" stroke-width="1.4" stroke-linejoin="round" opacity=".9"/><text x="${cx(4)+4}" y="${y(ema[4])+12}" font-size="7.5" fill="${Y}" font-weight="700">EMA</text>`;
+ const ring=(a,b,lo,hi)=>`<rect x="${cx(a)-bw}" y="${y(hi)-3}" width="${cx(b)-cx(a)+bw*2}" height="${y(lo)-y(hi)+6}" rx="6" fill="none" stroke="${Y}" stroke-width="1.2"/>`;
+ s+=ring(13,16,12.6,14.6)+`<text x="${(cx(13)+cx(16))/2}" y="10" font-size="7.5" fill="${Y}" font-weight="700" text-anchor="middle">Step 2 · slows</text><path d="M${(cx(13)+cx(16))/2} 12V${y(14.6)-4}" stroke="${Y}" stroke-width=".8"/>`;
+ s+=ring(18,18,9,11.2)+`<path d="M${cx(18)} ${y(9)+3}V${y(5.2)}" stroke="${Y}" stroke-width=".8"/><text x="${cx(18)}" y="${y(5.2)+8}" font-size="7.5" fill="${Y}" font-weight="700" text-anchor="middle">Step 3 · LL</text>`;
+ s+=`<text x="${cx(20)}" y="${y(11.8)-4}" font-size="7" fill="${W}" text-anchor="middle">LH</text>`;
+ s+=ring(21,21,8.4,11.9)+`<path d="M${cx(21)} ${y(8.4)+3}V${y(2.6)}" stroke="${Y}" stroke-width=".8"/><text x="${cx(21)}" y="${y(2.6)+8}" font-size="7.5" fill="${Y}" font-weight="700" text-anchor="middle">Step 4 · engulfing</text>`;
+ return `<svg class="dg ct" viewBox="0 0 200 128" role="img" aria-label="4 hour chart: uptrend into resistance, price slows with dojis, breaks below the 4 hour higher low, retraces, then a bearish engulfing candle for the entry">${s}</svg>`;}
 /* sessions timeline (UTC) */
 function sessions(){const x=h=>10+((h-22+24)%24)*7.5;let s='';
  for(let h=0;h<=24;h+=2){const hr=(22+h)%24;s+=`<text x="${10+h*7.5}" y="10" font-size="7" fill="#C9CED6" text-anchor="middle">${hr}</text><path d="M${10+h*7.5} 13V17" stroke="#50565F"/>`;}
@@ -717,6 +731,12 @@ const S=[
  {t:'Only trade when conditions are right',key:1,b:['A good time — e.g. the London session at 8:30am, not the Tokyo session.','A confirmation candle.','An area of interest.','A rejection or engulfing candle.','It goes with the market structure.','Wait for a good entry on the higher time frame — don\'t worry about missing the "perfect" entry on a lower one. They come and go often.','Monday to Wednesday — try not to trade Thursday and Friday.']},
  {t:'Holding positions',b:['A trade opened in the London session should only be held through Tokyo and Sydney if everything still looks good.','Don\'t hold trades over the weekend — the market can gap past your stop loss when it reopens.']}
 ]},
+{id:'counter',n:'Counter-trend trade (risky)',lead:'Trading against the higher time frame trend at a major level. Advanced and higher risk — only once you are consistent with trend trades.',c:[
+ {t:'Why it is risky',key:1,b:['You are betting <b>against</b> the weekly/daily trend — the trend usually wins.','Many reversals fail and price carries on in the trend direction.','Use a smaller risk than usual, demand every step and never force it.'],tip:'If you are still learning, skip these entirely. Trend trades are the bread and butter; counter-trend trades are the exception.'},
+ {t:'Before you start',b:['Look at the <b>weekly and daily only</b> for the trend.','Example: the trend is <b>bullish</b>, so the counter-trend trade is a <b>sell</b>.','The market structure must have been making clean retracements to keep going the way it is going (HL in an uptrend, LH in a downtrend).']},
+ {t:'The four steps (bullish trend → sell)',key:1,wide:1,b:['<b>1. Level</b> — wait for price to hit a strong level of <b>resistance</b> (an AOI).','<b>2. Slowing</b> — wait for price to slow down at the level: dojis and bearish candles.','<b>3. Shift in structure</b> — go to the 4 hour and wait for structure to shift bearish (LH / LL). Then wait for the <b>daily</b> to confirm with a bearish candle that closes below the 4 hour LL.','<b>4. Entry</b> — wait for a retracement on the 4 hour, then a <b>bearish engulfing</b> candle, and enter.'],d:ctDemo(),tip:'For a bearish trend it is the mirror image: support, slowing with dojis and bullish candles, a shift to HH / HL, a daily close above the 4 hour HH, then a bullish engulfing after the retracement.'},
+ {t:'Managing the trade',b:['Stop loss above the high of the level (or above the 4 hour LH) — measured on candle bodies, with a little room.','Still aim for at least risk 1 : reward 2.','If price closes back above the level, the reversal has failed — accept it and move on.']}
+]},
 {id:'risk',n:'Risk & lot size',lead:'Think in percentages, not pounds.',c:[
  {t:'Risk management',key:1,b:['Risk a percentage of your account, not a fixed £ amount.','Pick a percentage and stick to it.','A realistic monthly goal some traders aim for is 8–10% — a target, never a guarantee.']},
  {t:'How much to risk per trade',b:['<b>Conservative</b> — 0.5–1%. Good for lower time frames: less risk, more trades.','<b>Industry standard</b> — 1–2%. Pick one and keep it.','<b>Aggressive</b> — 3–5%. High risk: a short losing streak does serious damage.']},
@@ -760,6 +780,7 @@ const GL=[
 ['Bullish','Price rising, or a market making higher highs and higher lows.','structure'],
 ['CHoCH (change of character)','The first break in structure against the current trend — an early sign the trend may be turning.','structure'],
 ['Confluence','Each separate reason to take a trade. The more confluences line up, the stronger the setup.','mindset'],
+['Counter-trend trade','A higher-risk trade against the weekly/daily trend at a strong level, entered only after structure shifts on the 4 hour and the daily confirms.','counter'],
 ['Day trading','Holding trades for 1–24 hours and closing them before the end of the day.','basics'],
 ['Doji','A candle with a tiny or no body. Shows indecision between buyers and sellers.','candles'],
 ['Double top / bottom','Two equal highs (top) or lows (bottom) at a level — a reversal pattern confirmed by a break of the neckline.','chart'],
@@ -842,6 +863,11 @@ entry:[['You should trade on…',['Confirmation','Anticipation','Gut feeling','S
  ['Another area of interest is likely to stop price before 1:2. What do you do?',['Don\'t enter','Enter with a bigger lot','Move your stop closer','Enter anyway'],0,'If 1:2 isn\'t realistic, the trade isn\'t worth taking.'],
  ['To buy on a bullish engulfing, the candle needs to be…',['Above the area of interest','Below the area of interest','Anywhere on the chart','At a round number only'],0,'Random engulfing candles away from an area aren\'t traded.'],
  ['Holding a trade over the weekend is…',['Best avoided — price can gap past your stop','Recommended','Required by brokers','Risk-free'],0,'The market can reopen far from where it closed.']],
+counter:[['On which time frames do you read the trend for a counter-trend trade?',['Weekly and daily only','15 min and 30 min','4 hour only','Any time frame'],0,'Weekly and daily only for the trend.'],
+ ['The trend is bullish. Which direction is the counter-trend trade?',['Sell','Buy','Either','Neither'],0,'Counter-trend means trading against it — a sell.'],
+ ['What does "slowing" at the level look like?',['Dojis and bearish candles','Big bullish candles','A gap up','Rising volume only'],0,'Small indecisive candles and bearish candles show buyers running out of steam.'],
+ ['What should the daily do to confirm the shift?',['Close a bearish candle below the 4 hour LL','Close above the AOI','Make a new HH','Touch the EMA'],0,'A daily close below the 4 hour lower low confirms the shift.'],
+ ['What is the entry signal?',['A bearish engulfing after the 4 hour retracement','The first doji at resistance','Any red candle','A break of the weekly high'],0,'Wait for the retracement, then a bearish engulfing — then enter.']],
 risk:[['What is the industry standard risk per trade?',['1–2%','10%','25%','50%'],0,'1–2% per trade, kept the same every time.'],
  ['Which is the lot size formula?',['Risk ÷ (stop loss pips × pip value per lot)','Balance × stop loss pips','Risk × pip value','Stop loss ÷ balance'],0,'Lots = risk amount ÷ (SL pips × pip value per lot).'],
  ['£10,000 account, 1% risk, 25 pip stop, £7.50 per pip per lot. How many lots?',['0.53','5.3','1.33','0.13'],0,'£100 ÷ (25 × 7.5) = 0.53 lots.'],
@@ -1194,7 +1220,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.1 · how pairs are quoted</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.2 · counter-trend trade</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
