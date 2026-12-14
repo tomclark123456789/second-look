@@ -44,6 +44,7 @@ export default async function handler(req, res) {
           subscription_data: { metadata: { uid: user.id } },
           metadata: { uid: user.id },
           allow_promotion_codes: 'true',
+          payment_method_collection: 'if_required', // a 100%-off code needs no card
           success_url: origin + '/?upgraded=1',
           cancel_url: origin + '/',
         },
