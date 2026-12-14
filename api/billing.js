@@ -1,0 +1,66 @@
+// Plans and payments (Stripe).
+//   GET  /api/billing?a=plan      → { enabled, plan, used, limit, price }
+//   POST /api/billing?a=checkout  → { url } Stripe Checkout for Second Look Pro
+//   POST /api/billing?a=portal    → { url } Stripe customer portal (cancel, change card, invoices)
+import { getUser, stripe, priceId, planFor, usage, STRIPE_KEY } from './_lib.js';
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const a = String(req.query?.a || 'plan');
+  const enabled = !!STRIPE_KEY();
+  const user = await getUser(req);
+  if (!enabled) return res.status(200).json({ enabled: false });
+  if (!user) return res.status(a === 'plan' ? 200 : 401).json({ enabled, plan: null, code: 'login', error: 'Sign in first' });
+
+  const origin = `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
+  try {
+    if (a === 'plan') {
+      const p = await planFor(user);
+      const used = await usage(user).catch(() => 0);
+      let price = null;
+      try {
+        const pr = await stripe('prices/' + (await priceId()));
+        price = { amount: pr.unit_amount / 100, currency: pr.currency, interval: pr.recurring?.interval || 'month' };
+      } catch (e) { /* show without price */ }
+      return res.status(200).json({
+        enabled, plan: p.plan, owner: !!p.owner, used,
+        limit: p.limit === Infinity ? null : p.limit, price,
+        renews: p.sub?.current_period_end || p.sub?.items?.data?.[0]?.current_period_end || null,
+        cancelling: !!p.sub?.cancel_at_period_end,
+      });
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+
+    if (a === 'checkout') {
+      const p = await planFor(user);
+      if (p.plan === 'pro') return res.status(400).json({ error: 'You are already on Pro' });
+      const s = await stripe('checkout/sessions', {
+        method: 'POST',
+        body: {
+          mode: 'subscription',
+          line_items: { 0: { price: await priceId(), quantity: 1 } },
+          customer_email: user.email,
+          client_reference_id: user.id,
+          subscription_data: { metadata: { uid: user.id } },
+          metadata: { uid: user.id },
+          allow_promotion_codes: 'true',
+          success_url: origin + '/?upgraded=1',
+          cancel_url: origin + '/',
+        },
+      });
+      return res.status(200).json({ url: s.url });
+    }
+
+    if (a === 'portal') {
+      const p = await planFor(user);
+      if (!p.sub) return res.status(400).json({ error: 'No subscription to manage' });
+      const s = await stripe('billing_portal/sessions', {
+        method: 'POST', body: { customer: p.sub.customer, return_url: origin + '/' },
+      });
+      return res.status(200).json({ url: s.url });
+    }
+    return res.status(400).json({ error: 'Unknown action' });
+  } catch (e) {
+    return res.status(502).json({ error: e.message || 'Billing is unavailable right now' });
+  }
+}

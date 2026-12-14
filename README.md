@@ -31,3 +31,19 @@ Stage 3 adds accounts so they follow the user across devices.
 5. Optional: `REQUIRE_LOGIN` = `1` so only signed-in users can run AI reviews.
 
 Signed-out visitors still work — their data stays in their browser and is copied into their account the first time they sign in.
+
+
+## Stage 4 — Free and Pro plans (Stripe)
+
+Environment variables in Vercel:
+
+| Name | What it is |
+|---|---|
+| `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` in the sandbox, `sk_live_…` when live). Turns plans on. Never share it. |
+| `STRIPE_PRICE` | Optional. `price_…` or `prod_…` of Second Look Pro (defaults to the sandbox product). |
+| `FREE_REVIEWS` | Optional. AI reviews a month on Free (default 3). |
+| `PRO_REVIEWS` | Optional. AI reviews a month on Pro (default 100). |
+| `UNLIMITED_EMAILS` | Optional. Comma-separated emails with no limit (the owner). |
+
+Run the "Stage 4" part of `supabase-setup.sql` once in Supabase → SQL Editor.
+In Stripe → Settings → Billing → Customer portal, click Save once so "Manage subscription" works.
