@@ -41,7 +41,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 (function(){
  const ACC='sl-access-code', MIGRATED='sl-migrated-';
  const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b);});
- let sb=null, session=null, cfg={}, plan=null;
+ let sb=null, session=null, cfg={}, plan=null, profile={};
 
  /* ---------- start-up: config + Supabase session ---------- */
  const ready=(async()=>{
@@ -56,11 +56,29 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
      if(ev==='PASSWORD_RECOVERY'){openAuth('newpass');return;}
      if((s?.user?.id||null)!==(was||null))location.reload();
     });
-    if(session){await migrateLocal();loadPlan();}
+    if(session){await migrateLocal();loadProfile();loadPlan();}
    }catch(e){console.warn('Accounts unavailable',e);sb=null;}
   }
   drawAccount();
  })();
+
+ /* ---------- profile (name + photo), saved in user_docs path 'profile' ---------- */
+ async function loadProfile(){try{const {data}=await sb.from('user_docs').select('data').eq('path','profile').eq('doc_id','me').maybeSingle();profile=data?.data||{};}catch(e){profile={};}drawAccount();}
+ async function saveProfile(patch){const next={...profile,...patch};Object.keys(next).forEach(k=>next[k]==null&&delete next[k]);
+  const {error}=await sb.from('user_docs').upsert({user_id:session.user.id,path:'profile',doc_id:'me',data:next,updated_at:new Date().toISOString()},{onConflict:'user_id,path,doc_id'});
+  if(error)throw error;profile=next;drawAccount();}
+ const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const initial=()=>((profile.name||session?.user?.email||'A').trim()[0]||'A').toUpperCase();
+ /* square-crop and shrink a photo to 192px so it loads instantly everywhere */
+ function shrink(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.type))return no(new Error('Choose an image file'));
+  const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const n=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=192;
+   const g=c.getContext('2d');g.drawImage(im,(im.naturalWidth-n)/2,(im.naturalHeight-n)/2,n,n,0,0,192,192);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.85));};
+  im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('That image could not be opened'));};im.src=url;});}
+ function profileHTML(){const av=profile.avatar?`<img src="${esc(profile.avatar)}" alt="">`:`<span>${esc(initial())}</span>`;
+  return `<div class="prof"><div class="pav" aria-hidden="true">${av}</div><div class="pbtns">
+   <label class="go3 file">Change photo<input type="file" accept="image/*" id="pfFile"></label>
+   ${profile.avatar?'<button type="button" class="lnk" id="pfDel">Remove photo</button>':''}</div></div>
+   <label>Name<div class="prow"><input type="text" id="pfName" maxlength="40" autocomplete="name" placeholder="Your name" value="${esc(profile.name)}"><button type="button" class="go3" id="pfSave">Save</button></div></label>`;}
 
  /* ---------- plan (Free / Pro) ---------- */
  const authH=()=>session?.access_token?{Authorization:'Bearer '+session.access_token}:{};
@@ -154,13 +172,21 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .adlg .tag.pro{background:var(--good);color:#0b1a10}.adlg .pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.adlg .pbar i{display:block;height:100%;background:var(--good)}
 .adlg .go3{min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);font-weight:700;font-size:15px}
 .adlg .note{background:rgba(224,82,82,.12);border:1px solid var(--bad);border-radius:10px;padding:10px;color:var(--ink);font-size:14px}
+.adlg .prof{display:flex;align-items:center;gap:16px}
+.adlg .pav{width:84px;height:84px;border-radius:50%;flex:none;overflow:hidden;background:var(--acc);display:grid;place-items:center;color:#fff;font-size:34px;font-weight:700}
+.adlg .pav img{width:100%;height:100%;object-fit:cover}.adlg .pbtns{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.adlg .file{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;cursor:pointer;font-size:15px}
+.adlg .file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.adlg .file:focus-within{outline:2px solid var(--good);outline-offset:2px}
+.adlg .prow{display:flex;gap:8px}.adlg .prow input{flex:1;min-width:0}.adlg .prow .go3{padding:0 18px}
+.acct button img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .adlg .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:22px}
 `;
  function drawAccount(){
   if(!sb)return;const wrap=document.querySelector('.top .wrap');if(!wrap)return;
   if(!document.getElementById('acctCss')){const st=document.createElement('style');st.id='acctCss';st.textContent=css;document.head.append(st);}
   let box=document.getElementById('acct');if(!box){box=document.createElement('div');box.id='acct';box.className='acct';wrap.append(box);}
-  if(session){const em=session.user.email||'Account',q=em.replace(/"/g,'&quot;');box.innerHTML=`<button type="button" class="in" id="acctBtn" title="Signed in as ${q}" aria-label="Account: signed in as ${q}">${(em[0]||'A').toUpperCase().replace('<','')}</button>`;}
+  if(session){const who=esc(profile.name||session.user.email||'Account');box.innerHTML=`<button type="button" class="in" id="acctBtn" title="Signed in as ${who}" aria-label="Account: signed in as ${who}">${profile.avatar?`<img src="${esc(profile.avatar)}" alt="">`:esc(initial())}</button>`;}
   else box.innerHTML='<button type="button" id="acctBtn" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>';
   document.getElementById('acctBtn').onclick=()=>{openAuth(session?'account':'signin');if(session)loadPlan();};}
  let dlg=null;
@@ -184,12 +210,21 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
    newpass:`<h2>Set a new password</h2>
     <label>New password<input type="password" name="pw" autocomplete="new-password" required minlength="8"></label>
     <button class="go2" type="submit">Save password</button><div class="msg" aria-live="polite"></div>`,
-   account:`<h2>Your account</h2>${note?`<div class="note">${note.replace(/</g,'&lt;')}</div>`:''}<p>Signed in as <b style="color:var(--ink)">${(session?.user?.email||'').replace(/</g,'&lt;')}</b>. Your journal, checklists and Learn progress are saved to this account.</p>${planHTML()}
+   account:`<h2>Your account</h2>${note?`<div class="note">${note.replace(/</g,'&lt;')}</div>`:''}${profileHTML()}<p>Signed in as <b style="color:var(--ink)">${(session?.user?.email||'').replace(/</g,'&lt;')}</b>. Your journal, checklists and Learn progress are saved to this account.</p>${planHTML()}
     <button class="go3" type="submit">Sign out</button><div class="msg" aria-live="polite"></div>`};
   dlg.innerHTML=`<form method="dialog" novalidate>${views[mode]}</form><button type="button" class="x" aria-label="Close">×</button>`;
   dlg.dataset.mode=mode;dlg.dataset.note=note||'';
   dlg.querySelector('.x').onclick=()=>dlg.close();
   dlg.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>billing(b.dataset.b,b));
+  if(mode==='account'){const m=()=>dlg.querySelector('.msg'),tell=(t,ok)=>{const x=m();if(x){x.textContent=t;x.className='msg '+(ok?'ok':'err');}};
+   const refresh=t=>{openAuth('account',dlg.dataset.note);tell(t,1);};
+   const fi=dlg.querySelector('#pfFile');if(fi)fi.onchange=async()=>{const f=fi.files[0];if(!f)return;tell('Uploading photo…',1);
+    try{await saveProfile({avatar:await shrink(f)});refresh('Photo updated.');}catch(e){tell(e.message||'Could not save the photo');}};
+   const del=dlg.querySelector('#pfDel');if(del)del.onclick=async()=>{try{await saveProfile({avatar:null});refresh('Photo removed.');}catch(e){tell(e.message);}};
+   const nm=dlg.querySelector('#pfName'),sv=dlg.querySelector('#pfSave');
+   const saveName=async()=>{const v=nm.value.trim().slice(0,40);if(v===(profile.name||''))return tell('Name saved.',1);sv.disabled=true;
+    try{await saveProfile({name:v||null});tell('Name saved.',1);}catch(e){tell(e.message||'Could not save your name');}sv.disabled=false;};
+   if(sv)sv.onclick=saveName;if(nm)nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveName();}};}
   dlg.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>openAuth(b.dataset.m));
   const f=dlg.querySelector('form'),msg=f.querySelector('.msg');
   const say=(t,ok)=>{msg.textContent=t;msg.className='msg '+(ok?'ok':'err');};
@@ -207,7 +242,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
    }catch(err){say(err?.message||'Something went wrong — try again.');}
    btn.disabled=false;};
   if(!dlg.open)dlg.showModal();
-  setTimeout(()=>f.querySelector('input')?.focus(),50);}
+  if(mode!=='account')setTimeout(()=>f.querySelector('input')?.focus(),50);}
 
  const NS={
   sample:ask,
@@ -1249,7 +1284,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.3 · Free &amp; Pro plans</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.4 · profile</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
