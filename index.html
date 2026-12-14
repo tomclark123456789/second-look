@@ -302,6 +302,7 @@ nav a[aria-current=page]{background:var(--panel2);color:var(--ink)}
 .modes{display:flex;gap:6px;padding:5px;border-radius:999px;background:var(--panel);border:1px solid var(--line);flex-wrap:wrap}
 .modes button{border:0;background:none;padding:10px 16px;border-radius:999px;font-weight:600;color:var(--mute);min-height:44px}
 .modes button[aria-pressed=true]{background:var(--acc);color:#fff}
+@media(max-width:640px){.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;width:100%;border-radius:16px;flex-wrap:nowrap}.modes button{padding:6px 4px;font-size:14px;line-height:1.15;border-radius:12px;min-height:46px;text-align:center}}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
@@ -1307,7 +1308,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.5 · share button</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.6 · phone layout fix</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
