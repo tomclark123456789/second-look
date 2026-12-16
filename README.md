@@ -47,3 +47,10 @@ Environment variables in Vercel:
 
 Run the "Stage 4" part of `supabase-setup.sql` once in Supabase → SQL Editor.
 In Stripe → Settings → Billing → Customer portal, click Save once so "Manage subscription" works.
+
+## Legal, help and account deletion
+
+- `legal.html` — risk disclaimer, terms, subscriptions & refunds, privacy policy, contact.
+- Footer links: Legal · Privacy · Help (email) · Delete my account.
+- `SUPPORT_EMAIL` (optional, Vercel) — the help email shown in the app and on the legal page.
+- Run the "Delete my account" part of `supabase-setup.sql` once in Supabase → SQL Editor.

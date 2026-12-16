@@ -2,13 +2,40 @@
 //   GET  /api/billing?a=plan      → { enabled, plan, used, limit, price }
 //   POST /api/billing?a=checkout  → { url } Stripe Checkout for Second Look Pro
 //   POST /api/billing?a=portal    → { url } Stripe customer portal (cancel, change card, invoices)
-import { getUser, stripe, priceId, planFor, usage, STRIPE_KEY } from './_lib.js';
+//   POST /api/billing?a=delete    → { ok } cancels any subscription, then deletes the account and all its data
+import { getUser, stripe, priceId, planFor, usage, activeSub, STRIPE_KEY, SB_URL, SB_KEY } from './_lib.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const a = String(req.query?.a || 'plan');
   const enabled = !!STRIPE_KEY();
   const user = await getUser(req);
+
+  if (a === 'delete') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+    if (!user) return res.status(401).json({ code: 'login', error: 'Sign in first' });
+    try {
+      // 1. Stop any payments so nobody is charged after deleting
+      if (enabled) {
+        for (let i = 0; i < 5; i++) {
+          const sub = await activeSub(user.id);
+          if (!sub) break;
+          await stripe('subscriptions/' + sub.id, { method: 'DELETE' });
+        }
+      }
+      // 2. Delete the login and everything linked to it (journal, checklists, profile, usage)
+      const r = await fetch(`${SB_URL()}/rest/v1/rpc/delete_my_account`, {
+        method: 'POST',
+        headers: { apikey: SB_KEY(), Authorization: 'Bearer ' + user.token, 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (!r.ok) throw new Error('Account deletion is not set up yet — run the latest supabase-setup.sql');
+      return res.status(200).json({ ok: true });
+    } catch (e) {
+      return res.status(502).json({ error: e.message || 'Could not delete the account' });
+    }
+  }
+
   if (!enabled) return res.status(200).json({ enabled: false });
   if (!user) return res.status(a === 'plan' ? 200 : 401).json({ enabled, plan: null, code: 'login', error: 'Sign in first' });
 

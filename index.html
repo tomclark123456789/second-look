@@ -185,6 +185,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .adlg .shr2{display:flex;align-items:center;gap:8px;justify-content:center}.adlg .shr2 svg{width:18px;height:18px}
 .sltoast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:calc(100vw - 32px)}
 .sltoast.on{opacity:1;transform:translate(-50%,0)}
+.flinks{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:12px;font-size:13px}
+.flinks a,.flinks button{color:var(--mute);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:6px 0;font:inherit;cursor:pointer;min-height:32px}
+.flinks a:hover,.flinks button:hover{color:var(--ink)}
 .acct button img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .adlg .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:22px}
 `;
@@ -195,6 +198,13 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   if(session){const who=esc(profile.name||session.user.email||'Account');box.innerHTML=`<button type="button" class="in" id="acctBtn" title="Signed in as ${who}" aria-label="Account: signed in as ${who}">${profile.avatar?`<img src="${esc(profile.avatar)}" alt="">`:esc(initial())}</button>`;}
   else box.innerHTML='<button type="button" id="acctBtn" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>';
   document.getElementById('acctBtn').onclick=()=>{openAuth(session?'account':'signin');if(session)loadPlan();};}
+ /* ---------- footer: Legal · Help · Delete my account ---------- */
+ function drawFooter(){const w=document.querySelector('footer .wrap');if(!w)return;let el=document.getElementById('flinks');
+  if(!el){el=document.createElement('nav');el.id='flinks';el.className='flinks';el.setAttribute('aria-label','Legal and help');w.append(el);}
+  const mail=(cfg&&cfg.support)||'tomclark918@gmail.com';
+  el.innerHTML=`<a href="/legal.html">Legal</a><span aria-hidden="true">·</span><a href="/legal.html#privacy">Privacy</a><span aria-hidden="true">·</span><a href="mailto:${esc(mail)}?subject=Second%20Look%20help">Help</a>${sb?'<span aria-hidden="true">·</span><button type="button" id="delAcct">Delete my account</button>':''}`;
+  const d=el.querySelector('#delAcct');if(d)d.onclick=()=>openAuth('del');}
+
  /* ---------- share button ---------- */
  function drawShare(){const wrap=document.querySelector('.top .wrap');if(!wrap||document.getElementById('shareBtn'))return;
   if(!document.getElementById('acctCss')){const st=document.createElement('style');st.id='acctCss';st.textContent=css;document.head.append(st);}
@@ -213,6 +223,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
  function openAuth(mode,note){
   if(!sb)return;if(!dlg){dlg=document.createElement('dialog');dlg.className='adlg';document.body.append(dlg);}
   const views={
+   del:session?`<h2>Delete my account</h2>
+    <p>This permanently deletes your account, journal, checklists, saved trades, profile and learning progress. ${plan&&plan.plan==='pro'&&!plan.owner?'<strong>Your Pro subscription will be cancelled straight away and you won\'t be charged again.</strong> ':''}This can't be undone.</p>
+    <label>Type DELETE to confirm<input type="text" name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <button class="go2" type="submit" style="background:#B91C1C">Delete my account for good</button><div class="msg" aria-live="polite"></div>
+    <button type="button" class="lnk" data-m="account">Keep my account</button>`
+   :`<h2>Delete my account</h2><p>Sign in first, then choose Delete my account again.</p><div class="msg" aria-live="polite"></div><button type="button" class="go2" data-m="signin">Sign in</button>`,
    signin:`<h2>Sign in</h2><p>${note||'Your journal, checklists and progress are saved to your account and sync across your devices.'}</p>
     <label>Email<input type="email" name="email" autocomplete="email" required></label>
     <label>Password<input type="password" name="pw" autocomplete="current-password" required minlength="6"></label>
@@ -260,6 +276,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
      if(!data.session)say('Check your email and tap the confirmation link to finish creating your account.',1);else say('Account created — loading…',1);}
     else if(mode==='forgot'){const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:back});if(error)throw error;say('If that email has an account, a reset link is on its way.',1);}
     else if(mode==='newpass'){const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;say('Password saved.',1);setTimeout(()=>dlg.close(),1200);}
+    else if(mode==='del'){if((f.confirm?.value||'').trim().toUpperCase()!=='DELETE'){say('Type DELETE to confirm.');btn.disabled=false;return;}
+     say('Deleting your account…',1);
+     const r=await fetch('/api/billing?a=delete',{method:'POST',headers:authH()});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not delete your account');
+     try{Object.keys(localStorage).filter(k=>/^(sb-|sl-)/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem('sl-deleted','1');}catch(x){}
+     await sb.auth.signOut({scope:'local'}).catch(()=>{});
+     say('Your account has been deleted.',1);setTimeout(()=>location.reload(),1500);return;}
     else if(mode==='account'){say('Signing out…',1);try{await sb.auth.signOut();}catch(x){await sb.auth.signOut({scope:'local'}).catch(()=>{});}try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token$/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(x){}location.reload();return;}
    }catch(err){say(err?.message||'Something went wrong — try again.');}
    btn.disabled=false;};
@@ -271,7 +293,8 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   db:{collection},
   user:{id:async()=>{await ready;return session?.user?.id||'me';}},
   downloads:{save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename||'download';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}}};
- document.addEventListener('DOMContentLoaded',()=>{drawShare();ready.then(drawShare);});
+ document.addEventListener('DOMContentLoaded',()=>{try{if(sessionStorage.getItem('sl-deleted')){sessionStorage.removeItem('sl-deleted');setTimeout(()=>toast('Your account and all its data have been deleted.'),300);}}catch(x){}});
+ document.addEventListener('DOMContentLoaded',()=>{drawShare();drawFooter();ready.then(()=>{drawShare();drawFooter();});});
  document.addEventListener('DOMContentLoaded',()=>ready.then(async()=>{drawAccount();
   if(/[?&]upgraded=1/.test(location.search)&&session){history.replaceState(null,'',location.pathname);
    openAuth('account','Payment received — switching you to Pro…');
@@ -1308,7 +1331,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.6 · phone layout fix</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.7 · legal &amp; help</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
