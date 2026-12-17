@@ -528,9 +528,9 @@ textarea{min-height:84px;resize:vertical}
 <div class="tslots" id="tslots" role="tablist" aria-label="Trade checklists"></div>
 <div class="thead"><label class="f">Currency pair<select id="tPair" aria-label="Currency pair for this trade"></select></label>
 <div class="tscore" id="tscore" aria-live="polite"></div></div>
-<div class="treset"><button class="btn2" type="button" id="treset1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="treset1t">Reset Trade 1</span></button><button class="btn2" type="button" id="tresetAll">Reset all 3</button><span class="small muted" id="tmsg2" aria-live="polite"></span></div>
+<div class="treset"><button class="btn2" type="button" id="treset1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="treset1t">Reset Trade 1</span></button><span class="small muted" id="tmsg2" aria-live="polite"></span></div>
 <div id="tlist"></div>
-<div class="tfoot"><span class="small muted" id="tmsg"></span><button class="btn2 red" type="button" id="tclear">Clear this checklist</button></div>
+
 </div>
 <h2 style="font-size:20px;margin:26px 0 12px">Checklist settings</h2>
 <div class="grid">
@@ -1352,7 +1352,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.0 · checklist reset</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.1 · simpler reset</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1597,11 +1597,8 @@ $('#tslots').addEventListener('click',e=>{const b=e.target.closest('[data-slot]'
 $('#tPair').addEventListener('change',e=>{slots[slot].pair=e.target.value;saveTrades();drawTrades();});
 $('#tlist').addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;slots[slot].ticks[t.dataset.rid]=t.checked;saveTrades();drawTrades();});
 $('#tlist').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const tk=slots[slot].ticks,id=b.dataset.rid;tk[id]=tk[id]===b.dataset.c?false:b.dataset.c;saveTrades();drawTrades();});
-$('#tclear').addEventListener('click',()=>{slots[slot].ticks={};saveTrades();drawTrades();$('#tmsg').textContent=`Trade ${slot+1} cleared.`;setTimeout(()=>$('#tmsg').textContent='',2500);});
 const tsay=t=>{$('#tmsg2').textContent=t;clearTimeout(tsay.t);tsay.t=setTimeout(()=>$('#tmsg2').textContent='',2500);};
-$('#treset1').addEventListener('click',()=>{slots[slot].ticks={};saveTrades();drawTrades();tsay(`Trade ${slot+1} reset.`);});
-$('#tresetAll').addEventListener('click',e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to reset all';clearTimeout(b.t);b.t=setTimeout(()=>{b.classList.remove('arm');b.textContent='Reset all 3';},3000);return;}
- clearTimeout(b.t);b.classList.remove('arm');b.textContent='Reset all 3';slots.forEach(x=>x.ticks={});saveTrades();drawTrades();tsay('All 3 checklists reset.');});
+$('#treset1').addEventListener('click',()=>{slots[slot].ticks={};slots[slot].pair='EURUSD';saveTrades();drawTrades();tsay(`Trade ${slot+1} reset.`);});
 $('#minScore').addEventListener('input',()=>drawTrades());
 drawTrades();
 
