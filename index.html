@@ -869,9 +869,19 @@ const S=[
  {t:'4-point checklist for every trade',key:1,b:['<b>Overall trend</b> — weekly, daily, 4 hour (at least 2 in sync).','<b>Area of interest</b> — daily or weekly (sometimes 4 hour).','<b>Pattern</b> — head and shoulders, break and re-test…','<b>Entry</b> — a candlestick pattern such as an engulfing candle.']},
  {t:'Confluence trading',b:['Have as many reasons to take a trade as possible — the maximum number of confirmations.','For example: reversal or continuation patterns · candlestick patterns · head and shoulders · break and re-test · EMA · trend direction · area of interest · support and resistance.']},
  {t:'There is no plan B',key:1,b:['If you hit a losing streak, don\'t change the plan or the strategy.']},
- {t:'Trading psychology',b:['Treat every trade the same.','The next trade has no connection to the last one — like a spin of a roulette wheel.','No emotion.','Notice what got you onto a winning streak and do more of it.','Don\'t let ego get to you.','Quality over quantity.']},
  {t:'Journal every trade',b:['Write down all the confluences and reasons for taking the trade.','Leave notes to yourself.','Write the good and bad points before, during and after the trade closes.'],tip:'The Review a trade tab and Journal do this for you — add your confluences in the notes box before you upload.'},
  {t:'Be patient',b:['Only take the best of the best.','Wait for the right trade — it will come.']}
+]},
+{id:'psych',n:'Psychology of trading',lead:'Knowing a strategy is only half of it. The other half is you — your habits, your patience and how you handle losses.',c:[
+ {t:'Psychology and trading are two different things',key:1,wide:1,b:['Most new traders fail — it is often said to be around 90%. Usually it is not the strategy that lets them down, it is the trader.','<b>Discipline is key.</b> A good strategy only works if you follow it every time.']},
+ {t:'1. Routine',b:['Wake up at the same time every day.','Go to sleep at the same time every night — a good sleep schedule is key.','Set a time to look at the charts every day (for example 9:00am) and stick to it.']},
+ {t:'2. Patience',b:['Wait for trades to come to you — don\'t go hunting for them.','Build patience into your routine.'],tip:'With set and forget, most of the work is waiting. A day with no trade is a good day if there was no valid setup.'},
+ {t:'3. Respect',b:['Respect the routine.','Respect the journey — it is long, so trust it.','Respect yourself and the time you put in.','Respect your trading strategy.']},
+ {t:'4. Consistency',key:1,b:['Consistency is the key to learning anything.','Use <b>consistency, not motivation</b> — motivation comes and goes.','Consistency compounds: looking at the markets every day lets you see the same patterns repeat.','See patterns → learn from your mistakes → put those lessons into practice.','Consistency leads to satisfaction, and growth comes from consistency.']},
+ {t:'Rules for a trader\'s mind',b:['<b>Hope is not allowed</b> in trading. If the trade is wrong, accept it — don\'t hope it turns around.','<b>Don\'t get shiny object syndrome</b> — stop jumping to every new strategy or indicator you see.','<b>Don\'t revenge trade</b> — never jump straight back in to win back a loss.','<b>Set a fixed risk %</b> for every trade (for example 1.5%) and never change it on emotion.']},
+ {t:'You are responsible for everything',b:['Your wins <b>and</b> your losses.','Don\'t care about what others are doing or saying, or about their strategies — focus on yours.']},
+ {t:'Treat every trade the same',b:['The next trade has no connection to the last one — like a spin of a roulette wheel.','No emotion, and don\'t let ego get to you.','Notice what got you onto a winning streak and do more of it.','Quality over quantity.']},
+ {t:'Nothing is confirmed',key:1,wide:1,b:['Anything can happen in the market.','You could have the perfect trade setup and still lose — <b>accept this</b>.','<b>Be open to losses and accept them.</b> Losses are part of the business, not a sign you have failed.','Think in <b>probabilities, not certainties</b>: a good setup wins more often over many trades, not every time.'],tip:'With risk 1 : reward 2, you can lose more trades than you win and still make money — one winner pays for two losers.'}
 ]},
 {id:'tools',n:'TradingView & indicators',lead:'Chart setup, drawing tools and the EMA.',c:[
  {t:'Indicators',key:1,b:['<b>No Gaps Candles</b> — removes the weekend gaps between candles.','<b>Exponential moving averages</b> — add two: the 50 and the 21.','<b>A market structure indicator</b> that marks HH, HL, LL, LH and change of character (CHoCH). Set it to show only the structure labels and the most recent swing high and low.']},
@@ -892,6 +902,8 @@ const GL=[
 ['CHoCH (change of character)','The first break in structure against the current trend — an early sign the trend may be turning.','structure'],
 ['Confluence','Each separate reason to take a trade. The more confluences line up, the stronger the setup.','mindset'],
 ['Counter-trend trade','A higher-risk trade against the weekly/daily trend at a strong level, entered only after structure shifts on the 4 hour and the daily confirms.','counter'],
+['Revenge trading','Jumping straight back into the market to win back a loss. It breaks your plan and usually makes the loss bigger.','psych'],
+['Shiny object syndrome','Constantly switching to the newest strategy or indicator instead of sticking with one and mastering it.','psych'],
 ['Day trading','Holding trades for 1–24 hours and closing them before the end of the day.','basics'],
 ['Doji','A candle with a tiny or no body. Shows indecision between buyers and sellers.','candles'],
 ['Double top / bottom','Two equal highs (top) or lows (bottom) at a level — a reversal pattern confirmed by a break of the neckline.','chart'],
@@ -989,6 +1001,11 @@ sessions:[['Which sessions should you trade?',['London and New York','Sydney and
  ['When is the New York peak (UK time)?',['1:30 – 4:00pm','8:00 – 10:00am','6:00 – 8:00pm','11:00pm – 1:00am'],0,'Nothing after 5pm.'],
  ['Which days are best to trade?',['Monday to Wednesday','Thursday and Friday','Saturday','Sunday'],0,'Try not to trade Thursday and Friday.'],
  ['In summer (BST), UK time compared with UTC is…',['UTC + 1 hour','The same as UTC','UTC − 1 hour','UTC + 5 hours'],0,'In winter they match; in summer the UK is one hour ahead.']],
+psych:[['Which matters more for staying consistent?',['Consistency and routine','Motivation','Luck','A new strategy each week'],0,'Motivation comes and goes. Consistency compounds.'],
+ ['You just took a loss. What should you NOT do?',['Jump straight back in to win it back','Review the trade in your journal','Wait for the next valid setup','Keep your normal risk %'],0,'That is revenge trading — it breaks your plan and usually adds to the loss.'],
+ ['What is "shiny object syndrome"?',['Jumping from strategy to strategy','Trading gold','Using too many colours on a chart','Only trading the London session'],0,'Chasing every new strategy stops you mastering one.'],
+ ['You had the perfect setup and still lost. What is the right mindset?',['Accept it — nothing is confirmed','The strategy is broken','Double the risk next time','Stop journalling'],0,'Think in probabilities, not certainties. Good setups lose sometimes.'],
+ ['Who is responsible for your wins and losses?',['You','Your broker','Whoever you copied the idea from','The market'],0,'Owning every result is how you learn from it.']],
 mindset:[['You hit a losing streak. What do you do?',['Stick to the plan — there is no plan B','Change strategy','Double your risk','Trade more often'],0,'Changing the plan mid-streak breaks your edge.'],
  ['How is the next trade connected to the last one?',['It isn\'t — every trade is independent','A win always follows a loss','A loss always follows a win','It doubles the risk'],0,'Like roulette, the last result doesn\'t affect the next.'],
  ['Which is the 4-point checklist?',['Trend, area of interest, pattern, entry','News, tips, mood, gut feeling','EMA, RSI, MACD, volume','Pair, lot, broker, platform'],0,'Every trade needs all four.'],
@@ -1331,7 +1348,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.7 · legal &amp; help</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.8 · psychology</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
