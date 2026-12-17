@@ -550,12 +550,13 @@ textarea{min-height:84px;resize:vertical}
 <style>
 .lgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:900px){.lgrid{grid-template-columns:minmax(0,1fr)}}
-.lside{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px}
-.lside a{padding:9px 12px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lside{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);flex-wrap:nowrap;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.lside::-webkit-scrollbar{width:8px}.lside::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}.lside::-webkit-scrollbar-track{background:transparent}
+.lside a{flex:none;padding:9px 12px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lside a:hover{background:var(--panel2);color:var(--ink)}
 .lside a.on{background:var(--acc);color:#fff}
 .lside a span{font-size:12px;opacity:.75;font-weight:500}
-@media(max-width:900px){.lside{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:thin;padding:6px}.lside a{white-space:nowrap;flex:none}.lside a span{display:none}}
+@media(max-width:900px){.lside{position:static;flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;flex-wrap:wrap;scrollbar-width:thin;padding:6px}.lside a{white-space:nowrap;flex:none}.lside a span{display:none}}
 .lsearch{width:100%;margin-bottom:18px}
 .lsec{margin-bottom:34px;scroll-margin-top:16px}
 .lsec>h2{font-size:24px;margin:0 0 4px}
@@ -1084,6 +1085,7 @@ const pv=document.getElementById('lprev'),nx=document.getElementById('lnext'),po
 let cur=0;try{cur=Math.min(S.length-1,Math.max(0,+localStorage.getItem('sl-learn-sec')||0))}catch(e){}
 function show(i,scroll){cur=i;q.value='';body.classList.remove('searching');secs.forEach((s,k)=>{s.classList.toggle('hide',k!==i);s.querySelectorAll('.lcard').forEach(c=>c.classList.remove('hide'));});
  links.forEach((a,k)=>{a.classList.toggle('on',k===i);if(k===i)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
+ {const sd=links[i]&&links[i].parentElement,el=links[i];if(sd&&el&&sd.scrollHeight>sd.clientHeight+2){const t=el.offsetTop-sd.offsetTop,bt=t+el.offsetHeight;if(t<sd.scrollTop)sd.scrollTop=t-8;else if(bt>sd.scrollTop+sd.clientHeight)sd.scrollTop=bt-sd.clientHeight+8;}}
  pv.classList.toggle('hide',i===0);nx.classList.toggle('hide',i===S.length-1);
  pv.innerHTML=i>0?'← '+S[i-1].n:'';nx.innerHTML=i<S.length-1?'Next: '+S[i+1].n+' →':'';
  pos.textContent='Section '+(i+1)+' of '+S.length;pager.classList.remove('hide');document.getElementById('lnone').classList.add('hide');
@@ -1348,7 +1350,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.8 · psychology</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.9 · scrolling section list</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
