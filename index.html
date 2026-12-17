@@ -459,6 +459,7 @@ textarea{min-height:84px;resize:vertical}
 .tslot{min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);text-align:left;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .tslot b{font-size:15px}.tslot span{font-size:13px;color:var(--mute)}.tslot.on{background:var(--acc);border-color:var(--acc)}.tslot.on span{color:#DCFCE7}
 .thead{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}.thead .f{flex:1;min-width:200px;margin:0}
+.treset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px}.treset .btn2{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;font-size:14px}.treset svg{width:16px;height:16px}.treset .btn2.arm{border-color:var(--bad,#E05252);color:#fff;background:#B91C1C}
 .tscore{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;background:var(--panel2);min-height:58px}
 .tscore b{font-family:'Space Grotesk';font-size:28px}.tscore small{display:block;color:var(--mute);font-size:13px}
 .tscore.ok b{color:var(--good)}.tscore.no b{color:var(--bad)}
@@ -527,6 +528,7 @@ textarea{min-height:84px;resize:vertical}
 <div class="tslots" id="tslots" role="tablist" aria-label="Trade checklists"></div>
 <div class="thead"><label class="f">Currency pair<select id="tPair" aria-label="Currency pair for this trade"></select></label>
 <div class="tscore" id="tscore" aria-live="polite"></div></div>
+<div class="treset"><button class="btn2" type="button" id="treset1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="treset1t">Reset Trade 1</span></button><button class="btn2" type="button" id="tresetAll">Reset all 3</button><span class="small muted" id="tmsg2" aria-live="polite"></span></div>
 <div id="tlist"></div>
 <div class="tfoot"><span class="small muted" id="tmsg"></span><button class="btn2 red" type="button" id="tclear">Clear this checklist</button></div>
 </div>
@@ -1350,7 +1352,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 4.9 · scrolling section list</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.0 · checklist reset</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1584,7 +1586,7 @@ let saveT=null;function saveTrades(){try{localStorage.setItem(TK,JSON.stringify(
  clearTimeout(saveT);saveT=setTimeout(()=>{if(db&&uid)db.collection('data/users/'+uid).doc('trades').set({slots,slot}).catch(()=>{})},600);}
 function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
  $('#tslots').innerHTML=slots.map((sl,i)=>{const sc=slotScore(sl),any=Object.values(sl.ticks).some(Boolean);return `<button type="button" role="tab" class="tslot ${i===slot?'on':''}" aria-selected="${i===slot}" data-slot="${i}"><b>Trade ${i+1} · ${fmt(sl.pair)}</b><span>${any?sc.pct+'%':'Not started'}</span></button>`}).join('');
- const sl=slots[slot];$('#tPair').value=sl.pair;const sc=slotScore(sl),ok=sc.pct>=minScore&&!sc.miss.length;
+ const sl=slots[slot];$('#tPair').value=sl.pair;{const t=$('#treset1t');if(t)t.textContent='Reset Trade '+(slot+1);}const sc=slotScore(sl),ok=sc.pct>=minScore&&!sc.miss.length;
  $('#tscore').className='tscore '+(ok?'ok':'no');
  $('#tscore').innerHTML=`<b>${sc.pct}%</b><span><strong>${ok?'Meets your checklist':'Not ready yet'}</strong><small>${sc.miss.length?'Required not met: '+esc(sc.miss.join(', ')):`Minimum ${minScore}%`}</small></span>`;
  const groups=[];rules.forEach((r,i)=>{const g=r.tf||'Other';let G=groups.find(x=>x.n===g);if(!G)groups.push(G={n:g,items:[]});G.items.push([r,i])});
@@ -1596,6 +1598,10 @@ $('#tPair').addEventListener('change',e=>{slots[slot].pair=e.target.value;saveTr
 $('#tlist').addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;slots[slot].ticks[t.dataset.rid]=t.checked;saveTrades();drawTrades();});
 $('#tlist').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const tk=slots[slot].ticks,id=b.dataset.rid;tk[id]=tk[id]===b.dataset.c?false:b.dataset.c;saveTrades();drawTrades();});
 $('#tclear').addEventListener('click',()=>{slots[slot].ticks={};saveTrades();drawTrades();$('#tmsg').textContent=`Trade ${slot+1} cleared.`;setTimeout(()=>$('#tmsg').textContent='',2500);});
+const tsay=t=>{$('#tmsg2').textContent=t;clearTimeout(tsay.t);tsay.t=setTimeout(()=>$('#tmsg2').textContent='',2500);};
+$('#treset1').addEventListener('click',()=>{slots[slot].ticks={};saveTrades();drawTrades();tsay(`Trade ${slot+1} reset.`);});
+$('#tresetAll').addEventListener('click',e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to reset all';clearTimeout(b.t);b.t=setTimeout(()=>{b.classList.remove('arm');b.textContent='Reset all 3';},3000);return;}
+ clearTimeout(b.t);b.classList.remove('arm');b.textContent='Reset all 3';slots.forEach(x=>x.ticks={});saveTrades();drawTrades();tsay('All 3 checklists reset.');});
 $('#minScore').addEventListener('input',()=>drawTrades());
 drawTrades();
 
