@@ -498,8 +498,8 @@ textarea{min-height:84px;resize:vertical}
 <form class="card" id="lotForm" novalidate>
 <div class="cf">
 <label class="f">Account currency<select id="lAcc"></select></label>
-<label class="f">Account balance<input type="number" id="lBal" min="0" step="any" inputmode="decimal" value="1000"></label>
-<label class="f">Risk %<input type="number" id="lRisk" min="0" step="0.1" inputmode="decimal" value="1"></label>
+<label class="f">Account balance<input type="number" id="lBal" min="0" step="any" inputmode="decimal" value="100000"></label>
+<label class="f">Risk %<input type="number" id="lRisk" min="0" step="0.1" inputmode="decimal" value="1.5"></label>
 <label class="f">Stop loss (pips)<input type="number" id="lStop" min="0" step="0.1" inputmode="decimal" value="20"></label>
 <label class="f full">Currency pair<select id="lPair"></select></label>
 <label class="f full" id="lRateWrap">Exchange rate<input type="number" id="lRate" min="0" step="any" inputmode="decimal"><span class="small muted" id="lRateHint" style="font-weight:400"></span></label>
@@ -1352,7 +1352,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.1 · simpler reset</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.2 · lot calc defaults</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1607,7 +1607,7 @@ const CCY=['GBP','USD','EUR','JPY','AUD','CAD','CHF','NZD'];
 const PAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 $('#lAcc').innerHTML=CCY.map(c=>`<option>${c}</option>`).join('');
 $('#lPair').innerHTML=PAIRS.map(p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`).join('');
-const LK='tr-lots-v1';
+const LK='tr-lots-v2';
 try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v){for(const k of ['lAcc','lBal','lRisk','lStop','lPair','lRate'])if(v[k]!=null&&$('#'+k))$('#'+k).value=v[k]}}catch(e){}
 const money=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,maximumFractionDigits:c==='JPY'?0:2}).format(v)}catch(e){return v.toFixed(2)+' '+c}};
 let lastRateKey='';
