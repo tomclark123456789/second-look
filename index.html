@@ -550,6 +550,7 @@ textarea{min-height:84px;resize:vertical}
 #tkDlg .tkpri{background:var(--acc);border-color:var(--acc);color:#fff}
 #tkDlg .tkacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 #tkDlg .tkerr{color:var(--bad);font-size:13px;min-height:1em;margin:0}
+#tkDlg [hidden]{display:none!important}
 </style>
 <div class="tkhead">
  <div><h1>Trade tracker</h1><p class="muted" style="margin:6px 0 0">Log the day you enter. Log the day it hits TP or SL. Nothing in between.</p><div id="tkNote">Loading your trades…</div></div>
@@ -580,11 +581,12 @@ textarea{min-height:84px;resize:vertical}
   <label>Reward : risk (R)<input id="tk-rr" type="number" step="0.1" min="0" value="2" inputmode="decimal"></label>
   <label>Setup<input id="tk-setup" placeholder="Break &amp; re-test" autocomplete="off"></label>
  </div>
- <label>Notes<textarea id="tk-notes" rows="2"></textarea></label>
+ <label>Notes before entry<textarea id="tk-notes" rows="2" placeholder="Why you're taking it — the setup, confluences, how you feel"></textarea></label>
  <div class="tkclose" id="tkCloseBox">
   <p id="tkState"></p>
   <label id="tkCdl">Day it hit TP or SL<input id="tk-close" type="date"></label>
   <div class="tkrow" id="tkCbtns"><button type="button" class="tktp" id="tkTp">Hit TP — win</button><button type="button" class="tksl" id="tkSl">Hit SL — loss</button></div>
+  <label>Notes after close<textarea id="tk-post" rows="2" placeholder="What happened, what you did well, what to do differently"></textarea></label>
  </div>
  <p class="tkerr" id="tkErr" aria-live="polite"></p>
  <div class="tkacts">
@@ -1455,7 +1457,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.1 · tracker pairs</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.2 · tracker notes</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1842,7 +1844,7 @@ function openTrade(id){
  $t('#tkTitle').textContent=t?`${pairLabel(t.pair)} ${t.dir==='buy'?'buy':'sell'}`:'New trade';
  const ps=F('pair');ps.querySelectorAll('.extra').forEach(o=>o.remove());if(t?.pair&&![...ps.options].some(o=>o.value===t.pair)){const o=new Option(pairLabel(t.pair),t.pair);o.className='extra';ps.add(o)}
  ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||today();
- F('risk').value=t?.risk??1.5;F('rr').value=t?.rr??2;F('setup').value=t?.setup||'';F('notes').value=t?.notes||'';F('close').value=t?.close||today();
+ F('risk').value=t?.risk??1.5;F('rr').value=t?.rr??2;F('setup').value=t?.setup||'';F('notes').value=t?.notes||'';F('post').value=t?.post||'';F('close').value=t?.close||today();
  const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
  $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
  $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;dlg.showModal();
@@ -1852,7 +1854,7 @@ function readForm(){
  if(!pair){$t('#tkErr').textContent='Add the pair.';return null}
  if(!F('entry').value){$t('#tkErr').textContent='Add the day you entered.';return null}
  return {...(editing||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),status:'open',created:Date.now()}),
-  pair,dir:F('dir').value,entry:F('entry').value,risk:+F('risk').value||0,rr:+F('rr').value||0,setup:F('setup').value.trim(),notes:F('notes').value.trim()};
+  pair,dir:F('dir').value,entry:F('entry').value,risk:+F('risk').value||0,rr:+F('rr').value||0,setup:F('setup').value.trim(),notes:F('notes').value.trim(),post:F('post').value.trim()};
 }
 async function commit(t){try{await put(t);dlg.close()}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.'}}
 $t('#tkFrm').addEventListener('submit',e=>{e.preventDefault();const t=readForm();if(!t)return;if(t.status!=='open'&&t.close<t.entry){$t('#tkErr').textContent='Close day can’t be before the entry day.';return}commit(t)});
