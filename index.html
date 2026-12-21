@@ -1455,7 +1455,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.0 · trade tracker</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.1 · tracker pairs</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1836,7 +1836,7 @@ function lists(){
   :'<p class="tkempty">Closed trades show up here once they hit TP or SL.</p>';
 }
 const dlg=$t('#tkDlg'),F=k=>$t('#tk-'+k);let delArm=false;
-{const src=document.querySelector('#tPair');const ps=F('pair');ps.innerHTML=src?src.innerHTML:['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'].map(p=>`<option value="${p}">${pairLabel(p)}</option>`).join('');}
+{F('pair').innerHTML=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'].map(p=>`<option value="${p}">${pairLabel(p)}</option>`).join('');}
 function openTrade(id){
  const t=trades.find(x=>x.id===id);editing=t?{...t}:null;delArm=false;$t('#tkErr').textContent='';
  $t('#tkTitle').textContent=t?`${pairLabel(t.pair)} ${t.dir==='buy'?'buy':'sell'}`:'New trade';
