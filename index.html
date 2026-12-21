@@ -881,6 +881,27 @@ function ctDemo(){const C=[[2,4,1.6,3.8],[3.8,6,3.5,5.6],[5.6,6,4.6,4.9],[4.9,7.
  s+=`<text x="${cx(20)}" y="${y(11.8)-4}" font-size="7" fill="${W}" text-anchor="middle">LH</text>`;
  s+=ring(21,21,8.4,11.9)+`<path d="M${cx(21)} ${y(8.4)+3}V${y(2.6)}" stroke="${Y}" stroke-width=".8"/><text x="${cx(21)}" y="${y(2.6)+8}" font-size="7.5" fill="${Y}" font-weight="700" text-anchor="middle">Step 4 · engulfing</text>`;
  return `<svg class="dg ct" viewBox="0 0 200 128" role="img" aria-label="4 hour chart: uptrend into resistance, price slows with dojis, breaks below the 4 hour higher low, retraces, then a bearish engulfing candle for the entry">${s}</svg>`;}
+/* fair value gap diagrams, viewBox 200x120 */
+function fvgSvg(C,o){const mx=o.mx,mn=o.mn,y=v=>14+(mx-v)/(mx-mn)*92,n=C.length,x0=o.x0||14,dx=o.dx||16,bw=dx*.62,cx=i=>x0+i*dx+bw/2;let s='';
+ (o.zones||[]).forEach(z=>{s+=`<rect x="${cx(z.a)-bw/2-2}" y="${y(z.hi)}" width="${(z.w||196)-(cx(z.a)-bw/2-2)}" height="${y(z.lo)-y(z.hi)}" fill="${z.c}" fill-opacity=".16" stroke="${z.c}" stroke-width=".8" stroke-dasharray="3 2"/>`;if(z.t)s+=`<text x="${z.tx||196}" y="${z.ty??(y(z.hi)-3)}" font-size="7.5" fill="${z.c}" font-weight="700" text-anchor="end">${z.t}</text>`});
+ (o.lines||[]).forEach(l=>{s+=`<path d="M${cx(l.a)-bw/2} ${y(l.v)}H${l.x2||150}" stroke="${l.c}" stroke-width="${l.sw||1}" ${l.d?'stroke-dasharray="3 2"':''}/><text x="${(l.x2||150)+3}" y="${y(l.v)+2.5}" font-size="7.5" fill="${l.c}" font-weight="700">${l.t}</text>`});
+ C.forEach((c,i)=>{const x=x0+i*dx,col=c[3]>=c[0]?G:R,t=y(Math.max(c[0],c[3])),h=Math.max(Math.abs(y(c[0])-y(c[3])),1.2);s+=`<path d="M${x+bw/2} ${y(c[1])}V${y(c[2])}" stroke="${col}" stroke-width="1"/><rect x="${x}" y="${t}" width="${bw}" height="${h}" fill="${col}"/>`});
+ (o.marks||[]).forEach(m=>{s+=`<text x="${cx(m.i)}" y="${m.y}" font-size="7.5" fill="${m.c||Y}" font-weight="700" text-anchor="middle">${m.t}</text>`});
+ return s;}
+function fvgDemo(kind){
+ if(kind==='both'){
+  const a=fvgSvg([[2,3.4,1.6,3.2],[3.2,7.2,3,6.9],[6.9,8.6,5.4,8.2]],{mx:9,mn:1,x0:12,dx:18,zones:[{a:0,lo:3.4,hi:5.4,c:Y,w:96,t:'FVG',tx:96}],marks:[{i:0,y:112,t:'1',c:W},{i:1,y:112,t:'2',c:W},{i:2,y:112,t:'3',c:W}]});
+  const b=fvgSvg([[8,8.4,6.6,6.8],[6.8,7,2.8,3.1],[3.1,4.6,1.4,1.8]],{mx:9,mn:1,x0:112,dx:18,zones:[{a:0,lo:4.6,hi:6.6,c:Y,w:196,t:'FVG',tx:196}],marks:[{i:0,y:112,t:'1',c:W},{i:1,y:112,t:'2',c:W},{i:2,y:112,t:'3',c:W}]});
+  return `<svg class="dg" viewBox="0 0 200 120" role="img" aria-label="Left: bullish FVG, the gap between the top of candle 1's wick and the bottom of candle 3's wick. Right: bearish FVG, the gap between the bottom of candle 1's wick and the top of candle 3's wick."><text x="12" y="9" font-size="8" fill="${G}" font-weight="700">Bullish</text><text x="112" y="9" font-size="8" fill="${R}" font-weight="700">Bearish</text>${a}${b}</svg>`;}
+ if(kind==='levels'){
+  const C=[[2,3.4,1.6,3.2],[3.2,7.2,3,6.9],[6.9,8.6,5.4,8.2],[8.2,8.5,6.6,6.8],[6.8,7,4.5,6.2],[6.2,9.2,6,8.9]];
+  const s=fvgSvg(C,{mx:9.6,mn:1,x0:12,dx:20,zones:[{a:0,lo:3.4,hi:5.4,c:Y,w:150}],lines:[{a:0,v:5.4,c:G,t:'Top',x2:150},{a:0,v:4.4,c:Y,t:'Midpoint (CE)',x2:150,d:1},{a:0,v:3.4,c:W,t:'Bottom',x2:150}],marks:[{i:4,y:116,t:'wick taps CE, body closes above ✓',c:G}]});
+  return `<svg class="dg" viewBox="0 0 200 120" role="img" aria-label="Bullish FVG with the top, midpoint (consequent encroachment) and bottom marked. Price dips back with a wick to the midpoint and the body closes above, then continues up.">${s}</svg>`;}
+ if(kind==='inv'){
+  const C=[[2,3.4,1.6,3.2],[3.2,7.2,3,6.9],[6.9,8.6,5.4,8.2],[8.2,8.4,6.2,6.4],[6.4,6.6,4.8,5],[5,5.2,2.4,2.6],[2.6,4.7,2.4,3.1],[3.1,3.3,1.4,1.6]];
+  const s=fvgSvg(C,{mx:9,mn:1,x0:12,dx:20,zones:[{a:0,lo:3.4,hi:5.4,c:Y,w:196,t:'old support → now resistance',tx:196,ty:14}],marks:[{i:5,y:116,t:'body closes through ✓',c:R},{i:7,y:49,t:'retest — rejected',c:Y}]});
+  return `<svg class="dg" viewBox="0 0 200 120" role="img" aria-label="Inversion FVG: a bullish FVG that price later breaks with a body close below it. The gap then acts as resistance when price retests it from below.">${s}</svg>`;}
+}
 /* sessions timeline (UTC) */
 function sessions(){const x=h=>10+((h-22+24)%24)*7.5;let s='';
  for(let h=0;h<=24;h+=2){const hr=(22+h)%24;s+=`<text x="${10+h*7.5}" y="10" font-size="7" fill="#C9CED6" text-anchor="middle">${hr}</text><path d="M${10+h*7.5} 13V17" stroke="#50565F"/>`;}
@@ -907,6 +928,7 @@ const S=[
  {t:'Prop firms (funded accounts)',b:['Pass a profit challenge over a set period (e.g. 10% in a month).','Get funded with the firm\'s capital and keep a share of the profits.','Start with a small account size for your first challenge.']}
 ]},
 {id:'structure',n:'Market structure & trend',lead:'The trend is your friend — read the structure first and everything else follows.',c:[
+ {t:'Buy at a HL, sell at a LH',key:1,b:['<b>Buy</b> at a <b>higher low</b> in an uptrend.','<b>Sell</b> at a <b>lower high</b> in a downtrend.'],tip:'In other words, enter on the pullback in the direction of the trend, not at the top of a push.'},
  {t:'Bullish vs bearish structure',key:1,b:['Higher highs + higher lows = <b>bullish</b> (HH, HL).','Lower lows + lower highs = <b>bearish</b> (LL, LH).','Mark structure on the <b>candle bodies</b> — wicks don\'t count.','<b>Elbows</b> = sharp price rejections where the market turns.'],d:zz({p:[[6,96],[30,72],[44,82],[70,48],[84,64],[110,30],[124,46],[150,14]],o:[[70,48],[84,64],[110,30],[124,46]],t:[[70,42,'HH',R],[84,76,'HL',R],[110,24,'HH',R],[124,58,'HL',R],[170,100,'bullish',G,9]],al:'Bullish zigzag with higher highs and higher lows'})},
  {t:'Bullish market',b:['As long as price stays between the last HH and HL, the market is still bullish.','That holds even if price moves sideways, up or down inside that range.'],d:zz({h:[{y:24,t:'HH',x1:80},{y:76,t:'HL',x1:44}],p:[[8,104],[30,56],[44,76],[80,24],[100,62],[118,32],[136,66],[154,38],[176,46]],al:'Price ranging between HH and HL'})},
  {t:'Bearish market',b:['As long as price stays between the last LL and LH, the market is still bearish.','That holds even if price moves sideways, up or down inside that range.'],d:zz({h:[{y:34,t:'LH',x1:92},{y:92,t:'LL',x1:64}],p:[[8,6],[28,40],[64,92],[92,34],[116,80],[134,46],[150,78],[166,52],[182,70]],al:'Price ranging between LL and LH'})},
@@ -931,6 +953,14 @@ const S=[
  {t:'The more reactions the better',b:['Rejections from above and below both count — old resistance taps count towards a support area and vice versa.','When price is above the area, look to buy. When below, look to sell.','Try to merge weekly and daily areas of interest into one solid, respected area.','Use a rectangle to group the touches when a single line doesn\'t hit every point.'],d:zz({b:[[22,180,46,56]],p:[[10,90],[26,20],[42,50],[60,18],[80,52],[100,20],[120,54],[136,86],[150,52],[166,94],[178,52],[196,30]],o:[[42,50],[80,52],[120,54],[150,52],[178,52]],al:'Support and resistance taps on the same zone'})},
  {t:'Round psychological levels',b:['Round numbers such as 1.2000, 1.2500 or 150.00.','Big orders often sit at whole numbers.','Use them alongside other areas of interest, not on their own.']},
  {t:'Liquidity',b:['<b>Liquidity</b> — a level where lots of traders are entering or exiting (usually areas of interest).','<b>Liquidity sweep</b> — price breaks through the top of an area, then quickly retraces back.'],d:zz({b:[[6,194,40,52]],p:[[6,90],[40,46],[60,80],[90,44],[110,76],[130,22],[142,50],[176,100]],o:[[130,22,6,Y]],t:[[130,14,'sweep',Y]],al:'Liquidity sweep above a zone'})}
+]},
+{id:'fvg',n:'Fair value gaps (FVG)',lead:'A gap left behind by a fast move. Price often comes back to fill it — use it as extra confluence, never on its own.',c:[
+ {t:'What is a fair value gap?',key:1,wide:1,b:['A <b>3-candle setup</b>, also called an <b>imbalance</b>.','<b>Bullish FVG</b> — a gap between the <b>top of candle 1\'s wick</b> and the <b>bottom of candle 3\'s wick</b>.','<b>Bearish FVG</b> — a gap between the <b>bottom of candle 1\'s wick</b> and the <b>top of candle 3\'s wick</b>.','It forms because one side of the market didn\'t get to take part in the move.','Price often dips back into the gap (the "void") to rebalance the missed buys or sells.'],d:fvgDemo('both')},
+ {t:'Respected areas',b:['<b>Bullish FVG</b> — watch the <b>top of the gap</b> and the <b>midpoint</b>.','<b>Bearish FVG</b> — watch the <b>bottom of the gap</b> and the <b>midpoint</b>.','The midpoint is called <b>consequent encroachment (CE)</b>.'],d:fvgDemo('levels')},
+ {t:'Volume imbalance',b:['A small gap between two candle <b>bodies</b>, where the wicks still overlap.','Treat a volume imbalance <b>the same as an FVG</b>.']},
+ {t:'When to trust an FVG',key:1,b:['✓ The gap formed <b>after a break in structure</b>.','✓ The <b>body closes above</b> the gap and only the <b>wick</b> goes into it.','✓ The body closes <b>in or around the midpoint</b>.','✓ <b>Multiple taps</b> that hold.','✗ <b>Choppy market</b> — FVGs are unreliable.','✗ The <b>body closes below</b> the gap (bullish) or above it (bearish) — it has failed.'],tip:'For a bearish FVG it is the mirror image: the body should close below the gap with only the wick poking into it.'},
+ {t:'Inversion FVG',b:['When price <b>breaks through</b> an FVG it switches roles — resistance becomes support, or support becomes resistance (just like an area of interest).','It only counts on a <b>body close</b> through the gap ✓ — a wick through doesn\'t count ✗.'],d:fvgDemo('inv')},
+ {t:'How to use FVGs',key:1,b:['Use them <b>with other confluences, not alone</b>.','Best when they form while <b>structure is shifting</b> or price is <b>crossing a previous high or low</b>.','<b>Bull market</b> — look for FVGs in the <b>upward pushes</b>, not the retracements.','<b>Bear market</b> — look for FVGs in the <b>downward pushes</b>, not the retracements.']}
 ]},
 {id:'candles',n:'Candlestick basics',lead:'Reading single candles — size, wicks and indecision.',c:[
  {t:'Candle anatomy',b:['<b>High</b> — top of the upper wick (price reached here but closed lower).','<b>Low</b> — bottom of the lower wick (price dropped here but closed higher).','<b>Open</b> — where price started. Bottom of a green body, top of a red body.','<b>Close</b> — where price finished. Top of a green body, bottom of a red body.'],d:anatomy()},
@@ -1058,6 +1088,10 @@ const GL=[
 ['Counter-trend trade','A higher-risk trade against the weekly/daily trend at a strong level, entered only after structure shifts on the 4 hour and the daily confirms.','counter'],
 ['Revenge trading','Jumping straight back into the market to win back a loss. It breaks your plan and usually makes the loss bigger.','psych'],
 ['Shiny object syndrome','Constantly switching to the newest strategy or indicator instead of sticking with one and mastering it.','psych'],
+['Fair value gap (FVG)','A 3-candle gap (imbalance) left by a fast move, between candle 1\'s wick and candle 3\'s wick. Price often returns to fill it.','fvg'],
+['Consequent encroachment (CE)','The midpoint of a fair value gap — a level price often reacts to.','fvg'],
+['Inversion FVG','An FVG that price has closed through with a body, so it flips from support to resistance or the other way round.','fvg'],
+['Volume imbalance','A small gap between two candle bodies where the wicks overlap. Treated the same as an FVG.','fvg'],
 ['Day trading','Holding trades for 1–24 hours and closing them before the end of the day.','basics'],
 ['Doji','A candle with a tiny or no body. Shows indecision between buyers and sellers.','candles'],
 ['Double top / bottom','Two equal highs (top) or lows (bottom) at a level — a reversal pattern confirmed by a break of the neckline.','chart'],
@@ -1115,6 +1149,11 @@ topdown:[['Which time frames are used for analysis?',['Weekly, daily and 4 hour'
  ['Weekly ↑, Daily ↓, 4H ↑. Is this a valid setup?',['No — no two neighbouring time frames agree','Yes — two of three are up','Yes, if the EMA agrees','Only on Fridays'],0,'The time frames that agree have to be next to each other.'],
  ['Where do you look for candlestick confirmation?',['30 minute and 15 minute','Weekly','Monthly','Daily only'],0,'Analysis on the higher time frames, confirmation on the 30m and 15m.'],
  ['Why is the 4 hour called the middle ground?',['Strong confirmation without trades taking too long','It has no spread','It is the only time frame open all day','Brokers require it'],0,'It balances reliable signals with reasonable trade length.']],
+fvg:[['How many candles make a fair value gap?',['3','2','1','5'],0,'An FVG is a 3-candle setup.'],
+ ['Where is a bullish FVG?',['Between the top of candle 1\'s wick and the bottom of candle 3\'s wick','Between the bodies of candles 1 and 2','Above candle 3','Between two dojis'],0,'The gap sits between candle 1\'s high and candle 3\'s low.'],
+ ['What is the midpoint of an FVG called?',['Consequent encroachment','Break of structure','Order block','Liquidity sweep'],0,'The midpoint is consequent encroachment (CE).'],
+ ['Price taps a bullish FVG. Which is a good sign?',['Only the wick goes into the gap and the body closes above','The body closes below the gap','The market is choppy','It breaks straight through'],0,'A wick in with a body close above shows the gap is holding.'],
+ ['In a bull market, where should you look for FVGs?',['In the upward pushes','In the retracements','Only on the weekly','Anywhere'],0,'Look for FVGs in the pushes in the trend direction, not the pullbacks.']],
 aoi:[['What is the maximum size of an area of interest?',['60 pips','5 pips','150 pips','300 pips'],0,'Max 60 pips (min 5), ideally 20–35.'],
  ['How many taps make a strong area of interest?',['More than 3–4','1','2','It doesn\'t matter'],0,'More rejections = more respected.'],
  ['When you are looking to buy, your area of interest is…',['Support','Resistance','A round number above price','The weekly EMA'],0,'Buy at support, target resistance.'],
@@ -1503,7 +1542,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 7.3 · FVG note</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 7.4 · FVG lessons</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
