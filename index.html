@@ -575,6 +575,20 @@ textarea{min-height:84px;resize:vertical}
 #tkDlg .tkp,#tkDlg .tkc{font-weight:700;font-size:13px}#tkDlg .tkp{color:var(--good)}#tkDlg .tkc{color:var(--bad)}
 #tkDlg .tkpc textarea{font-size:16px}
 #tkDlg .tkpc .tkrow{grid-template-columns:1fr;gap:10px}
+#tkDlg .tkshots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#tkDlg .tkshot{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+#tkDlg .tkshot b{color:var(--ink);font-size:13px}
+#tkDlg .tkadd{position:relative;display:grid;place-items:center;aspect-ratio:4/3;border:1px dashed var(--line);border-radius:10px;background:var(--panel2);color:var(--mute);font-size:14px;font-weight:600;cursor:pointer;text-align:center;padding:4px}
+#tkDlg .tkadd input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
+#tkDlg .tkadd:focus-within{outline:3px solid var(--good);outline-offset:2px}
+#tkDlg .tkthumb{display:block;width:100%;aspect-ratio:4/3;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#111;min-height:0}
+#tkDlg .tkthumb img{width:100%;height:100%;object-fit:cover;display:block}
+#tkDlg .tkrm{min-height:32px;padding:0 8px;font-size:13px;font-weight:600}
+#tkDlg .tkshotmsg{margin:6px 0 0;font-size:13px;color:var(--mute);min-height:1em}
+#tkView{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh;overflow:visible}
+#tkView::backdrop{background:rgb(0 0 0/.85)}
+#tkView img{display:block;max-width:96vw;max-height:90vh;border-radius:10px}
+#tkViewX{position:absolute;top:-14px;right:-6px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
 </style>
 <div class="tkhead">
  <div><h1>Trade tracker</h1><p class="muted" style="margin:6px 0 0">Log the day you enter. Log the day it hits TP or SL. Nothing in between.</p><div id="tkNote">Loading your trades…</div></div>
@@ -617,6 +631,7 @@ textarea{min-height:84px;resize:vertical}
    <label><span class="tkp">Pros</span><textarea id="tk-post" rows="3" placeholder="• What went well"></textarea></label>
    <label><span class="tkc">Cons</span><textarea id="tk-pcon" rows="3" placeholder="• What to do differently"></textarea></label>
   </div></fieldset>
+  <fieldset class="tkpc"><legend>Screenshots of the trade</legend><div class="tkshots" id="tkShots"></div><p class="tkshotmsg" id="tkShotMsg" aria-live="polite"></p></fieldset>
  </div>
  <p class="tkerr" id="tkErr" aria-live="polite"></p>
  <div class="tkacts">
@@ -624,6 +639,7 @@ textarea{min-height:84px;resize:vertical}
   <div style="display:flex;gap:8px"><button type="button" id="tkCancel">Cancel</button><button class="tkpri" id="tkSave">Save</button></div>
  </div>
 </form></dialog>
+<dialog id="tkView" aria-label="Screenshot"><img id="tkViewImg" alt=""><button type="button" id="tkViewX" aria-label="Close">×</button></dialog>
 </section>
 
 <section class="view wrap" id="v-lots">
@@ -1487,7 +1503,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.9 · stacked pros &amp; cons</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 7.0 · trade screenshots</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1825,6 +1841,11 @@ async function init(){
   const uid=user?await user.id():null;
   if(!db||!uid)return useLocal('Saving in this browser only — sign in to keep trades across devices.');
   const c=db.collection('data/users/'+uid+'/lists/tracker');
+  const sc=db.collection('data/users/'+uid+'/lists/tracker-shots');
+  const SK=['m15','h4','d1'];
+  window.__tkShotStore(async id=>{const o={};await Promise.all(SK.map(async k=>{const d=await sc.doc(id+'-'+k).get();if(d.exists&&d.data().img)o[k]=d.data().img}));return o},
+   async(id,o)=>{for(const k of SK){if(o[k])await sc.doc(id+'-'+k).set({img:o[k],trade:id});else await sc.doc(id+'-'+k).delete().catch(()=>{})}},
+   async id=>{for(const k of SK)await sc.doc(id+'-'+k).delete().catch(()=>{})});
   put=async t=>{const{_lane,...d}=t;await c.doc(t.id).set(d);const i=trades.findIndex(x=>x.id===t.id);i<0?trades.push(t):trades[i]=t;render()};
   drop=async id=>{await c.doc(id).delete();trades=trades.filter(x=>x.id!==id);render()};
   c.onSnapshot(s=>{trades=s.docs.map(d=>({...d.data(),id:d.id}));$t('#tkNote').textContent='Saved to your account — private to you.';render()},
@@ -1889,6 +1910,25 @@ function bulletify(ta){
   put((onBullet?'':B)+lines.join('\n'+B),a,ta.selectionEnd)});
 }
 ['notes','ncon','post','pcon'].forEach(k=>bulletify(F(k)));
+/* screenshots: stored separately from the trade so the calendar stays fast */
+const SHOT=[['m15','15/30 min'],['h4','4 hour'],['d1','Daily']];let shots={},shotsDirty=false,shotLoad=0;
+let getShots=async id=>{try{return JSON.parse(localStorage.getItem('tt-shots:'+id)||'{}')}catch(e){return {}}};
+let putShots=async(id,o)=>{localStorage.setItem('tt-shots:'+id,JSON.stringify(o))};
+let dropShots=async id=>{try{localStorage.removeItem('tt-shots:'+id)}catch(e){}};
+window.__tkShotStore=(g,p,d)=>{getShots=g;putShots=p;dropShots=d};
+function shrinkShot(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.type))return no(new Error('Choose an image file'));
+ const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};
+ im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('That image could not be opened'))};im.src=u})}
+function drawShots(){$t('#tkShots').innerHTML=SHOT.map(([k,n])=>`<div class="tkshot"><b>${n}</b>${shots[k]
+  ?`<button type="button" class="tkthumb" data-sv="${k}" aria-label="View ${n} screenshot"><img src="${shots[k]}" alt=""></button><button type="button" class="tkrm" data-sr="${k}">Remove</button>`
+  :`<label class="tkadd">+ Add<input type="file" accept="image/*" data-sa="${k}" aria-label="Add ${n} screenshot"></label>`}</div>`).join('')}
+$t('#tkShots').addEventListener('change',async e=>{const i=e.target.closest('[data-sa]');if(!i||!i.files[0])return;$t('#tkShotMsg').textContent='Adding…';
+ try{shots[i.dataset.sa]=await shrinkShot(i.files[0]);shotsDirty=true;drawShots();$t('#tkShotMsg').textContent='Added — press Save to keep it.'}catch(x){$t('#tkShotMsg').textContent=x.message}});
+$t('#tkShots').addEventListener('click',e=>{const r=e.target.closest('[data-sr]'),v=e.target.closest('[data-sv]');
+ if(r){delete shots[r.dataset.sr];shotsDirty=true;drawShots();$t('#tkShotMsg').textContent='Removed — press Save to confirm.'}
+ if(v){$t('#tkViewImg').src=shots[v.dataset.sv];$t('#tkView').showModal()}});
+$t('#tkViewX').onclick=()=>$t('#tkView').close();$t('#tkView').addEventListener('click',e=>{if(e.target.id==='tkView')$t('#tkView').close()});
 {F('pair').innerHTML=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'].map(p=>`<option value="${p}">${pairLabel(p)}</option>`).join('');}
 function openTrade(id,day){
  const t=trades.find(x=>x.id===id);editing=t?{...t}:null;delArm=false;$t('#tkErr').textContent='';
@@ -1898,7 +1938,9 @@ function openTrade(id,day){
  F('risk').value=t?.risk??1.5;F('rr').value=t?.rr??2;F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
  const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
  $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
- $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;dlg.showModal();
+ $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;
+ shots={};shotsDirty=false;$t('#tkShotMsg').textContent='';drawShots();if(t){const n=++shotLoad;$t('#tkShotMsg').textContent='Loading screenshots…';getShots(t.id).then(o=>{if(n!==shotLoad)return;shots=o||{};drawShots();$t('#tkShotMsg').textContent=''}).catch(()=>{if(n===shotLoad)$t('#tkShotMsg').textContent=''})}
+ dlg.showModal();
 }
 function readForm(){
  const pair=F('pair').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -1907,14 +1949,16 @@ function readForm(){
  return {...(editing||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),status:'open',created:Date.now()}),
   pair,dir:F('dir').value,entry:F('entry').value,risk:+F('risk').value||0,rr:+F('rr').value||0,setup:F('setup').value.trim(),notes:cleanNotes(F('notes').value),ncon:cleanNotes(F('ncon').value),post:cleanNotes(F('post').value),pcon:cleanNotes(F('pcon').value)};
 }
-async function commit(t){try{await put(t);dlg.close()}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.'}}
+async function commit(t){try{await put(t)}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.';return}
+ if(shotsDirty){try{await putShots(t.id,shots);shotsDirty=false}catch(e){$t('#tkErr').textContent='Trade saved, but the screenshots were too big to save. Try fewer or smaller pictures.';return}}
+ dlg.close()}
 $t('#tkFrm').addEventListener('submit',e=>{e.preventDefault();const t=readForm();if(!t)return;if(t.status!=='open'&&t.close<t.entry){$t('#tkErr').textContent='Close day can’t be before the entry day.';return}commit(t)});
 function finish(status){const t=readForm();if(!t)return;const c=F('close').value;
  if(!c){$t('#tkErr').textContent='Pick the day it hit '+(status==='win'?'TP':'SL')+'.';return}
  if(c<t.entry){$t('#tkErr').textContent='That’s before the day you entered.';return}commit({...t,status,close:c})}
 $t('#tkTp').onclick=()=>finish('win');$t('#tkSl').onclick=()=>finish('loss');
 $t('#tkReopen').onclick=()=>{const t=readForm();if(t){const{close,...r}=t;commit({...r,status:'open',close:''})}};
-$t('#tkDel').onclick=async()=>{if(!delArm){delArm=true;$t('#tkDel').textContent='Tap again to delete';return}try{await drop(editing.id);dlg.close()}catch(e){$t('#tkErr').textContent='Couldn’t delete — try again.'}};
+$t('#tkDel').onclick=async()=>{if(!delArm){delArm=true;$t('#tkDel').textContent='Tap again to delete';return}try{await drop(editing.id);dropShots(editing.id).catch(()=>{});dlg.close()}catch(e){$t('#tkErr').textContent='Couldn’t delete — try again.'}};
 $t('#tkCancel').onclick=()=>dlg.close();$t('#tkAdd').onclick=()=>openTrade(null);
 $t('#v-tracker').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b&&!dlg.contains(b))return openTrade(b.dataset.tk);const d=e.target.closest('[data-day]');if(d&&!dlg.contains(d))openTrade(null,d.dataset.day)});
 $t('#tkPrev').onclick=()=>{view.setMonth(view.getMonth()-1);cal()};$t('#tkNext').onclick=()=>{view.setMonth(view.getMonth()+1);cal()};
