@@ -1,6 +1,6 @@
-# Second Look — stage 2
+# Second LookFx — stage 2
 
-The full Second Look app (AI trade review, chart mark-up, journal, lot size calculator
+The full Second LookFx app (AI trade review, chart mark-up, journal, lot size calculator
 with live rates, checklist, Learn) running on your own site.
 
 ## Files
@@ -40,7 +40,7 @@ Environment variables in Vercel:
 | Name | What it is |
 |---|---|
 | `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` in the sandbox, `sk_live_…` when live). Turns plans on. Never share it. |
-| `STRIPE_PRICE` | Optional. `price_…` or `prod_…` of Second Look Pro (defaults to the sandbox product). |
+| `STRIPE_PRICE` | Optional. `price_…` or `prod_…` of Second LookFx Pro (defaults to the sandbox product). |
 | `FREE_REVIEWS` | Optional. AI reviews a month on Free (default 3). |
 | `PRO_REVIEWS` | Optional. AI reviews a month on Pro (default 100). |
 | `UNLIMITED_EMAILS` | Optional. Comma-separated emails with no limit (the owner). |
