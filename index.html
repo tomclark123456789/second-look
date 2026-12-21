@@ -523,7 +523,7 @@ textarea{min-height:84px;resize:vertical}
 </section>
 
 <section class="view wrap" id="v-checklist">
-<div class="intro"><div><h1>My checklist</h1><p class="muted" style="margin:6px 0 0">Tick off your confluences for up to 3 trades you're watching. The same checklist scores every AI review.</p></div></div>
+<div class="intro"><div><h1>My checklist</h1><p class="muted" style="margin:6px 0 0">Tick off your confluences for up to 6 trades you're watching. The same checklist scores every AI review.</p></div></div>
 <div class="card tcard">
 <div class="tslots" id="tslots" role="tablist" aria-label="Trade checklists"></div>
 <div class="thead"><label class="f">Currency pair<select id="tPair" aria-label="Currency pair for this trade"></select></label>
@@ -1353,7 +1353,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.5 · checklist wording</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.6 · 6 trades</span>Second Look is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1578,8 +1578,8 @@ $('#saveRules').addEventListener('click',async()=>{rules=rules.filter(r=>r.t.tri
  catch(e){$('#ruleMsg').textContent='Couldn’t save right now.'}});
 drawRules();drawJournal();
 /* ---- trade checklists (3 slots) ---- */
-const TK='sl-trades-v1';let slots=[0,1,2].map(()=>({pair:'EURUSD',ticks:{}})),slot=0;
-try{const v=JSON.parse(localStorage.getItem(TK)||'null');if(v&&Array.isArray(v.slots)&&v.slots.length===3){slots=v.slots.map(x=>({pair:String(x.pair||'EURUSD'),ticks:x.ticks&&typeof x.ticks==='object'?x.ticks:{}}));slot=Math.min(2,Math.max(0,+v.slot||0))}}catch(e){}
+const TK='sl-trades-v1',NSLOT=6;const padSlots=a=>{const o=a.slice(0,NSLOT).map(x=>({pair:String(x&&x.pair||'EURUSD'),ticks:x&&x.ticks&&typeof x.ticks==='object'?x.ticks:{}}));while(o.length<NSLOT)o.push({pair:'EURUSD',ticks:{}});return o;};let slots=padSlots([]),slot=0;
+try{const v=JSON.parse(localStorage.getItem(TK)||'null');if(v&&Array.isArray(v.slots)&&v.slots.length){slots=padSlots(v.slots);slot=Math.min(NSLOT-1,Math.max(0,+v.slot||0))}}catch(e){}
 const TPAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 $('#tPair').innerHTML=TPAIRS.map(p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`).join('');
 const ruleId=(r,i)=>r.id||('i'+i);
@@ -1656,7 +1656,7 @@ const sampleP=(async()=>{try{return await claude.use('sample')}catch(e){return n
 (async()=>{try{db=await claude.use('db');const user=await claude.use('user');if(db&&user)uid=await user.id()}catch(e){db=null}
  if(!db||!uid)return;
  try{const s=await db.collection('data/users/'+uid).doc('checklist').get();if(s.exists){const d=s.data();if(d.v===12&&Array.isArray(d.rules)&&d.rules.length)rules=d.rules.map((r,i)=>({id:String(r.id||('c'+i)),tf:r.tf?String(r.tf):undefined,choice:Array.isArray(r.choice)?r.choice.map(String):undefined,t:String(r.t||''),w:+r.w||0,req:!!r.req,extra:r.extra?true:undefined}));if(typeof d.minScore==='number')minScore=d.minScore;drawRules();drawTrades()}}catch(e){}
- try{const s=await db.collection('data/users/'+uid).doc('trades').get();if(s.exists){const d=s.data();if(Array.isArray(d.slots)&&d.slots.length===3){slots=d.slots.map(x=>({pair:String(x.pair||'EURUSD'),ticks:x.ticks||{}}));drawTrades()}}}catch(e){}
+ try{const s=await db.collection('data/users/'+uid).doc('trades').get();if(s.exists){const d=s.data();if(Array.isArray(d.slots)&&d.slots.length){slots=padSlots(d.slots);drawTrades()}}}catch(e){}
  const t=setTimeout(()=>{if(!reviews.length)$('#jl').insertAdjacentHTML('afterbegin','<p class="muted small">Still loading your journal…</p>')},10000);
  col().orderBy('created','desc').limit(200).onSnapshot(snap=>{clearTimeout(t);const local=reviews.filter(r=>String(r.id).startsWith('local'));
   reviews=[...local,...snap.docs.map(d=>({id:d.id,...d.data()}))];drawJournal()},()=>clearTimeout(t))})();
