@@ -315,7 +315,8 @@ nav a[aria-current=page]{background:var(--panel2);color:var(--ink)}
 </style>
 <header class="top"><div class="wrap">
 <div class="brand"><svg class="logo" width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><defs><clipPath id="slLens4"><circle cx="50" cy="50" r="31"/></clipPath></defs><g clip-path="url(#slLens4)"><path d="M14 50 H86" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="4 3" opacity=".75"/><path d="M24.0 58 V66" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="22.0" y="60" width="4.0" height="4" rx="1" fill="#4ADE80"/><path d="M30.5 58 V64" stroke="#F87171" stroke-width="1.8" stroke-linecap="round"/><rect x="28.5" y="60" width="4.0" height="2" rx="1" fill="#F87171"/><path d="M37.0 54 V64" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="35.0" y="56" width="4.0" height="6" rx="1" fill="#4ADE80"/><path d="M43.5 42 V57" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="41.5" y="44" width="4.0" height="12" rx="1" fill="#4ADE80"/><path d="M50.0 39 V46" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="48.0" y="41" width="4.0" height="3" rx="1" fill="#4ADE80"/><path d="M56.5 40 V48" stroke="#F87171" stroke-width="1.8" stroke-linecap="round"/><rect x="54.5" y="41" width="4.0" height="5" rx="1" fill="#F87171"/><path d="M63.0 45 V51" stroke="#F87171" stroke-width="1.8" stroke-linecap="round"/><rect x="61.0" y="46" width="4.0" height="3" rx="1" fill="#F87171"/><path d="M69.5 43 V51" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="67.5" y="44" width="4.0" height="5" rx="1" fill="#4ADE80"/><path d="M76.0 35 V45" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="74.0" y="37" width="4.0" height="7" rx="1" fill="#4ADE80"/></g><circle cx="50" cy="50" r="35" fill="none" stroke="#FFFFFF" stroke-width="7"/><path d="M75 75 L104 104" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/></svg><b>Second LookFx</b></div>
-<nav aria-label="Sections"><a href="#review" data-v="review">Review a trade</a><a href="#journal" data-v="journal">Journal</a><a href="#lots" data-v="lots">Lot size calc</a><a href="#checklist" data-v="checklist">My checklist</a><a href="#learn" data-v="learn">Learn</a></nav>
+<nav aria-label="Sections"><a href="#review" data-v="review">Review a trade</a><a href="#journal" data-v="journal">Journal</a>
+<a href="#tracker" data-v="tracker">Tracker</a><a href="#lots" data-v="lots">Lot size calc</a><a href="#checklist" data-v="checklist">My checklist</a><a href="#learn" data-v="learn">Learn</a></nav>
 </div></header>
 
 <style>
@@ -492,6 +493,107 @@ textarea{min-height:84px;resize:vertical}
 .kv span{display:block;font-size:13px;color:var(--mute)}.kv b{font-family:'Space Grotesk';font-size:22px;white-space:nowrap}
 .riskbar{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden;margin-top:8px}.riskbar i{display:block;height:100%;background:var(--good)}
 </style>
+<section class="view wrap" id="v-tracker">
+<style>
+#v-tracker .tkhead{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:18px}
+#v-tracker .tkhead p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+#tkNote{font-size:13px;color:var(--mute);margin-top:6px}
+#v-tracker .tkstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px}
+#v-tracker .tkstats div{background:var(--panel);padding:14px 16px}
+#v-tracker .tkstats .num{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600;line-height:1.1}
+#v-tracker .tkstats small{display:block;color:var(--mute);font-size:13px}
+#v-tracker .g{color:var(--good)}#v-tracker .r{color:var(--bad)}
+#v-tracker .tkcal{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#v-tracker .tkcalhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#v-tracker .tkcalhead h2{font-size:22px;margin:0}
+#v-tracker .tknav{display:flex;gap:6px}
+#v-tracker .tkdow,#v-tracker .tkwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#v-tracker .tkdow div{font-size:13px;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line)}
+#v-tracker .tkwk{border-bottom:1px solid var(--line);row-gap:3px}
+#v-tracker .tkwk:last-child{border-bottom:0}
+#v-tracker .tkday{grid-row:1/-1;border-right:1px solid var(--line);padding:4px 6px;font-size:13px}
+#v-tracker .tkday:nth-child(7){border-right:0}
+#v-tracker .tkday.out{background:#30343A;color:#8B929C}
+#v-tracker .tkday.now span{background:var(--good);color:#14301F;border-radius:99px;padding:1px 7px;font-weight:600}
+#v-tracker .tkbar{min-height:24px;height:24px;padding:0 8px;border:0;border-radius:6px;margin:0 3px;font-size:12px;font-weight:600;color:#fff;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1;cursor:pointer}
+#v-tracker .tkbar.win{background:#15803D}#v-tracker .tkbar.loss{background:#DC2626}
+#v-tracker .tkbar.open{background:repeating-linear-gradient(135deg,#6B7280 0 8px,#555b66 8px 16px)}
+#v-tracker .tkbar.cl{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+#v-tracker .tkbar.cr{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+#v-tracker .tkkey{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);padding:10px 12px;border-top:1px solid var(--line)}
+#v-tracker .tkkey i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+#v-tracker .tklists{display:grid;gap:20px;margin-top:24px}
+#v-tracker .tklists h2{font-size:22px;margin:0 0 10px}
+#v-tracker .tkot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:5px solid #6B7280;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+#v-tracker .tkot small{display:block;color:var(--mute);font-size:13px}
+#v-tracker .tkempty{color:var(--mute);font-size:14px}
+#v-tracker table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#v-tracker th,#v-tracker td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+#v-tracker th{font-size:13px;color:var(--mute);font-weight:600}
+#v-tracker tbody tr{cursor:pointer}
+#v-tracker tbody tr:hover{background:var(--panel2)}
+.tkbadge{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-weight:600;font-size:13px}
+@media(max-width:600px){#v-tracker .tkbar{font-size:11px;padding:0 4px}#v-tracker .tkday{padding:3px 4px;font-size:12px}
+ #v-tracker .tkstack thead{display:none}#v-tracker .tkstack tr{display:grid;padding-block:10px}#v-tracker .tkstack td{display:flow-root;border:0;padding:3px 10px 3px 8.5em}#v-tracker .tkstack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-7.5em;color:var(--mute)}}
+#tkDlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(460px,calc(100% - 24px))}
+#tkDlg::backdrop{background:rgb(0 0 0/.6)}
+#tkDlg form{padding:20px;display:grid;gap:12px}
+#tkDlg h2{font-size:24px;margin:0}
+#tkDlg label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+#tkDlg input,#tkDlg select,#tkDlg textarea{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%;color:var(--ink);font:inherit;font-size:16px}
+#tkDlg .tkrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#tkDlg .tkclose{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+#tkDlg .tkclose p{margin:0;font-size:14px}
+#tkDlg button{min-height:44px;border-radius:10px;padding:0 16px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+#tkDlg .tktp{background:#15803D;border-color:#15803D;color:#fff}
+#tkDlg .tksl{background:#DC2626;border-color:#DC2626;color:#fff}
+#tkDlg .tkpri{background:var(--acc);border-color:var(--acc);color:#fff}
+#tkDlg .tkacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+#tkDlg .tkerr{color:var(--bad);font-size:13px;min-height:1em;margin:0}
+</style>
+<div class="tkhead">
+ <div><h1>Trade tracker</h1><p class="muted" style="margin:6px 0 0">Log the day you enter. Log the day it hits TP or SL. Nothing in between.</p><div id="tkNote">Loading your trades…</div></div>
+ <button class="go" type="button" id="tkAdd" style="width:auto;padding:0 24px;margin:0">+ New trade</button>
+</div>
+<div class="tkstats" id="tkStats"></div>
+<div class="tkcal">
+ <div class="tkcalhead"><h2 id="tkMonth"></h2><div class="tknav"><button class="btn2" type="button" id="tkPrev" aria-label="Previous month">‹</button><button class="btn2" type="button" id="tkToday">Today</button><button class="btn2" type="button" id="tkNext" aria-label="Next month">›</button></div></div>
+ <div class="tkdow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+ <div id="tkWeeks"></div>
+ <div class="tkkey"><span><i style="background:#15803D"></i>Hit TP</span><span><i style="background:#DC2626"></i>Hit SL</span><span><i style="background:#6B7280"></i>Running — hands off</span><span>Tap a bar to open the trade</span></div>
+</div>
+<div class="tklists">
+ <div><h2>Running trades</h2><div id="tkOpen"></div></div>
+ <div><h2>History</h2><div id="tkHist"></div></div>
+</div>
+<dialog id="tkDlg"><form id="tkFrm" novalidate>
+ <h2 id="tkTitle">New trade</h2>
+ <div class="tkrow">
+  <label>Pair<select id="tk-pair"></select></label>
+  <label>Direction<select id="tk-dir"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+ </div>
+ <div class="tkrow">
+  <label>Day entered<input id="tk-entry" type="date" required></label>
+  <label>Risk %<input id="tk-risk" type="number" step="0.1" min="0" value="1.5" inputmode="decimal"></label>
+ </div>
+ <div class="tkrow">
+  <label>Reward : risk (R)<input id="tk-rr" type="number" step="0.1" min="0" value="2" inputmode="decimal"></label>
+  <label>Setup<input id="tk-setup" placeholder="Break &amp; re-test" autocomplete="off"></label>
+ </div>
+ <label>Notes<textarea id="tk-notes" rows="2"></textarea></label>
+ <div class="tkclose" id="tkCloseBox">
+  <p id="tkState"></p>
+  <label id="tkCdl">Day it hit TP or SL<input id="tk-close" type="date"></label>
+  <div class="tkrow" id="tkCbtns"><button type="button" class="tktp" id="tkTp">Hit TP — win</button><button type="button" class="tksl" id="tkSl">Hit SL — loss</button></div>
+ </div>
+ <p class="tkerr" id="tkErr" aria-live="polite"></p>
+ <div class="tkacts">
+  <div style="display:flex;gap:8px"><button type="button" id="tkDel" hidden>Delete</button><button type="button" id="tkReopen" hidden>Reopen</button></div>
+  <div style="display:flex;gap:8px"><button type="button" id="tkCancel">Cancel</button><button class="tkpri" id="tkSave">Save</button></div>
+ </div>
+</form></dialog>
+</section>
+
 <section class="view wrap" id="v-lots">
 <div class="intro"><div><h1>Lot size calculator</h1><p class="muted" style="margin:6px 0 0">Work out your position size from your balance, risk and stop loss.</p></div></div>
 <div class="calc">
@@ -1353,7 +1455,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 5.9 · tidier 4H checklist</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.0 · trade tracker</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1382,7 +1484,7 @@ const MODES={entry:'Potential entry',live:'Live trade',closed:'Closed trade'};
 let mode='entry', imgs=[], rules=DEFAULT_RULES.map(r=>({...r})), minScore=80, reviews=[], db=null, uid=null, sample=null, busy=false;
 
 /* routing */
-function route(){const v=(location.hash||'#review').slice(1);const ok=['review','journal','lots','checklist','learn'].includes(v)?v:'review';
+function route(){const v=(location.hash||'#review').slice(1);const ok=['review','journal','tracker','lots','checklist','learn'].includes(v)?v:'review';
  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
  $$('nav a').forEach(a=>{if(a.dataset.v===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
 addEventListener('hashchange',route);route();
@@ -1660,5 +1762,113 @@ const sampleP=(async()=>{try{return await claude.use('sample')}catch(e){return n
   reviews=[...local,...snap.docs.map(d=>({id:d.id,...d.data()}))];drawJournal()},()=>clearTimeout(t))})();
 }
 </script>
+<script>
+/* ---------- Trade tracker ---------- */
+{
+const $t=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nice=s=>s?parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+const days=(a,b)=>Math.round((parse(b)-parse(a))/864e5)+1;
+const endOf=t=>t.status==='open'?(t.entry>today()?t.entry:today()):t.close;
+const rOf=t=>t.status==='win'?(+t.rr||0):t.status==='loss'?-1:0;
+const fmt=n=>(n>0?'+':'')+(Math.round(n*100)/100);
+const pairLabel=p=>p&&p.length===6?p.slice(0,3)+'/'+p.slice(3):p;
+let trades=[],editing=null,view=new Date();view.setDate(1);
+let put=async()=>{},drop=async()=>{};
+const LS='trade-tracker-v1';
+function useLocal(msg){
+ try{trades=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){trades=[]}
+ const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(trades))}catch(e){}};
+ put=async t=>{const i=trades.findIndex(x=>x.id===t.id);i<0?trades.push(t):trades[i]=t;persist();render()};
+ drop=async id=>{trades=trades.filter(x=>x.id!==id);persist();render()};
+ $t('#tkNote').textContent=msg;render();
+}
+async function init(){
+ try{
+  const db=await window.claude?.use?.('db');const user=db&&await window.claude.use('user');
+  const uid=user?await user.id():null;
+  if(!db||!uid)return useLocal('Saving in this browser only — sign in to keep trades across devices.');
+  const c=db.collection('data/users/'+uid+'/lists/tracker');
+  put=async t=>{const{_lane,...d}=t;await c.doc(t.id).set(d);const i=trades.findIndex(x=>x.id===t.id);i<0?trades.push(t):trades[i]=t;render()};
+  drop=async id=>{await c.doc(id).delete();trades=trades.filter(x=>x.id!==id);render()};
+  c.onSnapshot(s=>{trades=s.docs.map(d=>({...d.data(),id:d.id}));$t('#tkNote').textContent='Saved to your account — private to you.';render()},
+   ()=>useLocal('Couldn’t load saved trades — saving in this browser for now.'));
+ }catch(e){useLocal('Saving in this browser only.')}
+}
+function render(){stats();cal();lists()}
+function stats(){
+ const w=trades.filter(t=>t.status==='win'),l=trades.filter(t=>t.status==='loss'),o=trades.filter(t=>t.status==='open');
+ const closed=w.length+l.length,R=trades.reduce((s,t)=>s+rOf(t),0),pct=trades.reduce((s,t)=>s+rOf(t)*(+t.risk||0),0);
+ const cells=[['Win rate',closed?Math.round(w.length/closed*100)+'%':'–',''],['Wins',w.length,'g'],['Losses',l.length,'r'],['Running',o.length,''],
+  ['Net R',closed?fmt(R)+'R':'–',R>0?'g':R<0?'r':''],['Account',closed?fmt(pct)+'%':'–',pct>0?'g':pct<0?'r':'']];
+ $t('#tkStats').innerHTML=cells.map(([k,v,c])=>`<div><span class="num ${c}">${esc(v)}</span><small>${k}</small></div>`).join('');
+}
+function cal(){
+ const y=view.getFullYear(),m=view.getMonth();
+ $t('#tkMonth').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const off=(new Date(y,m,1).getDay()+6)%7,weeks=Math.ceil((off+new Date(y,m+1,0).getDate())/7);
+ const gs=iso(new Date(y,m,1-off)),ge=iso(new Date(y,m,1-off+weeks*7-1));
+ const vis=trades.filter(t=>t.entry&&t.entry<=ge&&endOf(t)>=gs).sort((a,b)=>a.entry.localeCompare(b.entry)||(a.created||0)-(b.created||0));
+ const laneEnd=[];vis.forEach(t=>{let l=laneEnd.findIndex(e=>e<t.entry);if(l<0)l=laneEnd.length;laneEnd[l]=endOf(t);t._lane=l});
+ const td=today();let html='';
+ for(let w=0;w<weeks;w++){
+  const ds=[...Array(7)].map((_,i)=>new Date(y,m,1-off+w*7+i)),a=iso(ds[0]),b=iso(ds[6]);
+  const segs=vis.filter(t=>t.entry<=b&&endOf(t)>=a),lanes=segs.length?Math.max(...segs.map(t=>t._lane))+1:0;
+  html+=`<div class="tkwk" style="grid-template-rows:26px ${lanes?`repeat(${lanes},24px) `:''}minmax(22px,auto)">`+
+   ds.map((d,i)=>`<div class="tkday${d.getMonth()!==m?' out':''}${iso(d)===td?' now':''}" style="grid-column:${i+1}"><span>${d.getDate()}</span></div>`).join('')+
+   segs.map(t=>{const e=endOf(t),s0=t.entry<a?a:t.entry,e0=e>b?b:e,c=days(a,s0),span=days(s0,e0);
+    const cls=t.status+(t.entry<a?' cl':'')+(e>b?' cr':'');
+    const lab=`${pairLabel(t.pair)} ${t.dir==='buy'?'▲':'▼'}${t.status==='win'?' +'+(+t.rr||0)+'R':t.status==='loss'?' −1R':''}`;
+    return `<button type="button" class="tkbar ${cls}" data-tk="${esc(t.id)}" style="grid-column:${c}/span ${span};grid-row:${t._lane+2}" title="${esc(lab)}">${esc(lab)}</button>`}).join('')+`</div>`;
+ }
+ $t('#tkWeeks').innerHTML=html;
+}
+function lists(){
+ const o=trades.filter(t=>t.status==='open').sort((a,b)=>a.entry.localeCompare(b.entry));
+ $t('#tkOpen').innerHTML=o.length?o.map(t=>`<div class="tkot"><div><b>${esc(pairLabel(t.pair))} ${t.dir==='buy'?'Buy':'Sell'}</b><small>Entered ${esc(nice(t.entry))} · day ${t.entry>today()?0:days(t.entry,today())} · hands off until TP or SL</small></div><button class="btn2" type="button" data-tk="${esc(t.id)}">Log result</button></div>`).join(''):'<p class="tkempty">No trades running.</p>';
+ const h=trades.filter(t=>t.status!=='open').sort((a,b)=>b.close.localeCompare(a.close));
+ $t('#tkHist').innerHTML=h.length?`<table class="tkstack"><thead><tr><th>Pair</th><th>Dir</th><th>Entered</th><th>Closed</th><th>Days</th><th>Result</th><th>R</th><th>Setup</th></tr></thead><tbody>`+
+  h.map(t=>`<tr data-tk="${esc(t.id)}"><td data-l="Pair"><b>${esc(pairLabel(t.pair))}</b></td><td data-l="Direction">${t.dir==='buy'?'Buy':'Sell'}</td><td data-l="Entered">${esc(nice(t.entry))}</td><td data-l="Closed">${esc(nice(t.close))}</td><td data-l="Days">${days(t.entry,t.close)}</td><td data-l="Result"><span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'TP':'SL'}</span></td><td data-l="R" class="${t.status==='win'?'g':'r'}">${esc(fmt(rOf(t)))}R</td><td data-l="Setup">${esc(t.setup)}</td></tr>`).join('')+`</tbody></table>`
+  :'<p class="tkempty">Closed trades show up here once they hit TP or SL.</p>';
+}
+const dlg=$t('#tkDlg'),F=k=>$t('#tk-'+k);let delArm=false;
+{const src=document.querySelector('#tPair');const ps=F('pair');ps.innerHTML=src?src.innerHTML:['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'].map(p=>`<option value="${p}">${pairLabel(p)}</option>`).join('');}
+function openTrade(id){
+ const t=trades.find(x=>x.id===id);editing=t?{...t}:null;delArm=false;$t('#tkErr').textContent='';
+ $t('#tkTitle').textContent=t?`${pairLabel(t.pair)} ${t.dir==='buy'?'buy':'sell'}`:'New trade';
+ const ps=F('pair');ps.querySelectorAll('.extra').forEach(o=>o.remove());if(t?.pair&&![...ps.options].some(o=>o.value===t.pair)){const o=new Option(pairLabel(t.pair),t.pair);o.className='extra';ps.add(o)}
+ ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||today();
+ F('risk').value=t?.risk??1.5;F('rr').value=t?.rr??2;F('setup').value=t?.setup||'';F('notes').value=t?.notes||'';F('close').value=t?.close||today();
+ const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
+ $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
+ $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;dlg.showModal();
+}
+function readForm(){
+ const pair=F('pair').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!pair){$t('#tkErr').textContent='Add the pair.';return null}
+ if(!F('entry').value){$t('#tkErr').textContent='Add the day you entered.';return null}
+ return {...(editing||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),status:'open',created:Date.now()}),
+  pair,dir:F('dir').value,entry:F('entry').value,risk:+F('risk').value||0,rr:+F('rr').value||0,setup:F('setup').value.trim(),notes:F('notes').value.trim()};
+}
+async function commit(t){try{await put(t);dlg.close()}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.'}}
+$t('#tkFrm').addEventListener('submit',e=>{e.preventDefault();const t=readForm();if(!t)return;if(t.status!=='open'&&t.close<t.entry){$t('#tkErr').textContent='Close day can’t be before the entry day.';return}commit(t)});
+function finish(status){const t=readForm();if(!t)return;const c=F('close').value;
+ if(!c){$t('#tkErr').textContent='Pick the day it hit '+(status==='win'?'TP':'SL')+'.';return}
+ if(c<t.entry){$t('#tkErr').textContent='That’s before the day you entered.';return}commit({...t,status,close:c})}
+$t('#tkTp').onclick=()=>finish('win');$t('#tkSl').onclick=()=>finish('loss');
+$t('#tkReopen').onclick=()=>{const t=readForm();if(t){const{close,...r}=t;commit({...r,status:'open',close:''})}};
+$t('#tkDel').onclick=async()=>{if(!delArm){delArm=true;$t('#tkDel').textContent='Tap again to delete';return}try{await drop(editing.id);dlg.close()}catch(e){$t('#tkErr').textContent='Couldn’t delete — try again.'}};
+$t('#tkCancel').onclick=()=>dlg.close();$t('#tkAdd').onclick=()=>openTrade(null);
+$t('#v-tracker').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b&&!dlg.contains(b))openTrade(b.dataset.tk)});
+$t('#tkPrev').onclick=()=>{view.setMonth(view.getMonth()-1);cal()};$t('#tkNext').onclick=()=>{view.setMonth(view.getMonth()+1);cal()};
+$t('#tkToday').onclick=()=>{view=new Date();view.setDate(1);cal()};
+render();init();
+}
+</script>
+
 </body>
 </html>
