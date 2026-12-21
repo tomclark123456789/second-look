@@ -573,7 +573,8 @@ textarea{min-height:84px;resize:vertical}
 #tkDlg [hidden]{display:none!important}
 #tkDlg .tkpc{border:0;margin:0;padding:0;min-width:0}#tkDlg .tkpc legend{font-size:13px;color:var(--mute);padding:0;margin-bottom:6px}
 #tkDlg .tkp,#tkDlg .tkc{font-weight:700;font-size:13px}#tkDlg .tkp{color:var(--good)}#tkDlg .tkc{color:var(--bad)}
-#tkDlg .tkpc textarea{font-size:15px}
+#tkDlg .tkpc textarea{font-size:16px}
+#tkDlg .tkpc .tkrow{grid-template-columns:1fr;gap:10px}
 </style>
 <div class="tkhead">
  <div><h1>Trade tracker</h1><p class="muted" style="margin:6px 0 0">Log the day you enter. Log the day it hits TP or SL. Nothing in between.</p><div id="tkNote">Loading your trades…</div></div>
@@ -1486,7 +1487,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.8 · pros &amp; cons notes</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 6.9 · stacked pros &amp; cons</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
