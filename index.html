@@ -577,7 +577,7 @@ textarea{min-height:84px;resize:vertical}
 #tkDlg .tkpc .tkrow{grid-template-columns:1fr;gap:10px}
 #tkDlg .tkshots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #tkDlg .tkshot{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
-#tkDlg .tkshot b{color:var(--ink);font-size:13px}
+#tkDlg .tkshot b{color:var(--ink);font-size:13px}#tkDlg .tksub{color:var(--mute);font-weight:400;font-size:12px}
 #tkDlg .tkadd{position:relative;display:grid;place-items:center;aspect-ratio:4/3;border:1px dashed var(--line);border-radius:10px;background:var(--panel2);color:var(--mute);font-size:14px;font-weight:600;cursor:pointer;text-align:center;padding:4px}
 #tkDlg .tkadd input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
 #tkDlg .tkadd:focus-within{outline:3px solid var(--good);outline-offset:2px}
@@ -1503,7 +1503,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 7.0 · trade screenshots</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 7.1 · screenshot labels</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1920,7 +1920,7 @@ function shrinkShot(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.
  const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
   c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};
  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('That image could not be opened'))};im.src=u})}
-function drawShots(){$t('#tkShots').innerHTML=SHOT.map(([k,n])=>`<div class="tkshot"><b>${n}</b>${shots[k]
+function drawShots(){$t('#tkShots').innerHTML=SHOT.map(([k,n])=>`<div class="tkshot"><b>${n}${k==='m15'?' <span class="tksub">— entry</span>':''}</b>${shots[k]
   ?`<button type="button" class="tkthumb" data-sv="${k}" aria-label="View ${n} screenshot"><img src="${shots[k]}" alt=""></button><button type="button" class="tkrm" data-sr="${k}">Remove</button>`
   :`<label class="tkadd">+ Add<input type="file" accept="image/*" data-sa="${k}" aria-label="Add ${n} screenshot"></label>`}</div>`).join('')}
 $t('#tkShots').addEventListener('change',async e=>{const i=e.target.closest('[data-sa]');if(!i||!i.files[0])return;$t('#tkShotMsg').textContent='Adding…';
