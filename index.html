@@ -577,7 +577,8 @@ textarea{min-height:84px;resize:vertical}
 #tkDlg .tkpc .tkrow{grid-template-columns:1fr;gap:10px}
 #tkDlg .tkshots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #tkDlg .tkshot{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
-#tkDlg .tkshot b{color:var(--ink);font-size:13px}#tkDlg .tksub{color:var(--mute);font-weight:400;font-size:12px}
+#tkDlg .tkshot b{color:var(--ink);font-size:13px}#tkDlg .tkentry{grid-template-columns:minmax(0,1fr);max-width:260px;margin-top:10px}
+#tkDlg .tksub{color:var(--mute);font-weight:400;font-size:12px}
 #tkDlg .tkadd{position:relative;display:grid;place-items:center;aspect-ratio:4/3;border:1px dashed var(--line);border-radius:10px;background:var(--panel2);color:var(--mute);font-size:14px;font-weight:600;cursor:pointer;text-align:center;padding:4px}
 #tkDlg .tkadd input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
 #tkDlg .tkadd:focus-within{outline:3px solid var(--good);outline-offset:2px}
@@ -622,7 +623,8 @@ textarea{min-height:84px;resize:vertical}
  <fieldset class="tkpc"><legend>Notes before entry</legend><div class="tkrow">
   <label><span class="tkp">Pros</span><textarea id="tk-notes" rows="3" placeholder="• What's good about this setup"></textarea></label>
   <label><span class="tkc">Cons</span><textarea id="tk-ncon" rows="3" placeholder="• What could go wrong"></textarea></label>
- </div></fieldset>
+ </div>
+ <div class="tkshots tkentry" id="tkShotsE"></div><p class="tkshotmsg" id="tkShotMsgE" aria-live="polite"></p></fieldset>
  <div class="tkclose" id="tkCloseBox">
   <p id="tkState"></p>
   <label id="tkCdl">Day it hit TP or SL<input id="tk-close" type="date"></label>
@@ -1542,7 +1544,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 7.4 · FVG lessons</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 7.5 · entry screenshot</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1883,7 +1885,7 @@ async function init(){
   if(!db||!uid)return useLocal('Saving in this browser only — sign in to keep trades across devices.');
   const c=db.collection('data/users/'+uid+'/lists/tracker');
   const sc=db.collection('data/users/'+uid+'/lists/tracker-shots');
-  const SK=['m15','h4','d1'];
+  const SK=['entry','m15','h4','d1'];
   window.__tkShotStore(async id=>{const o={};await Promise.all(SK.map(async k=>{const d=await sc.doc(id+'-'+k).get();if(d.exists&&d.data().img)o[k]=d.data().img}));return o},
    async(id,o)=>{for(const k of SK){if(o[k])await sc.doc(id+'-'+k).set({img:o[k],trade:id});else await sc.doc(id+'-'+k).delete().catch(()=>{})}},
    async id=>{for(const k of SK)await sc.doc(id+'-'+k).delete().catch(()=>{})});
@@ -1952,7 +1954,7 @@ function bulletify(ta){
 }
 ['notes','ncon','post','pcon'].forEach(k=>bulletify(F(k)));
 /* screenshots: stored separately from the trade so the calendar stays fast */
-const SHOT=[['m15','15/30 min'],['h4','4 hour'],['d1','Daily']];let shots={},shotsDirty=false,shotLoad=0;
+const SHOT=[['m15','15/30 min'],['h4','4 hour'],['d1','Daily']],SHOTE=[['entry','30 min']];let shots={},shotsDirty=false,shotLoad=0;
 let getShots=async id=>{try{return JSON.parse(localStorage.getItem('tt-shots:'+id)||'{}')}catch(e){return {}}};
 let putShots=async(id,o)=>{localStorage.setItem('tt-shots:'+id,JSON.stringify(o))};
 let dropShots=async id=>{try{localStorage.removeItem('tt-shots:'+id)}catch(e){}};
@@ -1961,14 +1963,16 @@ function shrinkShot(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.
  const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
   c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};
  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('That image could not be opened'))};im.src=u})}
-function drawShots(){$t('#tkShots').innerHTML=SHOT.map(([k,n])=>`<div class="tkshot"><b>${n}${k==='m15'?' <span class="tksub">— entry</span>':''}</b>${shots[k]
+const tile=([k,n,sub])=>`<div class="tkshot"><b>${n}${sub?` <span class="tksub">— ${sub}</span>`:''}</b>${shots[k]
   ?`<button type="button" class="tkthumb" data-sv="${k}" aria-label="View ${n} screenshot"><img src="${shots[k]}" alt=""></button><button type="button" class="tkrm" data-sr="${k}">Remove</button>`
-  :`<label class="tkadd">+ Add<input type="file" accept="image/*" data-sa="${k}" aria-label="Add ${n} screenshot"></label>`}</div>`).join('')}
-$t('#tkShots').addEventListener('change',async e=>{const i=e.target.closest('[data-sa]');if(!i||!i.files[0])return;$t('#tkShotMsg').textContent='Adding…';
- try{shots[i.dataset.sa]=await shrinkShot(i.files[0]);shotsDirty=true;drawShots();$t('#tkShotMsg').textContent='Added — press Save to keep it.'}catch(x){$t('#tkShotMsg').textContent=x.message}});
-$t('#tkShots').addEventListener('click',e=>{const r=e.target.closest('[data-sr]'),v=e.target.closest('[data-sv]');
- if(r){delete shots[r.dataset.sr];shotsDirty=true;drawShots();$t('#tkShotMsg').textContent='Removed — press Save to confirm.'}
- if(v){$t('#tkViewImg').src=shots[v.dataset.sv];$t('#tkView').showModal()}});
+  :`<label class="tkadd">+ Add<input type="file" accept="image/*" data-sa="${k}" aria-label="Add ${n}${sub?' '+sub:''} screenshot"></label>`}</div>`;
+function drawShots(){$t('#tkShots').innerHTML=SHOT.map(tile).join('');$t('#tkShotsE').innerHTML=SHOTE.map(([k,n])=>tile([k,n,'entry'])).join('')}
+['#tkShots','#tkShotsE'].forEach(sel=>{const box=$t(sel),msg=$t(sel==='#tkShots'?'#tkShotMsg':'#tkShotMsgE');
+ box.addEventListener('change',async e=>{const i=e.target.closest('[data-sa]');if(!i||!i.files[0])return;msg.textContent='Adding…';
+  try{shots[i.dataset.sa]=await shrinkShot(i.files[0]);shotsDirty=true;drawShots();msg.textContent='Added — press Save to keep it.'}catch(x){msg.textContent=x.message}});
+ box.addEventListener('click',e=>{const r=e.target.closest('[data-sr]'),v=e.target.closest('[data-sv]');
+  if(r){delete shots[r.dataset.sr];shotsDirty=true;drawShots();msg.textContent='Removed — press Save to confirm.'}
+  if(v){$t('#tkViewImg').src=shots[v.dataset.sv];$t('#tkView').showModal()}});});
 $t('#tkViewX').onclick=()=>$t('#tkView').close();$t('#tkView').addEventListener('click',e=>{if(e.target.id==='tkView')$t('#tkView').close()});
 {F('pair').innerHTML=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'].map(p=>`<option value="${p}">${pairLabel(p)}</option>`).join('');}
 function openTrade(id,day){
@@ -1980,7 +1984,7 @@ function openTrade(id,day){
  const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
  $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
  $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;
- shots={};shotsDirty=false;$t('#tkShotMsg').textContent='';drawShots();if(t){const n=++shotLoad;$t('#tkShotMsg').textContent='Loading screenshots…';getShots(t.id).then(o=>{if(n!==shotLoad)return;shots=o||{};drawShots();$t('#tkShotMsg').textContent=''}).catch(()=>{if(n===shotLoad)$t('#tkShotMsg').textContent=''})}
+ shots={};shotsDirty=false;$t('#tkShotMsg').textContent='';$t('#tkShotMsgE').textContent='';drawShots();if(t){const n=++shotLoad;$t('#tkShotMsg').textContent='Loading screenshots…';getShots(t.id).then(o=>{if(n!==shotLoad)return;shots=o||{};drawShots();$t('#tkShotMsg').textContent=''}).catch(()=>{if(n===shotLoad)$t('#tkShotMsg').textContent=''})}
  dlg.showModal();
 }
 function readForm(){
