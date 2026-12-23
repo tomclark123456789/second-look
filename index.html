@@ -1639,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.12 · snake turns on counter candles</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.13 · live breaks of structure</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2213,15 +2213,15 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  const bear=j=>{const c=G(j);return c.c<c.o-1e-9},bull=j=>{const c=G(j);return c.c>c.o+1e-9};
  const elbowLow=(x,y,keep)=>{for(let j=y-1;j>x;j--){if(bear(j)||cl(j)<cl(j-1)-1e-9&&cl(j+1)>cl(j)+1e-9)return [j,bot(j)]}if(keep)return keep;const k=y-x<2?x:lowest(x+1,y-1);return [k,bot(k)]};
  const elbowHigh=(x,y,keep)=>{for(let j=y-1;j>x;j--){if(bull(j)||cl(j)>cl(j-1)+1e-9&&cl(j+1)<cl(j)-1e-9)return [j,top(j)]}if(keep)return keep;const k=y-x<2?x:highest(x+1,y-1);return [k,top(k)]};
- let trend=null,ext=-1,anc=-1,ancV=0,pH=-1,pL=-1;           // ext = HH (up) / LL (down); anc = HL (up) / LH (down)
+ let trend=null,ext=-1,anc=-1,ancV=0,pH=-1,pL=-1,live=false;           // ext = HH (up) / LL (down); anc = HL (up) / LH (down)
  const setLo=k=>{anc=k;ancV=bot(k)},setHi=k=>{anc=k;ancV=top(k)};
  const step=(i,closed)=>{
   if(trend==='Bullish'){
-   if(closed&&cl(i)<ancV){trend='Bearish';[anc,ancV]=elbowHigh(ext,i);ext=i;return}            // broke the HL -> downtrend; last HH is the LH
-   if(top(i)>=top(ext)-1e-9){if(i-ext>1)[anc,ancV]=elbowLow(ext,i,[anc,ancV]);ext=i}                 // new high after a pullback -> its elbow is the new HL
+   if(cl(i)<ancV){if(!closed)live=true;trend='Bearish';[anc,ancV]=elbowHigh(ext,i);ext=i;return}            // broke the HL -> downtrend; last HH is the LH
+   if(top(i)>top(ext)+1e-9||Math.abs(top(i)-top(ext))<=1e-9&&bull(i)){if(i-ext>1)[anc,ancV]=elbowLow(ext,i,[anc,ancV]);ext=i}                 // new high after a pullback -> its elbow is the new HL
   }else{
-   if(closed&&cl(i)>ancV){trend='Bullish';[anc,ancV]=elbowLow(ext,i);ext=i;return}             // broke the LH -> uptrend; last LL is the HL
-   if(bot(i)<=bot(ext)+1e-9){if(i-ext>1)[anc,ancV]=elbowHigh(ext,i,[anc,ancV]);ext=i}                // new low after a pullback -> its elbow is the new LH
+   if(cl(i)>ancV){if(!closed)live=true;trend='Bullish';[anc,ancV]=elbowLow(ext,i);ext=i;return}             // broke the LH -> uptrend; last LL is the HL
+   if(bot(i)<bot(ext)-1e-9||Math.abs(bot(i)-bot(ext))<=1e-9&&bear(i)){if(i-ext>1)[anc,ancV]=elbowHigh(ext,i,[anc,ancV]);ext=i}                // new low after a pullback -> its elbow is the new LH
   }};
  for(let i=0;i<m;i++){
   const q=i-K;if(q>=K){let hi=true,lo=true;for(let j=q-K;j<=i;j++){if(j===q)continue;if(top(j)>top(q)+1e-9)hi=false;if(bot(j)<bot(q)-1e-9)lo=false}if(hi)pH=q;if(lo)pL=q}
@@ -2230,16 +2230,16 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
    else if(pL>=0&&c<bot(pL)){trend='Bearish';setHi(highest(pL,i));ext=i}
    continue}
   step(i,true)}
- for(let i=m;i<n&&trend;i++)step(i,false);                  // the forming candle can extend the HH / LL live
+ for(let i=m;i<n&&trend;i++)step(i,false);                  // the forming candle counts live too (box notes it hasn't closed yet)
  const up=trend==='Bullish',hiI=up?ext:anc,loI=up?anc:ext;
- stCache={k:key,trend,hiI,loI,hiLab:trend?(up?'HH':'LH'):'',loLab:trend?(up?'HL':'LL'):'',hiV:trend?(up?top(ext):ancV):null,loV:trend?(up?ancV:bot(ext)):null};return stCache}
+ stCache={k:key,trend,live,hiI,loI,hiLab:trend?(up?'HH':'LH'):'',loLab:trend?(up?'HL':'LL'):'',hiV:trend?(up?top(ext):ancV):null,loV:trend?(up?ancV:bot(ext)):null};return stCache}
 function drawStructure(a,b){const st=structure();if(!st.trend)return;ctx.font='700 10px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  const col=st.trend==='Bullish'?'#089981':'#F23645';
  for(const [i,lab,isHi] of [[st.hiI,st.hiLab,1],[st.loI,st.loLab,0]]){if(i<a||i>b||i<0)continue;const c=R[i],x=xOfI(i),y=isHi?yOfP(c.h)-12:yOfP(c.l)+12;
   const w=ctx.measureText(lab).width+8;ctx.fillStyle=col;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-7,w,14,3):ctx.rect(x-w/2,y-7,w,14);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(lab,x,y+.5)}}
 function drawTrendBox(){const st=structure(),pw=plotW();const col=st.trend==='Bullish'?'#089981':st.trend==='Bearish'?'#F23645':'#787B86';
- const line1=`${TFS[S.tf].lab} structure`,line2=st.trend?`${st.trend} ${st.trend==='Bullish'?'▲':'▼'}`:'Not enough swings yet',line3=st.trend?`${st.hiLab} ${fmtP(st.hiV)} · ${st.loLab} ${fmtP(st.loV)}`:'';
- ctx.font='11px Inter,system-ui,sans-serif';const w3=ctx.measureText(line3).width;ctx.font='700 15px Inter,system-ui,sans-serif';
+ const line1=`${TFS[S.tf].lab} structure${st.live?' · candle not closed yet':''}`,line2=st.trend?`${st.trend} ${st.trend==='Bullish'?'▲':'▼'}`:'Not enough swings yet',line3=st.trend?`${st.hiLab} ${fmtP(st.hiV)} · ${st.loLab} ${fmtP(st.loV)}`:'';
+ ctx.font='600 11px Inter,system-ui,sans-serif';const w1=ctx.measureText(line1).width;ctx.font='11px Inter,system-ui,sans-serif';const w3=Math.max(w1,ctx.measureText(line3).width);ctx.font='700 15px Inter,system-ui,sans-serif';
  const w=Math.max(150,ctx.measureText(line2).width+24,w3+24),h=line3?58:44,y=10;let x=pw-w-10;
  if(st.trend){for(const [i,isHi] of [[st.hiI,1],[st.loI,0]]){if(i<0||!R[i])continue;const lx=xOfI(i),ly=isHi?yOfP(R[i].h)-12:yOfP(R[i].l)+12;if(lx>x-20&&lx<x+w+20&&ly>y-10&&ly<y+h+10){x=10;break}}}   // don't cover a label
  ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();ctx.lineWidth=1;
