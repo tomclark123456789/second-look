@@ -1637,7 +1637,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.1 · undo</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.2 · London/NY session starts</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2327,7 +2327,10 @@ function msg(title,body,soft){const m=$b('#btMsg');if(!title){m.hidden=true;retu
 async function randomStart(){
  stop();draws=[];sel=null;pend=null;undoStack=[];updUndo();drawResults();updDel();
  const now=Date.now(),span=5*365*864e5,min=now-span,max=now-21*864e5;let T;
- for(;;){T=min+Math.random()*(max-min);const d=new Date(T);d.setUTCMinutes(0,0,0);d.setUTCHours(7+Math.floor(Math.random()*10));T=d.getTime();const wd=d.getUTCDay();if(wd>=1&&wd<=4)break}
+ // London & New York hours only: a random time from 08:00 to 16:45 UK time (BST handled), Monday to Thursday
+ const ukHour=t=>+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/London'}).format(new Date(t))%24;
+ for(;;){const d=new Date(min+Math.random()*(max-min));const h=8+Math.floor(Math.random()*9),m=15*Math.floor(Math.random()*4);d.setUTCHours(h,m,0,0);T=d.getTime();T-=(ukHour(T)-h)*36e5;
+  const wd=new Date(T).getUTCDay(),uh=ukHour(T);if(wd>=1&&wd<=4&&uh>=8&&uh<17)break}
  S={pair:PAIRS7[Math.floor(Math.random()*7)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
  view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
  try{
