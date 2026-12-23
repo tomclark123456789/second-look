@@ -714,6 +714,7 @@ textarea{min-height:84px;resize:vertical}
   <button type="button" class="btb" data-tool="line" aria-pressed="false" title="Trend line" aria-label="Trend line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg></button>
   <button type="button" class="btb" data-tool="path" aria-pressed="false" title="Path" aria-label="Path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 18l5-8 5 5 8-10"/></svg></button>
   <button type="button" class="btb" data-tool="text" aria-pressed="false" title="Text" aria-label="Text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M12 6v13"/></svg></button>
+  <button type="button" class="btb" data-tool="measure" aria-pressed="false" title="Measure (pips)" aria-label="Measure in pips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2" stroke-linecap="round"/></svg></button>
   <button type="button" class="btb" id="btDel" title="Delete selected (Delete key)" aria-label="Delete selected drawing" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
   <button type="button" class="btb" id="btClear" title="Clear all drawings" aria-label="Clear all drawings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  </div>
@@ -1626,7 +1627,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.6 · no gaps fix</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.7 · measure tool</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2123,7 +2124,7 @@ let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false}
 let view={sp:8,off:8,auto:true,mid:0,rng:1};let opt={nogap:true,ema:true};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');if(typeof o.nogap==='boolean')opt.nogap=o.nogap;if(typeof o.ema==='boolean')opt.ema=o.ema}catch(e){}
 /* candle as displayed: 'no gaps' opens each candle at the previous close, kept inside the candle's own high/low */
 const G=i=>{const c=R[i];if(!opt.nogap||i<1)return c;const o=Math.min(c.h,Math.max(c.l,R[i-1].c));return {t:c.t,o,h:c.h,l:c.l,c:c.c,form:c.form}};
-let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
+let meas=null;let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
 const pipOf=p=>/JPY/.test(p)?0.01:0.0001;
 const dp=p=>/JPY/.test(p)?3:5;
 const fmtP=v=>S.pair?v.toFixed(dp(S.pair)):v.toFixed(5);
@@ -2213,6 +2214,7 @@ function render(){
  // drawings
  draws.forEach(d=>drawShape(d,d===sel));
  if(pend)drawShape(pend,false,true);
+ if(meas)drawMeasure();
  ctx.restore();
  // last price
  const last=R.length?G(R.length-1):null;if(last){const y=yOfP(last.c);ctx.setLineDash([2,3]);ctx.strokeStyle=last.c>=last.o?UP:DN;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);
@@ -2239,7 +2241,8 @@ function drawShape(d,isSel,preview){
   if(P.length>1){const [x1,y1]=P[P.length-2],[x2,y2]=P[P.length-1],an=Math.atan2(y2-y1,x2-x1),L=11;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(an-.45),y2-L*Math.sin(an-.45));ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(an+.45),y2-L*Math.sin(an+.45));ctx.stroke()}}
  if(d.type==='box'&&d.p.length>1){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),L=Math.min(x1,x2),Tp=Math.min(y1,y2),Wd=Math.abs(x2-x1),Hd=Math.abs(y2-y1);
   ctx.fillStyle='rgba(0,188,212,.2)';ctx.fillRect(L,Tp,Wd,Hd);ctx.strokeStyle='#F23645';ctx.lineWidth=1;ctx.strokeRect(Math.round(L)+.5,Math.round(Tp)+.5,Wd,Hd);
-  const my=Math.round(Tp+Hd/2)+.5;ctx.setLineDash([4,4]);ctx.strokeStyle='#5D606B';ctx.beginPath();ctx.moveTo(L,my);ctx.lineTo(L+Wd,my);ctx.stroke();ctx.setLineDash([])}
+  const my=Math.round(Tp+Hd/2)+.5;ctx.setLineDash([4,4]);ctx.strokeStyle='#5D606B';ctx.beginPath();ctx.moveTo(L,my);ctx.lineTo(L+Wd,my);ctx.stroke();ctx.setLineDash([]);
+  if(isSel&&S.pair){const pp=Math.abs(d.p[0].v-d.p[1].v)/pipOf(S.pair);label(`${pp.toFixed(1)} pips`,L+Wd/2,Tp-12,'#2962FF','c')}}
  if(d.type==='text'){ctx.font='600 14px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#131722';const x=xOfT(d.p[0].t),y=yOfP(d.p[0].v);d.w=ctx.measureText(d.txt).width;ctx.fillText(d.txt,x,y);ctx.textBaseline='middle';if(isSel){ctx.strokeStyle=YEL;ctx.lineWidth=1;ctx.strokeRect(x-4,y-12,d.w+8,24)}}
  if(d.type==='long'||d.type==='short'){
   const x1=xOfT(d.t1),x2=xOfT(d.t2),ye=yOfP(d.entry),yt=yOfP(d.tp),ys=yOfP(d.sl),w=x2-x1;
@@ -2258,6 +2261,17 @@ function drawShape(d,isSel,preview){
  ctx.lineWidth=1;
 }
 
+function durTxt(ms){const m=Math.round(Math.abs(ms)/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return (d?d+'d ':'')+(h||d?h+'h':'')+(!d&&mi?' '+mi+'m':'')||'0m'}
+function drawMeasure(){const m=meas,x1=xOfT(m.a.t),y1=yOfP(m.a.v),x2=xOfT(m.b.t),y2=yOfP(m.b.v),up=m.b.v>=m.a.v,col=up?'#2962FF':'#F23645';
+ ctx.fillStyle=up?'rgba(41,98,255,.15)':'rgba(242,54,69,.15)';ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));
+ ctx.strokeStyle=col;ctx.lineWidth=1.5;const mx=(x1+x2)/2,my=(y1+y2)/2;ctx.beginPath();ctx.moveTo(mx,y1);ctx.lineTo(mx,y2);ctx.moveTo(x1,my);ctx.lineTo(x2,my);ctx.stroke();
+ const ah=(x,y,dx,dy)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dx*7-dy*5,y-dy*7+dx*5);ctx.moveTo(x,y);ctx.lineTo(x-dx*7+dy*5,y-dy*7-dx*5);ctx.stroke()};
+ if(Math.abs(y2-y1)>14)ah(mx,y2,0,Math.sign(y2-y1));if(Math.abs(x2-x1)>14)ah(x2,my,Math.sign(x2-x1),0);
+ const pips=(m.b.v-m.a.v)/pipOf(S.pair),pct=(m.b.v-m.a.v)/m.a.v*100,bars=Math.round(iOfT(m.b.t)-iOfT(m.a.t));
+ const t1=`${pips>=0?'+':''}${pips.toFixed(1)} pips (${pct>=0?'+':''}${pct.toFixed(2)}%)`,t2=`${bars} bars, ${durTxt(m.b.t-m.a.t)}`;
+ ctx.font='600 12px Inter,system-ui,sans-serif';const w=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+16;
+ let lx=mx-w/2,ly=up?Math.min(y1,y2)-46:Math.max(y1,y2)+6;lx=Math.max(4,Math.min(plotW()-w-4,lx));ly=Math.max(4,Math.min(plotH()-44,ly));
+ ctx.fillStyle=col;ctx.beginPath();ctx.roundRect?ctx.roundRect(lx,ly,w,40,6):ctx.rect(lx,ly,w,40);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t1,lx+w/2,ly+13);ctx.font='11px Inter,system-ui,sans-serif';ctx.fillText(t2,lx+w/2,ly+28);ctx.lineWidth=1}
 /* ----- hit testing ----- */
 const segD=(px,py,x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))};
 function hit(x,y){
@@ -2322,7 +2336,7 @@ $b('#btSpeed').onchange=()=>{if(playT){stop();$b('#btPlay').click()}};
 
 /* ----- tools ----- */
 function setTool(t){tool=t;pend=null;document.querySelectorAll('#v-backtest [data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===t)));
- $b('#btHint').textContent={cursor:'Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle',long:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',short:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',box:'Tap one corner, then the opposite corner.',line:'Tap the start, then the end.',path:'Tap to add points. Double-tap (or tap the last point again) to finish.',text:'Tap where the text should go.'}[t];render()}
+ $b('#btHint').textContent={cursor:'Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle',long:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',short:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',box:'Tap one corner, then the opposite corner.',line:'Tap the start, then the end.',path:'Tap to add points. Double-tap (or tap the last point again) to finish.',text:'Tap where the text should go.',measure:'Drag across what you want to measure (or tap two points). Tap again to clear it.'}[t];render()}
 document.querySelectorAll('#v-backtest [data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function updDel(){$b('#btDel').disabled=!sel}
 function delSel(){if(!sel)return;draws=draws.filter(d=>d!==sel);sel=null;updDel();drawResults();render()}
@@ -2349,6 +2363,9 @@ cv.addEventListener('pointerdown',e=>{if(!S.ready)return;if(tool==='text')e.prev
  if(tool==='cursor'){const hk=hitHandle(p.x,p.y);if(hk!==null){drag={kind:'handle',k:hk,d:sel};return}
   const d=hit(p.x,p.y);if(d){sel=d;updDel();drag={kind:'move',d,t0:t,v0:v,orig:JSON.parse(JSON.stringify(d))};render();return}
   sel=null;updDel();drag={kind:'pan',x0:p.x,y0:p.y,off0:view.off,mid0:null};render();return}
+ if(meas&&meas.live&&!drag){meas.b={t:tOfX(p.x),v:pOfY(p.y)};meas.live=false;render();return}
+ if(meas&&!drag){meas=null;if(tool==='measure'){setTool('cursor');render();return}}
+ if(tool==='measure'){meas={a:{t,v},b:{t,v},live:true};drag={kind:'measure',x0:p.x,y0:p.y};render();return}
  if(tool==='long'||tool==='short'){placePosition(tool,p.x,p.y);setTool('cursor');return}
  if(tool==='text'){textInput(p.x,p.y);setTool('cursor');return}
  if(tool==='line'||tool==='box'){if(!pend){pend={id:uid++,type:tool,p:[{t,v},{t,v}]};drag={kind:'draw'}}else{pend.p[1]={t,v};finishPend()}render();return}
@@ -2362,6 +2379,7 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointe
  if(pinch&&pts.size===2){const [a,b]=[...pts.values()];view.sp=Math.max(1.5,Math.min(60,pinch.sp*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));render();return}
  if(!S.ready)return;const t=tOfX(p.x),v=pOfY(p.y);
  if(pend&&(pend.type==='line'||pend.type==='box')){pend.p[1]={t,v}}
+ if(meas&&meas.live){meas.b={t,v}}
  if(drag?.kind==='pan'){view.off=Math.max(-(R.length-5),Math.min(plotW()/view.sp-5,drag.off0+(drag.x0-p.x)/view.sp));
   if(drag.mid0===null&&Math.abs(p.y-drag.y0)>4){if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}drag.mid0=view.mid;drag.y0=p.y}
   if(drag.mid0!==null)view.mid=drag.mid0+(p.y-drag.y0)*view.rng/plotH()}
@@ -2380,6 +2398,7 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointe
  cv.style.cursor=(p.x>plotW()&&p.y>plotH())?'pointer':p.x>plotW()?'ns-resize':p.y>plotH()?'ew-resize':drag?.kind==='pan'?'grabbing':tool!=='cursor'?'crosshair':hitHandle(p.x,p.y)!==null?'grab':hit(p.x,p.y)?'move':'crosshair';
  render()});
 const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;
+ if(drag?.kind==='measure'){const p=pos(e);if(Math.hypot(p.x-drag.x0,p.y-drag.y0)>6){meas.live=false;drag=null;return}drag=null;return}
  if(drag?.kind==='draw'&&pend){const a=pend.p[0],b=pend.p[1];if(Math.hypot(xOfT(a.t)-xOfT(b.t),yOfP(a.v)-yOfP(b.v))>6)finishPend()}
  if(drag&&drag.kind!=='draw')drawResults();drag=drag?.kind==='draw'?drag:null;if(drag?.kind==='draw'&&!pend)drag=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -2391,7 +2410,7 @@ cv.addEventListener('wheel',e=>{if(!S.ready)return;e.preventDefault();const p=po
 document.addEventListener('keydown',e=>{if(!$b('#v-backtest')||$b('#v-backtest').hidden||document.querySelector('#v-backtest').offsetParent===null)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(e.key==='ArrowRight'){e.preventDefault();stop();step()}
  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
- if(e.key==='Escape'){pend=null;setTool('cursor')}
+ if(e.key==='Escape'){pend=null;meas=null;setTool('cursor')}
  if(e.key==='Enter'&&pend?.type==='path')finishPend()});
 new ResizeObserver(()=>{if(wrap.offsetParent)resize()}).observe(wrap);
 
