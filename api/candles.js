@@ -4,7 +4,7 @@
 // Needs OANDA_API_KEY in Vercel (a practice/demo token works). Set OANDA_ENV=live for a live-account token.
 import { clean } from './_lib.js';
 
-const TF = { D: 'D', H4: 'H4', H2: 'H2', H1: 'H1', M30: 'M30', M15: 'M15' };
+const TF = { W: 'W', D: 'D', H4: 'H4', H2: 'H2', H1: 'H1', M30: 'M30', M15: 'M15' };
 const PAIRS = ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'NZDUSD'];
 
 export default async function handler(req, res) {
