@@ -677,6 +677,13 @@ textarea{min-height:84px;resize:vertical}
 #v-backtest .btmsg[hidden]{display:none}
 #v-backtest .btmsg b{display:block;color:#131722;font-size:18px;margin-bottom:6px}
 #v-backtest .bttext{position:absolute;z-index:3;min-width:160px;background:#fff;border:1px solid #2962FF;border-radius:8px;color:#131722;font:inherit;font-size:15px;padding:6px 8px}
+#v-backtest .bttally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}
+#v-backtest .bttally>div{background:var(--panel);padding:10px 14px}
+#v-backtest .bttally small{display:block;color:var(--mute);font-size:13px}
+#v-backtest .bttally b{font-size:22px;font-family:'Space Grotesk',Inter,sans-serif}
+#v-backtest .bttally .g{color:var(--good)}#v-backtest .bttally .r{color:var(--bad)}
+#v-backtest .bttally .rs{display:flex;align-items:center;justify-content:center}
+@media(max-width:600px){#v-backtest .bttally{grid-template-columns:repeat(3,minmax(0,1fr))}#v-backtest .bttally .rs{grid-column:1/-1}}
 #v-backtest .btres{margin-top:10px;display:grid;gap:8px}
 #v-backtest .btpos{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-left:5px solid #6B7280;border-radius:10px;padding:10px 12px}
 #v-backtest .btpos.win{border-left-color:#15803D}#v-backtest .btpos.loss{border-left-color:#DC2626}#v-backtest .btpos.open{border-left-color:#FDE047}
@@ -725,6 +732,7 @@ textarea{min-height:84px;resize:vertical}
  </div>
 </div>
 <p class="btlegend" id="btHint">Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle</p>
+<div class="bttally" id="btTally" aria-live="polite"></div>
 <div class="btres" id="btRes"></div>
 </section>
 
@@ -1628,7 +1636,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.8 · ellipse tool</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.9 · backtest scoreboard</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2417,8 +2425,21 @@ document.addEventListener('keydown',e=>{if(!$b('#v-backtest')||$b('#v-backtest')
  if(e.key==='Enter'&&pend?.type==='path')finishPend()});
 new ResizeObserver(()=>{if(wrap.offsetParent)resize()}).observe(wrap);
 
+/* ----- simple scoreboard: correct (TP) vs wrong (SL), kept between charts ----- */
+let tally={w:0,l:0,wr:0};try{const t=JSON.parse(localStorage.getItem('bt-tally')||'{}');if(t&&typeof t.w==='number')tally={w:t.w|0,l:t.l|0,wr:+t.wr||0}}catch(e){}
+const r2=n=>Math.round(n*100)/100,sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(r2(n));
+function drawTally(){const n=tally.w+tally.l,net=tally.wr-tally.l;
+ $b('#btTally').innerHTML=`<div><small>Correct (hit TP)</small><b class="g">${tally.w}</b> <span class="small muted">${sg(tally.wr)}R</span></div>
+ <div><small>Wrong (hit SL)</small><b class="r">${tally.l}</b> <span class="small muted">${sg(-tally.l)}R</span></div>
+ <div><small>Overall${n?` · ${Math.round(tally.w/n*100)}% correct`:''}</small><b class="${net>0?'g':net<0?'r':''}">${sg(net)}R</b> <span class="small muted">${n} trade${n===1?'':'s'}</span></div>
+ <div class="rs"><button type="button" class="btb" id="btTallyReset">Reset</button></div>`;
+ const rb=$b('#btTallyReset');let arm=0;rb.onclick=()=>{if(!arm){arm=1;rb.textContent='Tap again';setTimeout(()=>{arm=0;if(rb.isConnected)rb.textContent='Reset'},2500);return}tally={w:0,l:0,wr:0};saveTally();drawTally()}}
+function saveTally(){try{localStorage.setItem('bt-tally',JSON.stringify(tally))}catch(e){}}
+function countResults(){let ch=false;draws.forEach(d=>{if((d.state==='win'||d.state==='loss')&&!d.counted){d.counted=true;ch=true;
+ if(d.state==='win'){tally.w++;tally.wr+=Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl||1e-9)}else tally.l++}});if(ch){saveTally();drawTally()}}
+drawTally();
 /* ----- results + save to tracker ----- */
-function drawResults(){const box=$b('#btRes');const ps=draws.filter(d=>d.type==='long'||d.type==='short');
+function drawResults(){countResults();const box=$b('#btRes');const ps=draws.filter(d=>d.type==='long'||d.type==='short');
  box.innerHTML=ps.map(d=>{const rr=Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl||1e-9),done=d.state==='win'||d.state==='loss';
   const st={pending:'Waiting for price to reach your entry',open:'In trade — keep stepping forward',win:`Hit TP · +${rr.toFixed(2)}R`,loss:'Hit SL · −1R'}[d.state];
   return `<div class="btpos ${d.state}"><div><b>${pl(S.pair)} ${d.type==='long'?'long':'short'}</b><small>Entry ${fmtP(d.entry)} · SL ${fmtP(d.sl)} · TP ${fmtP(d.tp)} · ${rr.toFixed(2)}R planned</small><small>${st}${d.openT?` · entered ${fmtD(d.openT)}`:''}${d.closeT?` · closed ${fmtD(d.closeT)}`:''}</small></div>
