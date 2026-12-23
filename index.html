@@ -695,7 +695,7 @@ textarea{min-height:84px;resize:vertical}
 <div class="btbar" role="toolbar" aria-label="Replay controls">
  <button type="button" class="btb go" id="btRandom">🎲 Random</button>
  <span class="sep" aria-hidden="true"></span>
- <span role="group" aria-label="Time frame" style="display:flex;gap:6px"><button type="button" class="btb" data-tf="D" aria-pressed="false">D</button><button type="button" class="btb" data-tf="H4" aria-pressed="true">4H</button><button type="button" class="btb" data-tf="M30" aria-pressed="false">30m</button><button type="button" class="btb" data-tf="M15" aria-pressed="false">15m</button></span>
+ <span role="group" aria-label="Time frame" style="display:flex;gap:6px"><button type="button" class="btb" data-tf="M15" aria-pressed="false">15m</button><button type="button" class="btb" data-tf="M30" aria-pressed="false">30m</button><button type="button" class="btb" data-tf="H1" aria-pressed="false">1h</button><button type="button" class="btb" data-tf="H2" aria-pressed="false">2h</button><button type="button" class="btb" data-tf="H4" aria-pressed="true">4H</button><button type="button" class="btb" data-tf="D" aria-pressed="false">D</button></span>
  <span class="sep" aria-hidden="true"></span>
  <button type="button" class="btb" id="btNext" title="Next candle (→)">Next ▶</button>
  <button type="button" class="btb" id="btPlay" aria-pressed="false">Play</button>
@@ -1623,7 +1623,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.2 · TradingView drawing colours</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.3 · 1h and 2h time frames</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2112,8 +2112,8 @@ render();init();
 {
 const $b=s=>document.querySelector(s);
 const PAIRS7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
-const TFS={D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000}};
-const FINE=['M15','M30','H4','D'];
+const TFS={D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000}};
+const FINE=['M15','M30','H1','H2','H4','D'];
 const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
@@ -2142,7 +2142,7 @@ function makeDemo(){
  for(let t=start;t<end;t+=9e5){const d=new Date(t),wd=d.getUTCDay(),h=d.getUTCHours();if(wd===6||(wd===5&&h>=22)||(wd===0&&h<22))continue;
   if(Math.random()<.006)drift=(Math.random()-.5)*vol*.12;const o=p,c=o+drift+(Math.random()-.5)*vol*2,h1=Math.max(o,c)+Math.random()*vol*.8,l1=Math.min(o,c)-Math.random()*vol*.8;m15.push({t,o,h:h1,l:l1,c});p=c}
  const roll=dur=>{const out=[];let cur=null;for(const c of m15){const k=dur===864e5?Math.floor((c.t+2*36e5)/dur)*dur-2*36e5:Math.floor((c.t+2*36e5)/dur)*dur-2*36e5;if(!cur||cur.t!==k){cur&&out.push(cur);cur={t:k,o:c.o,h:c.h,l:c.l,c:c.c}}else{cur.h=Math.max(cur.h,c.h);cur.l=Math.min(cur.l,c.l);cur.c=c.c}}cur&&out.push(cur);return out};
- S.data={M15:m15,M30:roll(18e5),H4:roll(144e5),D:roll(864e5)};
+ S.data={M15:m15,M30:roll(18e5),H1:roll(36e5),H2:roll(72e5),H4:roll(144e5),D:roll(864e5)};
 }
 const fineData=()=>{for(const k of FINE)if(S.data[k])return [k,S.data[k]];return [null,[]]};
 const bs=(a,t)=>{let lo=0,hi=a.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(a[m].t<=t){r=m;lo=m+1}else hi=m-1}return r};
@@ -2287,7 +2287,7 @@ async function randomStart(){
  view={sp:8,off:8};msg('Loading…','Fetching price history');setInfo();
  try{
   if(S.demo)makeDemo();
-  else{await Promise.all([load('M15'),load(S.tf)]);['D','H4','M30'].forEach(k=>load(k).catch(()=>{}))}
+  else{await Promise.all([load('M15'),load(S.tf)]);['D','H4','H2','H1','M30'].forEach(k=>load(k).catch(()=>{}))}
   S.ready=true;msg(null);setInfo();resize();
  }catch(e){
   S.ready=false;render();
