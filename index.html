@@ -1623,7 +1623,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.1 · TradingView chart colours</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.2 · TradingView drawing colours</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2223,14 +2223,17 @@ function label(txt,x,y,bg,align){ctx.font='600 11px Inter,system-ui,sans-serif';
 function drawShape(d,isSel,preview){
  ctx.lineWidth=2;ctx.strokeStyle=d.col||YEL;ctx.fillStyle=d.col||YEL;
  if(d.type==='line'&&d.p.length>1){ctx.beginPath();ctx.moveTo(xOfT(d.p[0].t),yOfP(d.p[0].v));ctx.lineTo(xOfT(d.p[1].t),yOfP(d.p[1].v));ctx.stroke()}
- if(d.type==='path'&&d.p.length){ctx.beginPath();d.p.forEach((q,k)=>{const x=xOfT(q.t),y=yOfP(q.v);k?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(preview&&hover)ctx.lineTo(hover.x,hover.y);ctx.stroke()}
- if(d.type==='box'&&d.p.length>1){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v);ctx.globalAlpha=.16;ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));ctx.globalAlpha=1;ctx.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1))}
+ if(d.type==='path'&&d.p.length){const P=d.p.map(q=>[xOfT(q.t),yOfP(q.v)]);if(preview&&hover)P.push([hover.x,hover.y]);ctx.strokeStyle='#2962FF';ctx.fillStyle='#2962FF';ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();P.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();
+  if(P.length>1){const [x1,y1]=P[P.length-2],[x2,y2]=P[P.length-1],an=Math.atan2(y2-y1,x2-x1),L=11;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(an-.45),y2-L*Math.sin(an-.45));ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(an+.45),y2-L*Math.sin(an+.45));ctx.stroke()}}
+ if(d.type==='box'&&d.p.length>1){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),L=Math.min(x1,x2),Tp=Math.min(y1,y2),Wd=Math.abs(x2-x1),Hd=Math.abs(y2-y1);
+  ctx.fillStyle='rgba(0,188,212,.2)';ctx.fillRect(L,Tp,Wd,Hd);ctx.strokeStyle='#F23645';ctx.lineWidth=1;ctx.strokeRect(Math.round(L)+.5,Math.round(Tp)+.5,Wd,Hd);
+  const my=Math.round(Tp+Hd/2)+.5;ctx.setLineDash([4,4]);ctx.strokeStyle='#5D606B';ctx.beginPath();ctx.moveTo(L,my);ctx.lineTo(L+Wd,my);ctx.stroke();ctx.setLineDash([])}
  if(d.type==='text'){ctx.font='600 14px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#131722';const x=xOfT(d.p[0].t),y=yOfP(d.p[0].v);d.w=ctx.measureText(d.txt).width;ctx.fillText(d.txt,x,y);ctx.textBaseline='middle';if(isSel){ctx.strokeStyle=YEL;ctx.lineWidth=1;ctx.strokeRect(x-4,y-12,d.w+8,24)}}
  if(d.type==='long'||d.type==='short'){
   const x1=xOfT(d.t1),x2=xOfT(d.t2),ye=yOfP(d.entry),yt=yOfP(d.tp),ys=yOfP(d.sl),w=x2-x1;
-  ctx.fillStyle='rgba(8,153,129,.18)';ctx.fillRect(x1,Math.min(ye,yt),w,Math.abs(yt-ye));
-  ctx.fillStyle='rgba(242,54,69,.16)';ctx.fillRect(x1,Math.min(ye,ys),w,Math.abs(ys-ye));
-  ctx.strokeStyle='#787B86';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,ye);ctx.lineTo(x2,ye);ctx.stroke();
+  ctx.fillStyle='rgba(8,153,129,.2)';ctx.fillRect(x1,Math.min(ye,yt),w,Math.abs(yt-ye));
+  ctx.fillStyle='rgba(242,54,69,.2)';ctx.fillRect(x1,Math.min(ye,ys),w,Math.abs(ys-ye));
+  ctx.strokeStyle='#9598A1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x1,ye);ctx.lineTo(x2,ye);ctx.stroke();
   if(d.openT&&d.state!=='pending'){const xo=xOfT(d.openT),xc=d.closeT?xOfT(d.closeT):xOfI(R.length-1);ctx.fillStyle=d.state==='win'?'rgba(8,153,129,.3)':d.state==='loss'?'rgba(242,54,69,.28)':'rgba(41,98,255,.08)';ctx.fillRect(Math.max(x1,xo),Math.min(ye,yOfP(d.state==='loss'?d.sl:d.tp)),Math.max(0,Math.min(x2,xc)-Math.max(x1,xo)),d.state==='open'?0:Math.abs(yOfP(d.state==='loss'?d.sl:d.tp)-ye))}
   const pip=pipOf(S.pair),rr=Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl||1e-9);
   const cx=(Math.max(x1,0)+Math.min(x2,plotW()))/2;
