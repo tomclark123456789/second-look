@@ -720,6 +720,7 @@ textarea{min-height:84px;resize:vertical}
   <button type="button" class="btb" data-tool="box" aria-pressed="false" title="Box" aria-label="Box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
   <button type="button" class="btb" data-tool="ellipse" aria-pressed="false" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="6"/></svg></button>
   <button type="button" class="btb" data-tool="line" aria-pressed="false" title="Trend line" aria-label="Trend line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg></button>
+  <button type="button" class="btb" data-tool="hline" aria-pressed="false" title="Horizontal line" aria-label="Horizontal line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
   <button type="button" class="btb" data-tool="path" aria-pressed="false" title="Path" aria-label="Path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 18l5-8 5 5 8-10"/></svg></button>
   <button type="button" class="btb" data-tool="text" aria-pressed="false" title="Text" aria-label="Text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M12 6v13"/></svg></button>
   <button type="button" class="btb" data-tool="measure" aria-pressed="false" title="Measure (pips)" aria-label="Measure in pips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2" stroke-linecap="round"/></svg></button>
@@ -1637,7 +1638,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.2 · London/NY session starts</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.3 · horizontal line</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2231,6 +2232,8 @@ function render(){
  if(pend)drawShape(pend,false,true);
  if(meas)drawMeasure();
  ctx.restore();
+ // horizontal line price tags
+ draws.forEach(d=>{if(d.type!=='hline')return;const y=yOfP(d.p[0].v);if(y<0||y>ph)return;ctx.fillStyle='#2962FF';ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle='#fff';ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(fmtP(d.p[0].v),pw+6,y)});
  // last price
  const last=R.length?G(R.length-1):null;if(last){const y=yOfP(last.c);ctx.setLineDash([2,3]);ctx.strokeStyle=last.c>=last.o?UP:DN;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=last.c>=last.o?UP:DN;ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(last.c),pw+6,y)}
@@ -2244,6 +2247,7 @@ function render(){
 function handlesOf(d){
  if(d.type==='box'||d.type==='ellipse'){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),mx=(x1+x2)/2,my=(y1+y2)/2,L=Math.min(x1,x2),Rt=Math.max(x1,x2),Tp=Math.min(y1,y2),Bt=Math.max(y1,y2);
   return [{k:0,x:x1,y:y1},{k:1,x:x2,y:y2},{k:'c0',x:x1,y:y2},{k:'c1',x:x2,y:y1},{k:'L',x:L,y:my},{k:'R',x:Rt,y:my},{k:'T',x:mx,y:Tp},{k:'B',x:mx,y:Bt}]}
+ if(d.type==='hline')return [{k:0,x:Math.max(8,Math.min(plotW()-8,xOfT(d.p[0].t))),y:yOfP(d.p[0].v)}];
  if(d.type==='line')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
  if(d.type==='path')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
  if(d.type==='text')return [{k:0,x:xOfT(d.p[0].t),y:yOfP(d.p[0].v)}];
@@ -2260,6 +2264,7 @@ function drawShape(d,isSel,preview){
   ctx.fillStyle='rgba(0,188,212,.2)';ctx.fillRect(L,Tp,Wd,Hd);ctx.strokeStyle='#F23645';ctx.lineWidth=1;ctx.strokeRect(Math.round(L)+.5,Math.round(Tp)+.5,Wd,Hd);
   const my=Math.round(Tp+Hd/2)+.5;ctx.setLineDash([4,4]);ctx.strokeStyle='#5D606B';ctx.beginPath();ctx.moveTo(L,my);ctx.lineTo(L+Wd,my);ctx.stroke();ctx.setLineDash([]);
   if(isSel&&S.pair){const pp=Math.abs(d.p[0].v-d.p[1].v)/pipOf(S.pair);label(`${pp.toFixed(1)} pips`,L+Wd/2,Tp-20,'#2962FF','c')}}
+ if(d.type==='hline'){const y=Math.round(yOfP(d.p[0].v))+.5;ctx.strokeStyle='#2962FF';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke();ctx.lineWidth=1}
  if(d.type==='ellipse'&&d.p.length>1){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v);ctx.beginPath();ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.max(1,Math.abs(x2-x1)/2),Math.max(1,Math.abs(y2-y1)/2),0,0,Math.PI*2);ctx.fillStyle='rgba(242,54,69,.2)';ctx.fill();ctx.strokeStyle='#F23645';ctx.lineWidth=1.5;ctx.stroke();ctx.lineWidth=1}
  if(d.type==='text'){ctx.font='600 14px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#131722';const x=xOfT(d.p[0].t),y=yOfP(d.p[0].v);d.w=ctx.measureText(d.txt).width;ctx.fillText(d.txt,x,y);ctx.textBaseline='middle';if(isSel){ctx.strokeStyle=YEL;ctx.lineWidth=1;ctx.strokeRect(x-4,y-12,d.w+8,24)}}
  if(d.type==='long'||d.type==='short'){
@@ -2294,6 +2299,7 @@ function drawMeasure(){const m=meas,x1=xOfT(m.a.t),y1=yOfP(m.a.v),x2=xOfT(m.b.t)
 const segD=(px,py,x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))};
 function hit(x,y){
  for(let i=draws.length-1;i>=0;i--){const d=draws[i];
+  if(d.type==='hline'&&Math.abs(y-yOfP(d.p[0].v))<7&&x<plotW())return d;
   if(d.type==='line'&&segD(x,y,xOfT(d.p[0].t),yOfP(d.p[0].v),xOfT(d.p[1].t),yOfP(d.p[1].v))<7)return d;
   if(d.type==='path'){for(let k=1;k<d.p.length;k++)if(segD(x,y,xOfT(d.p[k-1].t),yOfP(d.p[k-1].v),xOfT(d.p[k].t),yOfP(d.p[k].v))<7)return d}
   if(d.type==='box'){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v);if(x>=Math.min(x1,x2)-4&&x<=Math.max(x1,x2)+4&&y>=Math.min(y1,y2)-4&&y<=Math.max(y1,y2)+4)return d}
@@ -2358,7 +2364,7 @@ $b('#btSpeed').onchange=()=>{if(playT){stop();$b('#btPlay').click()}};
 
 /* ----- tools ----- */
 function setTool(t){tool=t;pend=null;document.querySelectorAll('#v-backtest [data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===t)));
- $b('#btHint').textContent={cursor:'Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle',long:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',short:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',box:'Tap one corner, then the opposite corner.',ellipse:'Tap one corner of the area, then the opposite corner (or drag).',line:'Tap the start, then the end.',path:'Tap to add points. Double-tap (or tap the last point again) to finish.',text:'Tap where the text should go.',measure:'Drag across what you want to measure (or tap two points). Tap again to clear it.'}[t];render()}
+ $b('#btHint').textContent={cursor:'Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle',long:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',short:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',box:'Tap one corner, then the opposite corner.',ellipse:'Tap one corner of the area, then the opposite corner (or drag).',line:'Tap the start, then the end.',path:'Tap to add points. Double-tap (or tap the last point again) to finish.',text:'Tap where the text should go.',hline:'Tap the price where you want the line.',measure:'Drag across what you want to measure (or tap two points). Tap again to clear it.'}[t];render()}
 document.querySelectorAll('#v-backtest [data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function updDel(){$b('#btDel').disabled=!sel}
 function delSel(){if(!sel)return;snap();draws=draws.filter(d=>d!==sel);sel=null;updDel();drawResults();render()}
@@ -2390,6 +2396,7 @@ cv.addEventListener('pointerdown',e=>{if(!S.ready)return;if(tool==='text')e.prev
  if(tool==='measure'){meas={a:{t,v},b:{t,v},live:true};drag={kind:'measure',x0:p.x,y0:p.y};render();return}
  if(tool==='long'||tool==='short'){placePosition(tool,p.x,p.y);setTool('cursor');return}
  if(tool==='text'){textInput(p.x,p.y);setTool('cursor');return}
+ if(tool==='hline'){snap();const n={id:uid++,type:'hline',p:[{t,v}]};draws.push(n);sel=n;updDel();setTool('cursor');return}
  if(tool==='line'||tool==='box'||tool==='ellipse'){if(!pend){pend={id:uid++,type:tool,p:[{t,v},{t,v}]};drag={kind:'draw'}}else{pend.p[1]={t,v};finishPend()}render();return}
  if(tool==='path'){const now=Date.now();if(pend&&pend.p.length>1){const lp=pend.p[pend.p.length-1];if(now-lastTap<350||Math.hypot(p.x-xOfT(lp.t),p.y-yOfP(lp.v))<10){finishPend();lastTap=0;return}}
   lastTap=now;if(!pend)pend={id:uid++,type:'path',p:[]};pend.p.push({t,v});render()}
@@ -2411,7 +2418,8 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointe
   if(d.p)d.p=o.p.map(q=>({t:q.t+dt,v:q.v+dv}));
   if(d.type==='long'||d.type==='short'){if(d.state==='pending'){d.entry=o.entry+dv;d.sl=o.sl+dv;d.tp=o.tp+dv}d.t1=o.t1+dt;d.t2=o.t2+dt}}
  if(drag?.kind==='handle'){const d=drag.d,k=drag.k;
-  if(d.p&&typeof k==='number')d.p[k]={t,v};
+  if(d.type==='hline'){d.p[0]={t,v}}
+  else if(d.p&&typeof k==='number')d.p[k]={t,v};
   if(d.p&&(d.type==='box'||d.type==='ellipse')&&typeof k==='string'){const P=d.p;
    if(k==='c0'){P[0]={t,v:P[0].v};P[1]={t:P[1].t,v}}            // the other two corners
    if(k==='c1'){P[1]={t,v:P[1].v};P[0]={t:P[0].t,v}}
