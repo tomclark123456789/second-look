@@ -54,3 +54,11 @@ In Stripe → Settings → Billing → Customer portal, click Save once so "Mana
 - Footer links: Legal · Privacy · Help (email) · Delete my account.
 - `SUPPORT_EMAIL` (optional, Vercel) — the help email shown in the app and on the legal page.
 - Run the "Delete my account" part of `supabase-setup.sql` once in Supabase → SQL Editor.
+
+## Backtest replay
+
+- Backtest tab: random major pair and moment, future hidden, step candle by candle on D / 4H / 30m / 15m.
+- Drawing tools: long and short positions (auto TP / SL result), box, trend line, path, text.
+- Closed positions can be saved to the Tracker as backtest trades (Tracker has a Live / Backtest switch).
+- Needs `OANDA_API_KEY` in Vercel (an OANDA demo/practice API token works). Add `OANDA_ENV=live` only for a live-account token.
+  Without it, the tab offers demo prices.
