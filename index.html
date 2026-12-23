@@ -1639,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.7 · structure pairs</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.8 · live HH / LL</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2217,11 +2217,13 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
    continue}
   if(trend==='Bullish'){
    if(c<bot(anc)){trend='Bearish';anc=highest(anc,i);ext=i;continue}          // broke the HL -> downtrend, last HH becomes the LH
-   if(top(i)>top(ext)){if(i-ext>K)anc=lowest(ext+1,i);ext=i}                  // new high after a pullback -> pullback low is the new HL
+   if(top(i)>=top(ext)-1e-9){if(i-ext>K)anc=lowest(ext+1,i);ext=i}                  // new high after a pullback -> pullback low is the new HL
   }else{
    if(c>top(anc)){trend='Bullish';anc=lowest(anc,i);ext=i;continue}           // broke the LH -> uptrend, last LL becomes the HL
-   if(bot(i)<bot(ext)){if(i-ext>K)anc=highest(ext+1,i);ext=i}                 // new low after a pullback -> pullback high is the new LH
+   if(bot(i)<=bot(ext)+1e-9){if(i-ext>K)anc=highest(ext+1,i);ext=i}                 // new low after a pullback -> pullback high is the new LH
   }}
+ // live: the still-forming candle can extend the HH / LL (but can't break structure until it closes)
+ for(let i=m;i<n&&trend;i++){if(trend==='Bullish'?top(i)>=top(ext)-1e-9:bot(i)<=bot(ext)+1e-9){if(i-ext>K)anc=trend==='Bullish'?lowest(ext+1,i):highest(ext+1,i);ext=i}}
  const up=trend==='Bullish',hiI=up?ext:anc,loI=up?anc:ext;
  stCache={k:key,trend,hiI,loI,hiLab:trend?(up?'HH':'LH'):'',loLab:trend?(up?'HL':'LL'):'',hiV:trend?top(hiI):null,loV:trend?bot(loI):null};return stCache}
 function drawStructure(a,b){const st=structure();if(!st.trend)return;ctx.font='700 10px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2231,7 +2233,8 @@ function drawStructure(a,b){const st=structure();if(!st.trend)return;ctx.font='7
 function drawTrendBox(){const st=structure(),pw=plotW();const col=st.trend==='Bullish'?'#089981':st.trend==='Bearish'?'#F23645':'#787B86';
  const line1=`${TFS[S.tf].lab} structure`,line2=st.trend?`${st.trend} ${st.trend==='Bullish'?'▲':'▼'}`:'Not enough swings yet',line3=st.trend?`${st.hiLab} ${fmtP(st.hiV)} · ${st.loLab} ${fmtP(st.loV)}`:'';
  ctx.font='11px Inter,system-ui,sans-serif';const w3=ctx.measureText(line3).width;ctx.font='700 15px Inter,system-ui,sans-serif';
- const w=Math.max(150,ctx.measureText(line2).width+24,w3+24),h=line3?58:44,x=pw-w-10,y=10;
+ const w=Math.max(150,ctx.measureText(line2).width+24,w3+24),h=line3?58:44,y=10;let x=pw-w-10;
+ if(st.trend){for(const [i,isHi] of [[st.hiI,1],[st.loI,0]]){if(i<0||!R[i])continue;const lx=xOfI(i),ly=isHi?yOfP(R[i].h)-12:yOfP(R[i].l)+12;if(lx>x-20&&lx<x+w+20&&ly>y-10&&ly<y+h+10){x=10;break}}}   // don't cover a label
  ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();ctx.lineWidth=1;
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#787B86';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.fillText(line1,x+12,y+13);
  ctx.fillStyle=col;ctx.font='700 15px Inter,system-ui,sans-serif';ctx.fillText(line2,x+12,y+30);if(line3){ctx.fillStyle='#4A4E59';ctx.font='11px Inter,system-ui,sans-serif';ctx.fillText(line3,x+12,y+46)}}
