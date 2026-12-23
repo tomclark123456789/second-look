@@ -1639,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.10 · latest elbow is the HL / LH</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.11 · snake trick elbows</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2206,18 +2206,19 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  const K=3,top=i=>{const c=G(i);return Math.max(c.o,c.c)},bot=i=>{const c=G(i);return Math.min(c.o,c.c)},cl=i=>G(i).c;
  let m=n;while(m>0&&R[m-1].form)m--;                       // closed candles only break structure
  const lowest=(x,y)=>{let k=x;for(let j=x;j<=y;j++)if(bot(j)<bot(k))k=j;return k},highest=(x,y)=>{let k=x;for(let j=x;j<=y;j++)if(top(j)>top(k))k=j;return k};
- // latest elbow inside a pullback: a close below the previous close followed by a higher close (or the mirror for a LH)
- const elbowLow=(x,y)=>{if(y-x<2)return [x,bot(x)];for(let j=y-1;j>x;j--)if(cl(j)<cl(j-1)&&cl(j+1)>cl(j))return [j,cl(j)];const k=lowest(x+1,y-1);return [k,bot(k)]};
- const elbowHigh=(x,y)=>{if(y-x<2)return [x,top(x)];for(let j=y-1;j>x;j--)if(cl(j)>cl(j-1)&&cl(j+1)<cl(j))return [j,cl(j)];const k=highest(x+1,y-1);return [k,top(k)]};
+ // FxAlexG "snake trick": from the new HH (or LL) walk back candle by candle; slither past while the closes keep stepping
+ // down (flat counts as slithering), and the first candle where the snake has to turn round is the elbow = HL (mirror for LH)
+ const elbowLow=(x,y,keep)=>{let j=y;while(j-1>x&&cl(j-1)<=cl(j)+1e-9)j--;if(j<y&&j-1>=x&&cl(j-1)>cl(j)+1e-9)return [j,bot(j)];if(keep)return keep;const k=y-x<2?x:lowest(x+1,y-1);return [k,bot(k)]};
+ const elbowHigh=(x,y,keep)=>{let j=y;while(j-1>x&&cl(j-1)>=cl(j)-1e-9)j--;if(j<y&&j-1>=x&&cl(j-1)<cl(j)-1e-9)return [j,top(j)];if(keep)return keep;const k=y-x<2?x:highest(x+1,y-1);return [k,top(k)]};
  let trend=null,ext=-1,anc=-1,ancV=0,pH=-1,pL=-1;           // ext = HH (up) / LL (down); anc = HL (up) / LH (down)
  const setLo=k=>{anc=k;ancV=bot(k)},setHi=k=>{anc=k;ancV=top(k)};
  const step=(i,closed)=>{
   if(trend==='Bullish'){
    if(closed&&cl(i)<ancV){trend='Bearish';[anc,ancV]=elbowHigh(ext,i);ext=i;return}            // broke the HL -> downtrend; last HH is the LH
-   if(top(i)>=top(ext)-1e-9){if(i-ext>1)[anc,ancV]=elbowLow(ext,i);ext=i}                 // new high after a pullback -> its elbow is the new HL
+   if(top(i)>=top(ext)-1e-9){if(i-ext>1)[anc,ancV]=elbowLow(ext,i,[anc,ancV]);ext=i}                 // new high after a pullback -> its elbow is the new HL
   }else{
    if(closed&&cl(i)>ancV){trend='Bullish';[anc,ancV]=elbowLow(ext,i);ext=i;return}             // broke the LH -> uptrend; last LL is the HL
-   if(bot(i)<=bot(ext)+1e-9){if(i-ext>1)[anc,ancV]=elbowHigh(ext,i);ext=i}                // new low after a pullback -> its elbow is the new LH
+   if(bot(i)<=bot(ext)+1e-9){if(i-ext>1)[anc,ancV]=elbowHigh(ext,i,[anc,ancV]);ext=i}                // new low after a pullback -> its elbow is the new LH
   }};
  for(let i=0;i<m;i++){
   const q=i-K;if(q>=K){let hi=true,lo=true;for(let j=q-K;j<=i;j++){if(j===q)continue;if(top(j)>top(q)+1e-9)hi=false;if(bot(j)<bot(q)-1e-9)lo=false}if(hi)pH=q;if(lo)pL=q}
