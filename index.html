@@ -1636,7 +1636,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.9 · backtest scoreboard</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.0 · box side handles</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2236,7 +2236,9 @@ function render(){
   ctx.fillStyle='#131722';ctx.fillRect(pw,hover.y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(pOfY(hover.y)),pw+6,hover.y)}
 }
 function handlesOf(d){
- if(d.type==='line'||d.type==='box'||d.type==='ellipse')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
+ if(d.type==='box'||d.type==='ellipse'){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),mx=(x1+x2)/2,my=(y1+y2)/2,L=Math.min(x1,x2),Rt=Math.max(x1,x2),Tp=Math.min(y1,y2),Bt=Math.max(y1,y2);
+  return [{k:0,x:x1,y:y1},{k:1,x:x2,y:y2},{k:'c0',x:x1,y:y2},{k:'c1',x:x2,y:y1},{k:'L',x:L,y:my},{k:'R',x:Rt,y:my},{k:'T',x:mx,y:Tp},{k:'B',x:mx,y:Bt}]}
+ if(d.type==='line')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
  if(d.type==='path')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
  if(d.type==='text')return [{k:0,x:xOfT(d.p[0].t),y:yOfP(d.p[0].v)}];
  if(d.type==='long'||d.type==='short'){const x1=xOfT(d.t1),x2=xOfT(d.t2);return [{k:'tp',x:x1,y:yOfP(d.tp)},{k:'sl',x:x1,y:yOfP(d.sl)},{k:'en',x:x1,y:yOfP(d.entry)},{k:'w',x:x2,y:yOfP(d.entry)}]}
@@ -2251,7 +2253,7 @@ function drawShape(d,isSel,preview){
  if(d.type==='box'&&d.p.length>1){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),L=Math.min(x1,x2),Tp=Math.min(y1,y2),Wd=Math.abs(x2-x1),Hd=Math.abs(y2-y1);
   ctx.fillStyle='rgba(0,188,212,.2)';ctx.fillRect(L,Tp,Wd,Hd);ctx.strokeStyle='#F23645';ctx.lineWidth=1;ctx.strokeRect(Math.round(L)+.5,Math.round(Tp)+.5,Wd,Hd);
   const my=Math.round(Tp+Hd/2)+.5;ctx.setLineDash([4,4]);ctx.strokeStyle='#5D606B';ctx.beginPath();ctx.moveTo(L,my);ctx.lineTo(L+Wd,my);ctx.stroke();ctx.setLineDash([]);
-  if(isSel&&S.pair){const pp=Math.abs(d.p[0].v-d.p[1].v)/pipOf(S.pair);label(`${pp.toFixed(1)} pips`,L+Wd/2,Tp-12,'#2962FF','c')}}
+  if(isSel&&S.pair){const pp=Math.abs(d.p[0].v-d.p[1].v)/pipOf(S.pair);label(`${pp.toFixed(1)} pips`,L+Wd/2,Tp-20,'#2962FF','c')}}
  if(d.type==='ellipse'&&d.p.length>1){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v);ctx.beginPath();ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.max(1,Math.abs(x2-x1)/2),Math.max(1,Math.abs(y2-y1)/2),0,0,Math.PI*2);ctx.fillStyle='rgba(242,54,69,.2)';ctx.fill();ctx.strokeStyle='#F23645';ctx.lineWidth=1.5;ctx.stroke();ctx.lineWidth=1}
  if(d.type==='text'){ctx.font='600 14px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#131722';const x=xOfT(d.p[0].t),y=yOfP(d.p[0].v);d.w=ctx.measureText(d.txt).width;ctx.fillText(d.txt,x,y);ctx.textBaseline='middle';if(isSel){ctx.strokeStyle=YEL;ctx.lineWidth=1;ctx.strokeRect(x-4,y-12,d.w+8,24)}}
  if(d.type==='long'||d.type==='short'){
@@ -2401,11 +2403,18 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointe
   if(d.type==='long'||d.type==='short'){if(d.state==='pending'){d.entry=o.entry+dv;d.sl=o.sl+dv;d.tp=o.tp+dv}d.t1=o.t1+dt;d.t2=o.t2+dt}}
  if(drag?.kind==='handle'){const d=drag.d,k=drag.k;
   if(d.p&&typeof k==='number')d.p[k]={t,v};
+  if(d.p&&(d.type==='box'||d.type==='ellipse')&&typeof k==='string'){const P=d.p;
+   if(k==='c0'){P[0]={t,v:P[0].v};P[1]={t:P[1].t,v}}            // the other two corners
+   if(k==='c1'){P[1]={t,v:P[1].v};P[0]={t:P[0].t,v}}
+   const iL=P[0].t<=P[1].t?0:1,iR=1-iL,iT=P[0].v>=P[1].v?0:1,iB=1-iT;
+   if(k==='L')P[iL]={t,v:P[iL].v};if(k==='R')P[iR]={t,v:P[iR].v};
+   if(k==='T')P[iT]={t:P[iT].t,v};if(k==='B')P[iB]={t:P[iB].t,v}}
   if(d.type==='long'||d.type==='short'){const L=d.type==='long';
    if(k==='tp')d.tp=L?Math.max(v,d.entry+1e-9):Math.min(v,d.entry-1e-9);
    if(k==='sl')d.sl=L?Math.min(v,d.entry-1e-9):Math.max(v,d.entry+1e-9);
    if(k==='en'&&d.state==='pending'){const dv=v-d.entry;d.entry=v;d.sl+=dv;d.tp+=dv}
    if(k==='w')d.t2=Math.max(t,d.t1+TFS[S.tf].dur*2)}}
+ {const hk=tool==='cursor'?hitHandle(p.x,p.y):null;if(hk==='L'||hk==='R'){cv.style.cursor='ew-resize';render();return}if(hk==='T'||hk==='B'){cv.style.cursor='ns-resize';render();return}}
  cv.style.cursor=(p.x>plotW()&&p.y>plotH())?'pointer':p.x>plotW()?'ns-resize':p.y>plotH()?'ew-resize':drag?.kind==='pan'?'grabbing':tool!=='cursor'?'crosshair':hitHandle(p.x,p.y)!==null?'grab':hit(p.x,p.y)?'move':'crosshair';
  render()});
 const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;
