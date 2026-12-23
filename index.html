@@ -1626,7 +1626,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.5 · no gaps &amp; EMA 50</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.6 · no gaps fix</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2121,8 +2121,8 @@ const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#13
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
 let view={sp:8,off:8,auto:true,mid:0,rng:1};let opt={nogap:true,ema:true};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');if(typeof o.nogap==='boolean')opt.nogap=o.nogap;if(typeof o.ema==='boolean')opt.ema=o.ema}catch(e){}
-/* candle as displayed: 'no gaps' opens each candle at the previous close */
-const G=i=>{const c=R[i];if(!opt.nogap||i<1)return c;const o=R[i-1].c;return {t:c.t,o,h:Math.max(c.h,o),l:Math.min(c.l,o),c:c.c,form:c.form}};
+/* candle as displayed: 'no gaps' opens each candle at the previous close, kept inside the candle's own high/low */
+const G=i=>{const c=R[i];if(!opt.nogap||i<1)return c;const o=Math.min(c.h,Math.max(c.l,R[i-1].c));return {t:c.t,o,h:c.h,l:c.l,c:c.c,form:c.form}};
 let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
 const pipOf=p=>/JPY/.test(p)?0.01:0.0001;
 const dp=p=>/JPY/.test(p)?3:5;
