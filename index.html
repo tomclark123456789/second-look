@@ -719,7 +719,7 @@ textarea{min-height:84px;resize:vertical}
   <div class="btmsg" id="btMsg"><div><b>Ready when you are</b>Press <strong>🎲 Random</strong> to jump to a random moment on a random major pair.</div></div>
  </div>
 </div>
-<p class="btlegend" id="btHint">Drag to move the chart · scroll or pinch to zoom · → key for the next candle</p>
+<p class="btlegend" id="btHint">Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle</p>
 <div class="btres" id="btRes"></div>
 </section>
 
@@ -1623,7 +1623,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.3 · 1h and 2h time frames</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.4 · TradingView chart controls</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2117,7 +2117,7 @@ const FINE=['M15','M30','H1','H2','H4','D'];
 const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
-let view={sp:8,off:8};
+let view={sp:8,off:8,auto:true,mid:0,rng:1};
 let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
 const pipOf=p=>/JPY/.test(p)?0.01:0.0001;
 const dp=p=>/JPY/.test(p)?3:5;
@@ -2170,10 +2170,11 @@ function iOfT(t){const n=R.length,dur=TFS[S.tf].dur;if(!n)return 0;if(t<R[0].t)r
 function tOfI(idx){const n=R.length,dur=TFS[S.tf].dur;if(!n)return S.cursor;const i=Math.floor(idx);if(i<0)return R[0].t+idx*dur;if(i>=n-1)return R[n-1].t+(idx-(n-1))*dur;return R[i].t+(idx-i)*dur}
 const xOfT=t=>xOfI(iOfT(t));const tOfX=x=>tOfI(iOfX(x));
 function computeRange(){
+ if(!view.auto){pr={lo:view.mid-view.rng/2,hi:view.mid+view.rng/2};return}
  const a=Math.max(0,Math.floor(iOfX(0))),b=Math.min(R.length-1,Math.ceil(iOfX(plotW())));let lo=Infinity,hi=-Infinity;
  for(let i=a;i<=b;i++){lo=Math.min(lo,R[i].l);hi=Math.max(hi,R[i].h)}
  if(!isFinite(lo)){const l=R[R.length-1];lo=l?l.l:0;hi=l?l.h:1}
- const pad=(hi-lo)*.08||lo*.001;pr={lo:lo-pad,hi:hi+pad};
+ const pad=(hi-lo)*.08||lo*.001;pr={lo:lo-pad,hi:hi+pad};view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo;
 }
 
 /* ----- render ----- */
@@ -2208,6 +2209,9 @@ function render(){
  // last price
  const last=R[R.length-1];if(last){const y=yOfP(last.c);ctx.setLineDash([2,3]);ctx.strokeStyle=last.c>=last.o?UP:DN;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=last.c>=last.o?UP:DN;ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(last.c),pw+6,y)}
+ // auto-scale button (bottom-right corner)
+ ctx.fillStyle=view.auto?'#2962FF':'#F0F3FA';ctx.fillRect(pw+1,ph+1,AXW-2,AXH-2);ctx.fillStyle=view.auto?'#fff':'#131722';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Auto',pw+AXW/2,ph+AXH/2);
+ ctx.strokeStyle='#E0E3EB';ctx.beginPath();ctx.moveTo(pw+.5,0);ctx.lineTo(pw+.5,H);ctx.moveTo(0,ph+.5);ctx.lineTo(W,ph+.5);ctx.stroke();
  // crosshair
  if(hover&&hover.x<pw&&hover.y<ph){ctx.setLineDash([4,4]);ctx.strokeStyle='#9598A1';ctx.beginPath();ctx.moveTo(hover.x,0);ctx.lineTo(hover.x,ph);ctx.moveTo(0,hover.y);ctx.lineTo(pw,hover.y);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='#131722';ctx.fillRect(pw,hover.y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(pOfY(hover.y)),pw+6,hover.y)}
@@ -2284,7 +2288,7 @@ async function randomStart(){
  const now=Date.now(),span=5*365*864e5,min=now-span,max=now-21*864e5;let T;
  for(;;){T=min+Math.random()*(max-min);const d=new Date(T);d.setUTCMinutes(0,0,0);d.setUTCHours(7+Math.floor(Math.random()*10));T=d.getTime();const wd=d.getUTCDay();if(wd>=1&&wd<=4)break}
  S={pair:PAIRS7[Math.floor(Math.random()*7)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
- view={sp:8,off:8};msg('Loading…','Fetching price history');setInfo();
+ view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
  try{
   if(S.demo)makeDemo();
   else{await Promise.all([load('M15'),load(S.tf)]);['D','H4','H2','H1','M30'].forEach(k=>load(k).catch(()=>{}))}
@@ -2296,7 +2300,7 @@ async function randomStart(){
   const b=$b('#btDemo');if(b)b.onclick=()=>{S.forceDemo=true;randomStart()};
  }
 }
-async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tf)));view.off=8;
+async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tf)));view.off=8;view.auto=true;
  if(!S.ready)return;if(!S.data[tf]){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
 $b('#btRandom').onclick=randomStart;
 document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.onclick=()=>setTF(b.dataset.tf));
@@ -2306,7 +2310,7 @@ $b('#btSpeed').onchange=()=>{if(playT){stop();$b('#btPlay').click()}};
 
 /* ----- tools ----- */
 function setTool(t){tool=t;pend=null;document.querySelectorAll('#v-backtest [data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===t)));
- $b('#btHint').textContent={cursor:'Drag to move the chart · scroll or pinch to zoom · tap a drawing to select it · → key for the next candle',long:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',short:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',box:'Tap one corner, then the opposite corner.',line:'Tap the start, then the end.',path:'Tap to add points. Double-tap (or tap the last point again) to finish.',text:'Tap where the text should go.'}[t];render()}
+ $b('#btHint').textContent={cursor:'Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle',long:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',short:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',box:'Tap one corner, then the opposite corner.',line:'Tap the start, then the end.',path:'Tap to add points. Double-tap (or tap the last point again) to finish.',text:'Tap where the text should go.'}[t];render()}
 document.querySelectorAll('#v-backtest [data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function updDel(){$b('#btDel').disabled=!sel}
 function delSel(){if(!sel)return;draws=draws.filter(d=>d!==sel);sel=null;updDel();drawResults();render()}
@@ -2325,11 +2329,14 @@ const pts=new Map();let pinch=null,lastTap=0;
 const pos=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
 cv.addEventListener('pointerdown',e=>{if(!S.ready)return;if(tool==='text')e.preventDefault();cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);
  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),sp:view.sp};drag=null;return}
- if(p.x>plotW()||p.y>plotH())return;
+ const manual=()=>{if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}};
+ if(p.x>plotW()&&p.y>plotH()){view.auto=true;render();return}
+ if(p.x>plotW()){manual();drag={kind:'pscale',y0:p.y,rng0:view.rng};return}
+ if(p.y>plotH()){drag={kind:'tscale',x0:p.x,sp0:view.sp};return}
  const t=tOfX(p.x),v=pOfY(p.y);
  if(tool==='cursor'){const hk=hitHandle(p.x,p.y);if(hk!==null){drag={kind:'handle',k:hk,d:sel};return}
   const d=hit(p.x,p.y);if(d){sel=d;updDel();drag={kind:'move',d,t0:t,v0:v,orig:JSON.parse(JSON.stringify(d))};render();return}
-  sel=null;updDel();drag={kind:'pan',x0:p.x,off0:view.off};render();return}
+  sel=null;updDel();drag={kind:'pan',x0:p.x,y0:p.y,off0:view.off,mid0:null};render();return}
  if(tool==='long'||tool==='short'){placePosition(tool,p.x,p.y);setTool('cursor');return}
  if(tool==='text'){textInput(p.x,p.y);setTool('cursor');return}
  if(tool==='line'||tool==='box'){if(!pend){pend={id:uid++,type:tool,p:[{t,v},{t,v}]};drag={kind:'draw'}}else{pend.p[1]={t,v};finishPend()}render();return}
@@ -2340,10 +2347,14 @@ function finishPend(){if(!pend)return;if(pend.type==='path'&&pend.p.length<2){pe
  if((pend.type==='line'||pend.type==='box')&&Math.hypot(xOfT(pend.p[0].t)-xOfT(pend.p[1].t),yOfP(pend.p[0].v)-yOfP(pend.p[1].v))<4){return}
  draws.push(pend);sel=pend;pend=null;drag=null;updDel();setTool('cursor')}
 cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointerId))pts.set(e.pointerId,p);
- if(pinch&&pts.size===2){const [a,b]=[...pts.values()];view.sp=Math.max(2,Math.min(40,pinch.sp*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));render();return}
+ if(pinch&&pts.size===2){const [a,b]=[...pts.values()];view.sp=Math.max(1.5,Math.min(60,pinch.sp*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));render();return}
  if(!S.ready)return;const t=tOfX(p.x),v=pOfY(p.y);
  if(pend&&(pend.type==='line'||pend.type==='box')){pend.p[1]={t,v}}
- if(drag?.kind==='pan'){view.off=Math.max(-(R.length-5),Math.min(plotW()/view.sp-5,drag.off0+(drag.x0-p.x)/view.sp))}
+ if(drag?.kind==='pan'){view.off=Math.max(-(R.length-5),Math.min(plotW()/view.sp-5,drag.off0+(drag.x0-p.x)/view.sp));
+  if(drag.mid0===null&&Math.abs(p.y-drag.y0)>4){if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}drag.mid0=view.mid;drag.y0=p.y}
+  if(drag.mid0!==null)view.mid=drag.mid0+(p.y-drag.y0)*view.rng/plotH()}
+ if(drag?.kind==='pscale'){view.rng=Math.max(1e-6,drag.rng0*Math.exp((p.y-drag.y0)/160))}
+ if(drag?.kind==='tscale'){view.sp=Math.max(1.5,Math.min(60,drag.sp0*Math.exp((p.x-drag.x0)/140)))}
  if(drag?.kind==='move'){const d=drag.d,o=drag.orig,dt=t-drag.t0,dv=v-drag.v0;
   if(d.p)d.p=o.p.map(q=>({t:q.t+dt,v:q.v+dv}));
   if(d.type==='long'||d.type==='short'){if(d.state==='pending'){d.entry=o.entry+dv;d.sl=o.sl+dv;d.tp=o.tp+dv}d.t1=o.t1+dt;d.t2=o.t2+dt}}
@@ -2354,15 +2365,17 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointe
    if(k==='sl')d.sl=L?Math.min(v,d.entry-1e-9):Math.max(v,d.entry+1e-9);
    if(k==='en'&&d.state==='pending'){const dv=v-d.entry;d.entry=v;d.sl+=dv;d.tp+=dv}
    if(k==='w')d.t2=Math.max(t,d.t1+TFS[S.tf].dur*2)}}
- cv.style.cursor=tool!=='cursor'?'crosshair':hitHandle(p.x,p.y)!==null?'grab':hit(p.x,p.y)?'move':'crosshair';
+ cv.style.cursor=(p.x>plotW()&&p.y>plotH())?'pointer':p.x>plotW()?'ns-resize':p.y>plotH()?'ew-resize':drag?.kind==='pan'?'grabbing':tool!=='cursor'?'crosshair':hitHandle(p.x,p.y)!==null?'grab':hit(p.x,p.y)?'move':'crosshair';
  render()});
 const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;
  if(drag?.kind==='draw'&&pend){const a=pend.p[0],b=pend.p[1];if(Math.hypot(xOfT(a.t)-xOfT(b.t),yOfP(a.v)-yOfP(b.v))>6)finishPend()}
  if(drag&&drag.kind!=='draw')drawResults();drag=drag?.kind==='draw'?drag:null;if(drag?.kind==='draw'&&!pend)drag=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('pointerleave',()=>{hover=null;render()});
-cv.addEventListener('dblclick',()=>{if(pend?.type==='path')finishPend()});
-cv.addEventListener('wheel',e=>{if(!S.ready)return;e.preventDefault();view.sp=Math.max(2,Math.min(40,view.sp*(e.deltaY<0?1.12:.89)));render()},{passive:false});
+cv.addEventListener('dblclick',e=>{if(pend?.type==='path')return finishPend();const p=pos(e);if(p.x>plotW()){view.auto=true;render()}else if(p.y>plotH()){view.sp=8;view.off=8;render()}});
+cv.addEventListener('wheel',e=>{if(!S.ready)return;e.preventDefault();const p=pos(e),k=e.deltaY<0?1.12:.89;
+ if(p.x>plotW()&&p.y<=plotH()){if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}view.rng=Math.max(1e-6,view.rng/k)}
+ else view.sp=Math.max(1.5,Math.min(60,view.sp*k));render()},{passive:false});
 document.addEventListener('keydown',e=>{if(!$b('#v-backtest')||$b('#v-backtest').hidden||document.querySelector('#v-backtest').offsetParent===null)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(e.key==='ArrowRight'){e.preventDefault();stop();step()}
  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
