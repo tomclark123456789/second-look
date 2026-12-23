@@ -699,6 +699,9 @@ textarea{min-height:84px;resize:vertical}
  <span class="sep" aria-hidden="true"></span>
  <button type="button" class="btb" id="btNext" title="Next candle (→)">Next ▶</button>
  <button type="button" class="btb" id="btPlay" aria-pressed="false">Play</button>
+ <span class="sep" aria-hidden="true"></span>
+ <button type="button" class="btb" id="btNoGap" aria-pressed="true" title="No gaps candles: each candle opens at the previous close">No gaps</button>
+ <button type="button" class="btb" id="btEma" aria-pressed="true" title="50 EMA on close"><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#FF9800"></span>EMA 50</button>
  <select class="btb" id="btSpeed" aria-label="Play speed"><option value="900">Slow</option><option value="400" selected>Normal</option><option value="120">Fast</option></select>
  <div class="btinfo" id="btInfo" aria-live="polite"><small>Press Random to start</small></div>
 </div>
@@ -1623,7 +1626,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.4 · TradingView chart controls</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 8.5 · no gaps &amp; EMA 50</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2117,7 +2120,9 @@ const FINE=['M15','M30','H1','H2','H4','D'];
 const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
-let view={sp:8,off:8,auto:true,mid:0,rng:1};
+let view={sp:8,off:8,auto:true,mid:0,rng:1};let opt={nogap:true,ema:true};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');if(typeof o.nogap==='boolean')opt.nogap=o.nogap;if(typeof o.ema==='boolean')opt.ema=o.ema}catch(e){}
+/* candle as displayed: 'no gaps' opens each candle at the previous close */
+const G=i=>{const c=R[i];if(!opt.nogap||i<1)return c;const o=R[i-1].c;return {t:c.t,o,h:Math.max(c.h,o),l:Math.min(c.l,o),c:c.c,form:c.form}};
 let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
 const pipOf=p=>/JPY/.test(p)?0.01:0.0001;
 const dp=p=>/JPY/.test(p)?3:5;
@@ -2172,7 +2177,7 @@ const xOfT=t=>xOfI(iOfT(t));const tOfX=x=>tOfI(iOfX(x));
 function computeRange(){
  if(!view.auto){pr={lo:view.mid-view.rng/2,hi:view.mid+view.rng/2};return}
  const a=Math.max(0,Math.floor(iOfX(0))),b=Math.min(R.length-1,Math.ceil(iOfX(plotW())));let lo=Infinity,hi=-Infinity;
- for(let i=a;i<=b;i++){lo=Math.min(lo,R[i].l);hi=Math.max(hi,R[i].h)}
+ for(let i=a;i<=b;i++){const c=G(i);lo=Math.min(lo,c.l);hi=Math.max(hi,c.h)}
  if(!isFinite(lo)){const l=R[R.length-1];lo=l?l.l:0;hi=l?l.h:1}
  const pad=(hi-lo)*.08||lo*.001;pr={lo:lo-pad,hi:hi+pad};view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo;
 }
@@ -2196,10 +2201,13 @@ function render(){
  // candles
  const bw=Math.max(1,view.sp*.7);
  ctx.save();ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();
- for(let i=a;i<=b;i++){const c=R[i],x=xOfI(i),col=c.c>=c.o?UP:DN;ctx.globalAlpha=c.form?.8:1;ctx.lineWidth=1;
+ for(let i=a;i<=b;i++){const c=G(i),x=xOfI(i),col=c.c>=c.o?UP:DN;ctx.globalAlpha=c.form?.8:1;ctx.lineWidth=1;
   ctx.strokeStyle=WICK;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,yOfP(c.h));ctx.lineTo(Math.round(x)+.5,yOfP(c.l));ctx.stroke();
   const y1=yOfP(Math.max(c.o,c.c)),y2=yOfP(Math.min(c.o,c.c)),bx=Math.round(x-bw/2)+.5,bh=Math.max(1,y2-y1);ctx.fillStyle=col;ctx.fillRect(bx,y1,bw,bh);if(bw>=3){ctx.strokeStyle=WICK;ctx.strokeRect(bx,y1,bw,bh)}}
  ctx.globalAlpha=1;
+ // 50 EMA on close (only uses candles up to the replay point)
+ if(opt.ema&&R.length>1){const k=2/51;let e=R[0].c;ctx.strokeStyle='#FF9800';ctx.lineWidth=1.5;ctx.beginPath();let on=false;
+  for(let i=1;i<=b;i++){e=R[i].c*k+e*(1-k);if(i<a-1||i<49)continue;const x=xOfI(i),y=yOfP(e);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke();ctx.lineWidth=1}
  // replay edge
  const lx=xOfI(R.length-1)+view.sp/2;ctx.fillStyle='rgba(42,46,57,.035)';ctx.fillRect(lx,0,pw-lx,ph);
  // drawings
@@ -2207,7 +2215,7 @@ function render(){
  if(pend)drawShape(pend,false,true);
  ctx.restore();
  // last price
- const last=R[R.length-1];if(last){const y=yOfP(last.c);ctx.setLineDash([2,3]);ctx.strokeStyle=last.c>=last.o?UP:DN;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);
+ const last=R.length?G(R.length-1):null;if(last){const y=yOfP(last.c);ctx.setLineDash([2,3]);ctx.strokeStyle=last.c>=last.o?UP:DN;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=last.c>=last.o?UP:DN;ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(last.c),pw+6,y)}
  // auto-scale button (bottom-right corner)
  ctx.fillStyle=view.auto?'#2962FF':'#F0F3FA';ctx.fillRect(pw+1,ph+1,AXW-2,AXH-2);ctx.fillStyle=view.auto?'#fff':'#131722';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Auto',pw+AXW/2,ph+AXH/2);
@@ -2303,6 +2311,10 @@ async function randomStart(){
 async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tf)));view.off=8;view.auto=true;
  if(!S.ready)return;if(!S.data[tf]){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
 $b('#btRandom').onclick=randomStart;
+const saveOpt=()=>{try{localStorage.setItem('bt-opts',JSON.stringify(opt))}catch(e){}};
+const syncOpt=()=>{$b('#btNoGap').setAttribute('aria-pressed',String(opt.nogap));$b('#btEma').setAttribute('aria-pressed',String(opt.ema))};syncOpt();
+$b('#btNoGap').onclick=()=>{opt.nogap=!opt.nogap;syncOpt();saveOpt();render()};
+$b('#btEma').onclick=()=>{opt.ema=!opt.ema;syncOpt();saveOpt();render()};
 document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.onclick=()=>setTF(b.dataset.tf));
 $b('#btNext').onclick=()=>{stop();step()};
 $b('#btPlay').onclick=()=>{if(playT)return stop();if(!S.ready)return;const b=$b('#btPlay');b.textContent='Pause';b.setAttribute('aria-pressed','true');playT=setInterval(()=>{if(!step())stop()},+$b('#btSpeed').value)};
