@@ -723,6 +723,7 @@ textarea{min-height:84px;resize:vertical}
   <button type="button" class="btb" data-tool="path" aria-pressed="false" title="Path" aria-label="Path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 18l5-8 5 5 8-10"/></svg></button>
   <button type="button" class="btb" data-tool="text" aria-pressed="false" title="Text" aria-label="Text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M12 6v13"/></svg></button>
   <button type="button" class="btb" data-tool="measure" aria-pressed="false" title="Measure (pips)" aria-label="Measure in pips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2" stroke-linecap="round"/></svg></button>
+  <button type="button" class="btb" id="btUndo" title="Undo (Ctrl+Z)" aria-label="Undo last drawing change" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button type="button" class="btb" id="btDel" title="Delete selected (Delete key)" aria-label="Delete selected drawing" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
   <button type="button" class="btb" id="btClear" title="Clear all drawings" aria-label="Clear all drawings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  </div>
@@ -1636,7 +1637,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.0 · box side handles</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.1 · undo</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2133,7 +2134,12 @@ let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false}
 let view={sp:8,off:8,auto:true,mid:0,rng:1};let opt={nogap:true,ema:true};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');if(typeof o.nogap==='boolean')opt.nogap=o.nogap;if(typeof o.ema==='boolean')opt.ema=o.ema}catch(e){}
 /* candle as displayed: 'no gaps' opens each candle at the previous close, kept inside the candle's own high/low */
 const G=i=>{const c=R[i];if(!opt.nogap||i<1)return c;const o=Math.min(c.h,Math.max(c.l,R[i-1].c));return {t:c.t,o,h:c.h,l:c.l,c:c.c,form:c.form}};
-let meas=null;let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
+let meas=null;let undoStack=[];
+const snap=()=>{undoStack.push(JSON.stringify(draws));if(undoStack.length>60)undoStack.shift();updUndo()};
+const updUndo=()=>{const b=document.getElementById('btUndo');if(b)b.disabled=!undoStack.length};
+function undo(){if(!undoStack.length)return;const cur=new Map(draws.map(d=>[d.id,d]));draws=JSON.parse(undoStack.pop()).map(d=>{const c=cur.get(d.id);if(c&&c.counted)d.counted=true;if(c&&c.saved)d.saved=true;return d});
+ sel=null;pend=null;updDel();updUndo();drawResults();render()}
+let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
 const pipOf=p=>/JPY/.test(p)?0.01:0.0001;
 const dp=p=>/JPY/.test(p)?3:5;
 const fmtP=v=>S.pair?v.toFixed(dp(S.pair)):v.toFixed(5);
@@ -2319,7 +2325,7 @@ function step(){if(!S.ready)return false;const a=S.data[S.tf],dur=TFS[S.tf].dur;
 function stop(){if(playT){clearInterval(playT);playT=null}const b=$b('#btPlay');b.textContent='Play';b.setAttribute('aria-pressed','false')}
 function msg(title,body,soft){const m=$b('#btMsg');if(!title){m.hidden=true;return}m.hidden=false;m.innerHTML=`<div><b>${title}</b>${body||''}</div>`;if(soft)setTimeout(()=>{if(m.innerHTML.includes(title))m.hidden=true},2500)}
 async function randomStart(){
- stop();draws=[];sel=null;pend=null;drawResults();updDel();
+ stop();draws=[];sel=null;pend=null;undoStack=[];updUndo();drawResults();updDel();
  const now=Date.now(),span=5*365*864e5,min=now-span,max=now-21*864e5;let T;
  for(;;){T=min+Math.random()*(max-min);const d=new Date(T);d.setUTCMinutes(0,0,0);d.setUTCHours(7+Math.floor(Math.random()*10));T=d.getTime();const wd=d.getUTCDay();if(wd>=1&&wd<=4)break}
  S={pair:PAIRS7[Math.floor(Math.random()*7)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
@@ -2352,13 +2358,13 @@ function setTool(t){tool=t;pend=null;document.querySelectorAll('#v-backtest [dat
  $b('#btHint').textContent={cursor:'Drag to move the chart any way · drag the price scale (right) to stretch candles up/down · drag the time scale (bottom) to widen · double-click a scale or tap Auto to reset · → for the next candle',long:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',short:'Tap where you want to enter. Then drag the green (TP) and red (SL) handles.',box:'Tap one corner, then the opposite corner.',ellipse:'Tap one corner of the area, then the opposite corner (or drag).',line:'Tap the start, then the end.',path:'Tap to add points. Double-tap (or tap the last point again) to finish.',text:'Tap where the text should go.',measure:'Drag across what you want to measure (or tap two points). Tap again to clear it.'}[t];render()}
 document.querySelectorAll('#v-backtest [data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function updDel(){$b('#btDel').disabled=!sel}
-function delSel(){if(!sel)return;draws=draws.filter(d=>d!==sel);sel=null;updDel();drawResults();render()}
-$b('#btDel').onclick=delSel;
-let clr=0;$b('#btClear').onclick=e=>{const b=e.currentTarget;if(!draws.length)return;if(!clr){clr=1;b.style.background='#B91C1C';b.title='Tap again to clear all';setTimeout(()=>{clr=0;b.style.background='';b.title='Clear all drawings'},2500);return}clr=0;b.style.background='';draws=[];sel=null;updDel();drawResults();render()};
+function delSel(){if(!sel)return;snap();draws=draws.filter(d=>d!==sel);sel=null;updDel();drawResults();render()}
+$b('#btDel').onclick=delSel;$b('#btUndo').onclick=undo;
+let clr=0;$b('#btClear').onclick=e=>{const b=e.currentTarget;if(!draws.length)return;if(!clr){clr=1;b.style.background='#B91C1C';b.title='Tap again to clear all';setTimeout(()=>{clr=0;b.style.background='';b.title='Clear all drawings'},2500);return}clr=0;b.style.background='';snap();draws=[];sel=null;updDel();drawResults();render()};
 function textInput(x,y,d){const i=document.createElement('input');i.className='bttext';i.style.left=Math.min(x,W-180)+'px';i.style.top=Math.max(0,y-18)+'px';i.value=d?.txt||'';i.placeholder='Type, then Enter';i.setAttribute('aria-label','Text for the chart');wrap.append(i);const born=Date.now();i.focus();setTimeout(()=>{if(document.activeElement!==i&&i.isConnected)i.focus()},30);
- let done=false;const fin=ok=>{if(done)return;done=true;const v=i.value.trim();i.remove();if(d){if(ok&&v)d.txt=v;else if(ok&&!v)draws=draws.filter(q=>q!==d)}else if(ok&&v){const n={id:uid++,type:'text',p:[{t:tOfX(x),v:pOfY(y)}],txt:v};draws.push(n);sel=n}updDel();render()};
+ let done=false;const fin=ok=>{if(done)return;done=true;const v=i.value.trim();i.remove();if(d){if(ok&&v)d.txt=v;else if(ok&&!v)draws=draws.filter(q=>q!==d)}else if(ok&&v){snap();const n={id:uid++,type:'text',p:[{t:tOfX(x),v:pOfY(y)}],txt:v};draws.push(n);sel=n}updDel();render()};
  i.onkeydown=e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false);e.stopPropagation()};i.onblur=()=>{if(Date.now()-born<400){setTimeout(()=>i.focus(),0);return}fin(true)}}
-function placePosition(type,x,y){const entry=pOfY(y),last=R[R.length-1],dur=TFS[S.tf].dur,rng=(pr.hi-pr.lo)*.06,L=type==='long';
+function placePosition(type,x,y){snap();const entry=pOfY(y),last=R[R.length-1],dur=TFS[S.tf].dur,rng=(pr.hi-pr.lo)*.06,L=type==='long';
  const t1=Math.max(tOfX(x),last.t);
  const d={id:uid++,type,t1,t2:t1+dur*Math.max(20,Math.round(140/view.sp)),entry,sl:L?entry-rng:entry+rng,tp:L?entry+2*rng:entry-2*rng,state:'pending'};
  if(entry<=last.h&&entry>=last.l){d.state='open';d.openT=S.cursor}
@@ -2373,8 +2379,8 @@ cv.addEventListener('pointerdown',e=>{if(!S.ready)return;if(tool==='text')e.prev
  if(p.x>plotW()){manual();drag={kind:'pscale',y0:p.y,rng0:view.rng};return}
  if(p.y>plotH()){drag={kind:'tscale',x0:p.x,sp0:view.sp};return}
  const t=tOfX(p.x),v=pOfY(p.y);
- if(tool==='cursor'){const hk=hitHandle(p.x,p.y);if(hk!==null){drag={kind:'handle',k:hk,d:sel};return}
-  const d=hit(p.x,p.y);if(d){sel=d;updDel();drag={kind:'move',d,t0:t,v0:v,orig:JSON.parse(JSON.stringify(d))};render();return}
+ if(tool==='cursor'){const hk=hitHandle(p.x,p.y);if(hk!==null){drag={kind:'handle',k:hk,d:sel,before:JSON.stringify(draws)};return}
+  const d=hit(p.x,p.y);if(d){sel=d;updDel();drag={kind:'move',d,t0:t,v0:v,orig:JSON.parse(JSON.stringify(d)),before:JSON.stringify(draws)};render();return}
   sel=null;updDel();drag={kind:'pan',x0:p.x,y0:p.y,off0:view.off,mid0:null};render();return}
  if(meas&&meas.live&&!drag){meas.b={t:tOfX(p.x),v:pOfY(p.y)};meas.live=false;render();return}
  if(meas&&!drag){meas=null;if(tool==='measure'){setTool('cursor');render();return}}
@@ -2387,7 +2393,7 @@ cv.addEventListener('pointerdown',e=>{if(!S.ready)return;if(tool==='text')e.prev
 });
 function finishPend(){if(!pend)return;if(pend.type==='path'&&pend.p.length<2){pend=null;render();return}
  if((pend.type==='line'||pend.type==='box'||pend.type==='ellipse')&&Math.hypot(xOfT(pend.p[0].t)-xOfT(pend.p[1].t),yOfP(pend.p[0].v)-yOfP(pend.p[1].v))<4){return}
- draws.push(pend);sel=pend;pend=null;drag=null;updDel();setTool('cursor')}
+ snap();draws.push(pend);sel=pend;pend=null;drag=null;updDel();setTool('cursor')}
 cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointerId))pts.set(e.pointerId,p);
  if(pinch&&pts.size===2){const [a,b]=[...pts.values()];view.sp=Math.max(1.5,Math.min(60,pinch.sp*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));render();return}
  if(!S.ready)return;const t=tOfX(p.x),v=pOfY(p.y);
@@ -2420,6 +2426,7 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointe
 const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;
  if(drag?.kind==='measure'){const p=pos(e);if(Math.hypot(p.x-drag.x0,p.y-drag.y0)>6){meas.live=false;drag=null;return}drag=null;return}
  if(drag?.kind==='draw'&&pend){const a=pend.p[0],b=pend.p[1];if(Math.hypot(xOfT(a.t)-xOfT(b.t),yOfP(a.v)-yOfP(b.v))>6)finishPend()}
+ if(drag&&drag.before&&drag.before!==JSON.stringify(draws)){undoStack.push(drag.before);if(undoStack.length>60)undoStack.shift();updUndo()}
  if(drag&&drag.kind!=='draw')drawResults();drag=drag?.kind==='draw'?drag:null;if(drag?.kind==='draw'&&!pend)drag=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('pointerleave',()=>{hover=null;render()});
@@ -2428,6 +2435,7 @@ cv.addEventListener('wheel',e=>{if(!S.ready)return;e.preventDefault();const p=po
  if(p.x>plotW()&&p.y<=plotH()){if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}view.rng=Math.max(1e-6,view.rng/k)}
  else view.sp=Math.max(1.5,Math.min(60,view.sp*k));render()},{passive:false});
 document.addEventListener('keydown',e=>{if(!$b('#v-backtest')||$b('#v-backtest').hidden||document.querySelector('#v-backtest').offsetParent===null)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')){e.preventDefault();undo();return}
  if(e.key==='ArrowRight'){e.preventDefault();stop();step()}
  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
  if(e.key==='Escape'){pend=null;meas=null;setTool('cursor')}
