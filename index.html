@@ -708,6 +708,7 @@ textarea{min-height:84px;resize:vertical}
  <button type="button" class="btb" id="btPlay" aria-pressed="false">Play</button>
  <span class="sep" aria-hidden="true"></span>
  <button type="button" class="btb" id="btNoGap" aria-pressed="true" title="No gaps candles: each candle opens at the previous close">No gaps</button>
+ <button type="button" class="btb" id="btStruct" aria-pressed="true" title="Mark HH / HL / LH / LL on this time frame (candle bodies)">HH/LL</button>
  <button type="button" class="btb" id="btEma" aria-pressed="true" title="50 EMA on close"><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#FF9800"></span>EMA 50</button>
  <select class="btb" id="btSpeed" aria-label="Play speed"><option value="900">Slow</option><option value="400" selected>Normal</option><option value="120">Fast</option></select>
  <div class="btinfo" id="btInfo" aria-live="polite"><small>Press Random to start</small></div>
@@ -1638,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.4 · weekly time frame</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.5 · structure indicator</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2132,7 +2133,7 @@ const FINE=['M15','M30','H1','H2','H4','D','W'];
 const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
-let view={sp:8,off:8,auto:true,mid:0,rng:1};let opt={nogap:true,ema:true};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');if(typeof o.nogap==='boolean')opt.nogap=o.nogap;if(typeof o.ema==='boolean')opt.ema=o.ema}catch(e){}
+let view={sp:8,off:8,auto:true,mid:0,rng:1};let opt={nogap:true,ema:true,st:true};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');['nogap','ema','st'].forEach(k=>{if(typeof o[k]==='boolean')opt[k]=o[k]})}catch(e){}
 /* candle as displayed: 'no gaps' opens each candle at the previous close, kept inside the candle's own high/low */
 const G=i=>{const c=R[i];if(!opt.nogap||i<1)return c;const o=Math.min(c.h,Math.max(c.l,R[i-1].c));return {t:c.t,o,h:c.h,l:c.l,c:c.c,form:c.form}};
 let meas=null;let undoStack=[];
@@ -2199,6 +2200,31 @@ function computeRange(){
  const pad=(hi-lo)*.08||lo*.001;pr={lo:lo-pad,hi:hi+pad};view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo;
 }
 
+/* ----- market structure: swing highs/lows on candle bodies, labelled HH/LH and HL/LL ----- */
+let stCache={k:'',piv:[],trend:null};
+function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.nogap+'|'+S.pair;if(stCache.k===key)return stCache;
+ const K=3,top=i=>{const c=G(i);return Math.max(c.o,c.c)},bot=i=>{const c=G(i);return Math.min(c.o,c.c)},raw=[];
+ for(let i=K;i<n-K;i++){if(R[i].form)continue;let hi=true,lo=true;const t=top(i),b=bot(i);
+  for(let j=i-K;j<=i+K&&(hi||lo);j++){if(j===i)continue;if(top(j)>t||(j>i&&top(j)===t))hi=false;if(bot(j)<b||(j>i&&bot(j)===b))lo=false}
+  if(hi)raw.push({i,h:1,v:t});if(lo)raw.push({i,h:0,v:b})}
+ const piv=[];for(const p of raw){const l=piv[piv.length-1];if(l&&l.h===p.h){if(p.h?p.v>l.v:p.v<l.v)piv[piv.length-1]=p}else piv.push(p)}   // keep highs and lows alternating
+ let ph=null,pl=null;for(const p of piv){if(p.h){p.lab=ph===null?'':p.v>ph?'HH':'LH';ph=p.v}else{p.lab=pl===null?'':p.v>pl?'HL':'LL';pl=p.v}}
+ const lh=[...piv].reverse().find(p=>p.h&&p.lab),ll=[...piv].reverse().find(p=>!p.h&&p.lab);
+ // trend = direction of the last break of structure: a body close above the latest swing high (bullish) or below the latest swing low (bearish)
+ let trend=null,why='',hiV=null,loV=null,k=0;const conf=[...piv].sort((x,y)=>(x.i+K)-(y.i+K));
+ for(let i=0;i<n;i++){while(k<conf.length&&conf[k].i+K<=i){conf[k].h?hiV=conf[k].v:loV=conf[k].v;k++}
+  const c=G(i).c;if(hiV!==null&&c>hiV){trend='Bullish';why='closed above the last swing high';hiV=null}else if(loV!==null&&c<loV){trend='Bearish';why='closed below the last swing low';loV=null}}
+ if(!trend&&lh&&ll){trend=lh.lab==='HH'&&ll.lab==='HL'?'Bullish':lh.lab==='LH'&&ll.lab==='LL'?'Bearish':'Ranging'}
+ stCache={k:key,piv,trend,why,lh:lh?.lab,ll:ll?.lab};return stCache}
+function drawStructure(a,b){const st=structure();ctx.font='700 10px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const p of st.piv){if(!p.lab||p.i<a||p.i>b)continue;const c=R[p.i],x=xOfI(p.i),up=p.lab==='HH'||p.lab==='HL',col=up?'#089981':'#F23645',y=p.h?yOfP(c.h)-12:yOfP(c.l)+12;
+  const w=ctx.measureText(p.lab).width+8;ctx.fillStyle=col;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-7,w,14,3):ctx.rect(x-w/2,y-7,w,14);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(p.lab,x,y+.5)}}
+function drawTrendBox(){const st=structure(),pw=plotW();const t=st.trend||'Not enough swings yet',col=st.trend==='Bullish'?'#089981':st.trend==='Bearish'?'#F23645':'#787B86';
+ const line1=`${TFS[S.tf].lab} structure`,line2=st.trend?`${st.trend}${st.trend!=='Ranging'?' '+(st.trend==='Bullish'?'▲':'▼'):''}`:t,line3=st.trend?`last high ${st.lh||'–'} · last low ${st.ll||'–'}`:'';
+ ctx.font='700 15px Inter,system-ui,sans-serif';const w=Math.max(150,ctx.measureText(line2).width+24),h=line3?58:44,x=pw-w-10,y=10;
+ ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();ctx.lineWidth=1;
+ ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#787B86';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.fillText(line1,x+12,y+13);
+ ctx.fillStyle=col;ctx.font='700 15px Inter,system-ui,sans-serif';ctx.fillText(line2,x+12,y+30);if(line3){ctx.fillStyle='#4A4E59';ctx.font='11px Inter,system-ui,sans-serif';ctx.fillText(line3,x+12,y+46)}}
 /* ----- render ----- */
 function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);render()}
 function niceStep(range,n){const raw=range/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag;return (f<1.5?1:f<3?2:f<7?5:10)*mag}
@@ -2225,6 +2251,7 @@ function render(){
  // 50 EMA on close (only uses candles up to the replay point)
  if(opt.ema&&R.length>1){const k=2/51;let e=R[0].c;ctx.strokeStyle='#FF9800';ctx.lineWidth=1.5;ctx.beginPath();let on=false;
   for(let i=1;i<=b;i++){e=R[i].c*k+e*(1-k);if(i<a-1||i<49)continue;const x=xOfI(i),y=yOfP(e);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke();ctx.lineWidth=1}
+ if(opt.st)drawStructure(a,b);
  // replay edge
  const lx=xOfI(R.length-1)+view.sp/2;ctx.fillStyle='rgba(42,46,57,.035)';ctx.fillRect(lx,0,pw-lx,ph);
  // drawings
@@ -2237,6 +2264,7 @@ function render(){
  // last price
  const last=R.length?G(R.length-1):null;if(last){const y=yOfP(last.c);ctx.setLineDash([2,3]);ctx.strokeStyle=last.c>=last.o?UP:DN;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=last.c>=last.o?UP:DN;ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(last.c),pw+6,y)}
+ if(opt.st)drawTrendBox();
  // auto-scale button (bottom-right corner)
  ctx.fillStyle=view.auto?'#2962FF':'#F0F3FA';ctx.fillRect(pw+1,ph+1,AXW-2,AXH-2);ctx.fillStyle=view.auto?'#fff':'#131722';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Auto',pw+AXW/2,ph+AXH/2);
  ctx.strokeStyle='#E0E3EB';ctx.beginPath();ctx.moveTo(pw+.5,0);ctx.lineTo(pw+.5,H);ctx.moveTo(0,ph+.5);ctx.lineTo(W,ph+.5);ctx.stroke();
@@ -2354,7 +2382,8 @@ async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf
  if(!S.ready)return;if(!S.data[tf]){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
 $b('#btRandom').onclick=randomStart;
 const saveOpt=()=>{try{localStorage.setItem('bt-opts',JSON.stringify(opt))}catch(e){}};
-const syncOpt=()=>{$b('#btNoGap').setAttribute('aria-pressed',String(opt.nogap));$b('#btEma').setAttribute('aria-pressed',String(opt.ema))};syncOpt();
+const syncOpt=()=>{$b('#btNoGap').setAttribute('aria-pressed',String(opt.nogap));$b('#btEma').setAttribute('aria-pressed',String(opt.ema));$b('#btStruct').setAttribute('aria-pressed',String(opt.st))};syncOpt();
+$b('#btStruct').onclick=()=>{opt.st=!opt.st;syncOpt();saveOpt();render()};
 $b('#btNoGap').onclick=()=>{opt.nogap=!opt.nogap;syncOpt();saveOpt();render()};
 $b('#btEma').onclick=()=>{opt.ema=!opt.ema;syncOpt();saveOpt();render()};
 document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.onclick=()=>setTF(b.dataset.tf));
