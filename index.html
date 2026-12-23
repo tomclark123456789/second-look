@@ -1639,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.11 · snake trick elbows</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.12 · snake turns on counter candles</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2208,8 +2208,11 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  const lowest=(x,y)=>{let k=x;for(let j=x;j<=y;j++)if(bot(j)<bot(k))k=j;return k},highest=(x,y)=>{let k=x;for(let j=x;j<=y;j++)if(top(j)>top(k))k=j;return k};
  // FxAlexG "snake trick": from the new HH (or LL) walk back candle by candle; slither past while the closes keep stepping
  // down (flat counts as slithering), and the first candle where the snake has to turn round is the elbow = HL (mirror for LH)
- const elbowLow=(x,y,keep)=>{let j=y;while(j-1>x&&cl(j-1)<=cl(j)+1e-9)j--;if(j<y&&j-1>=x&&cl(j-1)>cl(j)+1e-9)return [j,bot(j)];if(keep)return keep;const k=y-x<2?x:lowest(x+1,y-1);return [k,bot(k)]};
- const elbowHigh=(x,y,keep)=>{let j=y;while(j-1>x&&cl(j-1)>=cl(j)-1e-9)j--;if(j<y&&j-1>=x&&cl(j-1)<cl(j)-1e-9)return [j,top(j)];if(keep)return keep;const k=y-x<2?x:highest(x+1,y-1);return [k,top(k)]};
+ // a turn = a candle going against the move (bearish candle on the way up to a HH / bullish on the way down to a LL),
+ // or a close that steps back the other way. Dojis / flat closes are slithered past.
+ const bear=j=>{const c=G(j);return c.c<c.o-1e-9},bull=j=>{const c=G(j);return c.c>c.o+1e-9};
+ const elbowLow=(x,y,keep)=>{for(let j=y-1;j>x;j--){if(bear(j)||cl(j)<cl(j-1)-1e-9&&cl(j+1)>cl(j)+1e-9)return [j,bot(j)]}if(keep)return keep;const k=y-x<2?x:lowest(x+1,y-1);return [k,bot(k)]};
+ const elbowHigh=(x,y,keep)=>{for(let j=y-1;j>x;j--){if(bull(j)||cl(j)>cl(j-1)+1e-9&&cl(j+1)<cl(j)-1e-9)return [j,top(j)]}if(keep)return keep;const k=y-x<2?x:highest(x+1,y-1);return [k,top(k)]};
  let trend=null,ext=-1,anc=-1,ancV=0,pH=-1,pL=-1;           // ext = HH (up) / LL (down); anc = HL (up) / LH (down)
  const setLo=k=>{anc=k;ancV=bot(k)},setHi=k=>{anc=k;ancV=top(k)};
  const step=(i,closed)=>{
