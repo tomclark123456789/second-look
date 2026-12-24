@@ -511,6 +511,7 @@ textarea{min-height:84px;resize:vertical}
 #v-tracker .tkstats div{background:var(--panel);padding:14px 16px}
 #v-tracker .tkstats .num{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600;line-height:1.1}
 #v-tracker .tkstats small{display:block;color:var(--mute);font-size:13px}
+#v-tracker .tkrrline,#tkDlg .tkrrline{margin:-4px 0 12px;font-size:13px;color:var(--mute)}
 #v-tracker .g{color:var(--good)}#v-tracker .r{color:var(--bad)}
 #v-tracker .tkcal{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 #v-tracker .tkcalhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -622,12 +623,14 @@ textarea{min-height:84px;resize:vertical}
  </div>
  <div class="tkrow">
   <label>Day entered<input id="tk-entry" type="date" required></label>
-  <label>Risk %<input id="tk-risk" type="number" step="0.1" min="0" value="1.5" inputmode="decimal"></label>
+  <label>Account risk %<input id="tk-risk" type="number" step="0.1" min="0" value="1.5" inputmode="decimal"></label>
  </div>
  <div class="tkrow">
-  <label>Reward : risk (R)<input id="tk-rr" type="number" step="0.1" min="0" value="2" inputmode="decimal"></label>
-  <label>Setup<input id="tk-setup" placeholder="Break &amp; re-test" autocomplete="off"></label>
+  <label>Risk<input id="tk-rk" type="number" step="0.1" min="0.1" value="1" inputmode="decimal"></label>
+  <label>Reward<input id="tk-rr" type="number" step="0.1" min="0" value="2" inputmode="decimal"></label>
  </div>
+ <p class="tkrrline" id="tkRRline">Risk 1 : Reward 2 — a win is +2R, a loss is −1R</p>
+ <label>Setup<input id="tk-setup" placeholder="Break &amp; re-test" autocomplete="off"></label>
  <fieldset class="tkpc"><legend>Notes before entry</legend><div class="tkrow">
   <label><span class="tkp">Pros</span><textarea id="tk-notes" rows="3" placeholder="• What's good about this setup"></textarea></label>
   <label><span class="tkc">Cons</span><textarea id="tk-ncon" rows="3" placeholder="• What could go wrong"></textarea></label>
@@ -1639,7 +1642,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.16 · snake follows the swing</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.17 · tracker risk & reward</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1960,7 +1963,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nice=s=>s?parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
 const days=(a,b)=>Math.round((parse(b)-parse(a))/864e5)+1;
 const endOf=t=>t.status==='open'?(t.entry>today()?t.entry:today()):t.close;
-const rOf=t=>t.status==='win'?(+t.rr||0):t.status==='loss'?-1:0;
+const rkOf=t=>(+t.rk>0?+t.rk:1),ratioOf=t=>(+t.rr||0)/rkOf(t);
+const rOf=t=>t.status==='win'?Math.round(ratioOf(t)*100)/100:t.status==='loss'?-1:0;
+const rrText=t=>`1 : ${Math.round(ratioOf(t)*100)/100}`;
 const fmt=n=>(n>0?'+':'')+(Math.round(n*100)/100);
 const pairLabel=p=>p&&p.length===6?p.slice(0,3)+'/'+p.slice(3):p;
 let btMode=false;const mine=()=>trades.filter(t=>!!t.bt===btMode);
@@ -1995,7 +2000,10 @@ function render(){stats();cal();lists()}
 function stats(){
  const w=mine().filter(t=>t.status==='win'),l=mine().filter(t=>t.status==='loss'),o=mine().filter(t=>t.status==='open');
  const closed=w.length+l.length,R=mine().reduce((s,t)=>s+rOf(t),0),pct=mine().reduce((s,t)=>s+rOf(t)*(+t.risk||0),0);
- const cells=[['Win rate',closed?Math.round(w.length/closed*100)+'%':'–',''],['Wins',w.length,'g'],['Losses',l.length,'r'],['Running',o.length,''],
+ const cl=[...w,...l],avg=cl.length?cl.reduce((s,t)=>s+ratioOf(t),0)/cl.length:0,wp=closed?Math.round(w.length/closed*100):0;
+ const won=w.reduce((s,t)=>s+rOf(t),0);
+ const cells=[['Win %',closed?wp+'%':'–','g'],['Loss %',closed?(100-wp)+'%':'–','r'],['Wins',w.length,'g'],['Losses',l.length,'r'],['Running',o.length,''],
+  ['Average R:R',closed?'1 : '+(Math.round(avg*100)/100):'–',''],['Won R : lost R',closed?`${Math.round(won*100)/100} : ${l.length}`:'–',''],
   ['Net R',closed?fmt(R)+'R':'–',R>0?'g':R<0?'r':''],['Account',closed?fmt(pct)+'%':'–',pct>0?'g':pct<0?'r':'']];
  $t('#tkStats').innerHTML=cells.map(([k,v,c])=>`<div><span class="num ${c}">${esc(v)}</span><small>${k}</small></div>`).join('');
 }
@@ -2014,7 +2022,7 @@ function cal(){
    ds.map((d,i)=>{const di=iso(d),ok=di<=td;return `<div class="tkday${d.getMonth()!==m?' out':''}${di===td?' now':''}${ok?' pick':''}" style="grid-column:${i+1}"${ok?` data-day="${di}" title="Log a trade on ${esc(nice(di))}"`:''}><span>${d.getDate()}</span></div>`}).join('')+
    segs.map(t=>{const e=endOf(t),s0=t.entry<a?a:t.entry,e0=e>b?b:e,c=days(a,s0),span=days(s0,e0);
     const cls=t.status+(t.entry<a?' cl':'')+(e>b?' cr':'');
-    const lab=`${pairLabel(t.pair)} ${t.dir==='buy'?'▲':'▼'}${t.status==='win'?' +'+(+t.rr||0)+'R':t.status==='loss'?' −1R':''}`;
+    const lab=`${pairLabel(t.pair)} ${t.dir==='buy'?'▲':'▼'}${t.status==='win'?' +'+rOf(t)+'R':t.status==='loss'?' −1R':''}`;
     return `<button type="button" class="tkbar ${cls}" data-tk="${esc(t.id)}" style="grid-column:${c}/span ${span};grid-row:${t._lane+2}" title="${esc(lab)}">${esc(lab)}</button>`}).join('')+`</div>`;
  }
  $t('#tkWeeks').innerHTML=html;
@@ -2023,11 +2031,14 @@ function lists(){
  const o=mine().filter(t=>t.status==='open').sort((a,b)=>a.entry.localeCompare(b.entry));
  $t('#tkOpen').innerHTML=o.length?o.map(t=>`<div class="tkot"><div><b>${esc(pairLabel(t.pair))} ${t.dir==='buy'?'Buy':'Sell'}</b><small>Entered ${esc(nice(t.entry))} · day ${t.entry>today()?0:days(t.entry,today())} · hands off until TP or SL</small></div><button class="btn2" type="button" data-tk="${esc(t.id)}">Log result</button></div>`).join(''):'<p class="tkempty">No trades running.</p>';
  const h=mine().filter(t=>t.status!=='open').sort((a,b)=>b.close.localeCompare(a.close));
- $t('#tkHist').innerHTML=h.length?`<table class="tkstack"><thead><tr><th>Pair</th><th>Dir</th><th>Entered</th><th>Closed</th><th>Days</th><th>Result</th><th>R</th><th>Setup</th></tr></thead><tbody>`+
-  h.map(t=>`<tr data-tk="${esc(t.id)}"><td data-l="Pair"><b>${esc(pairLabel(t.pair))}</b></td><td data-l="Direction">${t.dir==='buy'?'Buy':'Sell'}</td><td data-l="Entered">${esc(nice(t.entry))}</td><td data-l="Closed">${esc(nice(t.close))}</td><td data-l="Days">${days(t.entry,t.close)}</td><td data-l="Result"><span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'TP':'SL'}</span></td><td data-l="R" class="${t.status==='win'?'g':'r'}">${esc(fmt(rOf(t)))}R</td><td data-l="Setup">${esc(t.setup)}</td></tr>`).join('')+`</tbody></table>`
+ $t('#tkHist').innerHTML=h.length?`<table class="tkstack"><thead><tr><th>Pair</th><th>Dir</th><th>Entered</th><th>Closed</th><th>Days</th><th>Result</th><th>R:R</th><th>R</th><th>Setup</th></tr></thead><tbody>`+
+  h.map(t=>`<tr data-tk="${esc(t.id)}"><td data-l="Pair"><b>${esc(pairLabel(t.pair))}</b></td><td data-l="Direction">${t.dir==='buy'?'Buy':'Sell'}</td><td data-l="Entered">${esc(nice(t.entry))}</td><td data-l="Closed">${esc(nice(t.close))}</td><td data-l="Days">${days(t.entry,t.close)}</td><td data-l="Result"><span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'TP':'SL'}</span></td><td data-l="R:R">${esc(rrText(t))}</td><td data-l="R" class="${t.status==='win'?'g':'r'}">${esc(fmt(rOf(t)))}R</td><td data-l="Setup">${esc(t.setup)}</td></tr>`).join('')+`</tbody></table>`
   :'<p class="tkempty">Closed trades show up here once they hit TP or SL.</p>';
 }
 const dlg=$t('#tkDlg'),F=k=>$t('#tk-'+k);let delArm=false;
+function syncRR(){const rk=+F('rk').value>0?+F('rk').value:1,rw=+F('rr').value||0,x=Math.round(rw/rk*100)/100;
+ $t('#tkRRline').textContent=`Risk ${rk} : Reward ${rw} — a win is +${x}R, a loss is −1R`}
+['rk','rr'].forEach(k=>F(k).addEventListener('input',syncRR));
 /* bullet-point notes: each line is a point; Enter starts a new point */
 const B='• ';
 const cleanNotes=v=>v.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l&&l!=='•').join('\n');
@@ -2076,7 +2087,7 @@ function openTrade(id,day){
  $t('#tkTitle').textContent=t?`${pairLabel(t.pair)} ${t.dir==='buy'?'buy':'sell'}`:'New trade';
  const ps=F('pair');ps.querySelectorAll('.extra').forEach(o=>o.remove());if(t?.pair&&![...ps.options].some(o=>o.value===t.pair)){const o=new Option(pairLabel(t.pair),t.pair);o.className='extra';ps.add(o)}
  ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||day||today();
- F('risk').value=t?.risk??1.5;F('rr').value=t?.rr??2;F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
+ F('risk').value=t?.risk??1.5;F('rk').value=t?.rk??1;F('rr').value=t?.rr??2;syncRR();F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
  const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
  $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
  $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;
@@ -2088,7 +2099,7 @@ function readForm(){
  if(!pair){$t('#tkErr').textContent='Add the pair.';return null}
  if(!F('entry').value){$t('#tkErr').textContent='Add the day you entered.';return null}
  return {...(editing||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),status:'open',created:Date.now(),bt:btMode}),
-  pair,dir:F('dir').value,entry:F('entry').value,risk:+F('risk').value||0,rr:+F('rr').value||0,setup:F('setup').value.trim(),notes:cleanNotes(F('notes').value),ncon:cleanNotes(F('ncon').value),signal:cleanNotes(F('signal').value),post:cleanNotes(F('post').value),pcon:cleanNotes(F('pcon').value)};
+  pair,dir:F('dir').value,entry:F('entry').value,risk:+F('risk').value||0,rk:+F('rk').value>0?+F('rk').value:1,rr:+F('rr').value||0,setup:F('setup').value.trim(),notes:cleanNotes(F('notes').value),ncon:cleanNotes(F('ncon').value),signal:cleanNotes(F('signal').value),post:cleanNotes(F('post').value),pcon:cleanNotes(F('pcon').value)};
 }
 async function commit(t){try{await put(t)}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.';return}
  if(shotsDirty){try{await putShots(t.id,shots);shotsDirty=false}catch(e){$t('#tkErr').textContent='Trade saved, but the screenshots were too big to save. Try fewer or smaller pictures.';return}}
@@ -2536,7 +2547,7 @@ function drawResults(){countResults();const box=$b('#btRes');const ps=draws.filt
 $b('#btRes').addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;const d=draws.find(x=>x.id==b.dataset.save);if(!d||!window.__tkAdd)return;
  b.disabled=true;b.textContent='Saving…';const iso=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
  const rr=Math.round(Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl)*10)/10;
- try{await window.__tkAdd({pair:S.pair,dir:d.type==='long'?'buy':'sell',entry:iso(d.openT),close:iso(d.closeT),status:d.state,rr,risk:1.5,setup:'',bt:true,notes:'',ncon:'',post:'',pcon:''});d.saved=true;drawResults()}
+ try{await window.__tkAdd({pair:S.pair,dir:d.type==='long'?'buy':'sell',entry:iso(d.openT),close:iso(d.closeT),status:d.state,rk:1,rr:Math.round(rr*100)/100,risk:1.5,setup:'',bt:true,notes:'',ncon:'',post:'',pcon:''});d.saved=true;drawResults()}
  catch(x){b.disabled=false;b.textContent='Couldn’t save — try again'}});
 window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,plotW,plotH})};
 }
