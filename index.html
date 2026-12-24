@@ -1639,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.13 · live breaks of structure</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.14 · elbows need a 100° turn</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2208,11 +2208,22 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  const lowest=(x,y)=>{let k=x;for(let j=x;j<=y;j++)if(bot(j)<bot(k))k=j;return k},highest=(x,y)=>{let k=x;for(let j=x;j<=y;j++)if(top(j)>top(k))k=j;return k};
  // FxAlexG "snake trick": from the new HH (or LL) walk back candle by candle; slither past while the closes keep stepping
  // down (flat counts as slithering), and the first candle where the snake has to turn round is the elbow = HL (mirror for LH)
- // a turn = a candle going against the move (bearish candle on the way up to a HH / bullish on the way down to a LL),
- // or a close that steps back the other way. Dojis / flat closes are slithered past.
+ // Snake trick with a real angle: the snake runs over the candle bodies. One candle = 1 unit across, an average body = 2 units
+ // tall (roughly how an auto-scaled TradingView chart looks). Walking back from the new HH, each run of bearish candles is a
+ // possible elbow; the snake's turn at its bottom = steepness of the pullback leg + steepness of the leg after it. Over 100° = elbow.
  const bear=j=>{const c=G(j);return c.c<c.o-1e-9},bull=j=>{const c=G(j);return c.c>c.o+1e-9};
- const elbowLow=(x,y,keep)=>{for(let j=y-1;j>x;j--){if(bear(j)||cl(j)<cl(j-1)-1e-9&&cl(j+1)>cl(j)+1e-9)return [j,bot(j)]}if(keep)return keep;const k=y-x<2?x:lowest(x+1,y-1);return [k,bot(k)]};
- const elbowHigh=(x,y,keep)=>{for(let j=y-1;j>x;j--){if(bull(j)||cl(j)>cl(j-1)+1e-9&&cl(j+1)<cl(j)-1e-9)return [j,top(j)]}if(keep)return keep;const k=y-x<2?x:highest(x+1,y-1);return [k,top(k)]};
+ let bs=0,bn=0;for(let j=Math.max(0,m-300);j<m;j++){const c=G(j);bs+=Math.abs(c.c-c.o);bn++}const sc=2/((bs/(bn||1))||1e-9);
+ const deg=(move,len)=>Math.atan(Math.abs(move)*sc/len)*180/Math.PI;
+ const leg=(x,y)=>{if(y<x)return 0;return deg(G(y).c-G(x).o,y-x+1)};       // steepness of candles x..y as one straight leg
+ const TURN=100;
+ const elbow=(x,y,keep,isLow)=>{const against=isLow?bear:bull,withM=isLow?bull:bear;
+  for(let j=y-1;j>x;j--){if(!against(j))continue;
+   let k=j;while(k-1>x&&!withM(k-1))k--;                                  // the whole pullback run (counter candles + dojis)
+   const after=leg(j+1,j+1),turn=leg(k,j)+after;
+   if(turn>TURN){let e=k;for(let q=k;q<=j;q++)if(isLow?bot(q)<bot(e):top(q)>top(e))e=q;return [e,isLow?bot(e):top(e)]}
+   j=k}
+  if(keep)return keep;const kk=y-x<2?x:(isLow?lowest(x+1,y-1):highest(x+1,y-1));return [kk,isLow?bot(kk):top(kk)]};
+ const elbowLow=(x,y,keep)=>elbow(x,y,keep,true),elbowHigh=(x,y,keep)=>elbow(x,y,keep,false);
  let trend=null,ext=-1,anc=-1,ancV=0,pH=-1,pL=-1,live=false;           // ext = HH (up) / LL (down); anc = HL (up) / LH (down)
  const setLo=k=>{anc=k;ancV=bot(k)},setHi=k=>{anc=k;ancV=top(k)};
  const step=(i,closed)=>{
