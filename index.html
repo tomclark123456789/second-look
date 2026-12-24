@@ -1639,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.14 · elbows need a 100° turn</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.15 · break anchors on the swing extreme</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2228,10 +2228,10 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  const setLo=k=>{anc=k;ancV=bot(k)},setHi=k=>{anc=k;ancV=top(k)};
  const step=(i,closed)=>{
   if(trend==='Bullish'){
-   if(cl(i)<ancV){if(!closed)live=true;trend='Bearish';[anc,ancV]=elbowHigh(ext,i);ext=i;return}            // broke the HL -> downtrend; last HH is the LH
+   if(cl(i)<ancV){if(!closed)live=true;trend='Bearish';setHi(highest(ext,i));ext=i;return}            // broke the HL -> downtrend; the HH that started the drop becomes the LH
    if(top(i)>top(ext)+1e-9||Math.abs(top(i)-top(ext))<=1e-9&&bull(i)){if(i-ext>1)[anc,ancV]=elbowLow(ext,i,[anc,ancV]);ext=i}                 // new high after a pullback -> its elbow is the new HL
   }else{
-   if(cl(i)>ancV){if(!closed)live=true;trend='Bullish';[anc,ancV]=elbowLow(ext,i);ext=i;return}             // broke the LH -> uptrend; last LL is the HL
+   if(cl(i)>ancV){if(!closed)live=true;trend='Bullish';setLo(lowest(ext,i));ext=i;return}             // broke the LH -> uptrend; the LL that started the rally becomes the HL
    if(bot(i)<bot(ext)-1e-9||Math.abs(bot(i)-bot(ext))<=1e-9&&bear(i)){if(i-ext>1)[anc,ancV]=elbowHigh(ext,i,[anc,ancV]);ext=i}                // new low after a pullback -> its elbow is the new LH
   }};
  for(let i=0;i<m;i++){
