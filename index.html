@@ -1639,7 +1639,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.15 · break anchors on the swing extreme</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.16 · snake follows the swing</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2214,14 +2214,15 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  const bear=j=>{const c=G(j);return c.c<c.o-1e-9},bull=j=>{const c=G(j);return c.c>c.o+1e-9};
  let bs=0,bn=0;for(let j=Math.max(0,m-300);j<m;j++){const c=G(j);bs+=Math.abs(c.c-c.o);bn++}const sc=2/((bs/(bn||1))||1e-9);
  const deg=(move,len)=>Math.atan(Math.abs(move)*sc/len)*180/Math.PI;
- const leg=(x,y)=>{if(y<x)return 0;return deg(G(y).c-G(x).o,y-x+1)};       // steepness of candles x..y as one straight leg
- const TURN=100;
- const elbow=(x,y,keep,isLow)=>{const against=isLow?bear:bull,withM=isLow?bull:bear;
-  for(let j=y-1;j>x;j--){if(!against(j))continue;
-   let k=j;while(k-1>x&&!withM(k-1))k--;                                  // the whole pullback run (counter candles + dojis)
-   const after=leg(j+1,j+1),turn=leg(k,j)+after;
-   if(turn>TURN){let e=k;for(let q=k;q<=j;q++)if(isLow?bot(q)<bot(e):top(q)>top(e))e=q;return [e,isLow?bot(e):top(e)]}
-   j=k}
+ const TURN=100,W=4,LEG=35;
+ // turn at a swing point e = slope of the leg into it (from the furthest point in the previous W candles) + slope of the leg out
+ // (to the furthest point in the next W candles, not past the new HH/LL). Like the snake following the swing, not single candles.
+ const turnAt=(e,y,isLow)=>{let a=e,b=e;for(let q=Math.max(0,e-W);q<e;q++)if(isLow?cl(q)>cl(a):cl(q)<cl(a))a=q;
+  for(let q=e+1;q<=Math.min(y,e+W);q++)if(isLow?cl(q)>cl(b):cl(q)<cl(b))b=q;
+  const lin=a<e?deg(cl(e)-cl(a),e-a):0,lout=b>e?deg(cl(b)-cl(e),b-e):0;return lin<LEG||lout<LEG?0:lin+lout};   // both legs must be real moves
+ const elbow=(x,y,keep,isLow)=>{
+  for(let e=y-1;e>x;e--){const pv=isLow?cl(e)<=cl(e-1)+1e-12&&cl(e)<=cl(e+1)+1e-12:cl(e)>=cl(e-1)-1e-12&&cl(e)>=cl(e+1)-1e-12;
+   if(!pv)continue;if(turnAt(e,y,isLow)>TURN){let k=e;for(const q of [e-1,e,e+1])if(q>x&&q<y&&(isLow?bot(q)<bot(k):top(q)>top(k)))k=q;return [k,isLow?bot(k):top(k)]}}
   if(keep)return keep;const kk=y-x<2?x:(isLow?lowest(x+1,y-1):highest(x+1,y-1));return [kk,isLow?bot(kk):top(kk)]};
  const elbowLow=(x,y,keep)=>elbow(x,y,keep,true),elbowHigh=(x,y,keep)=>elbow(x,y,keep,false);
  let trend=null,ext=-1,anc=-1,ancV=0,pH=-1,pL=-1,live=false;           // ext = HH (up) / LL (down); anc = HL (up) / LH (down)
