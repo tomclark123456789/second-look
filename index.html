@@ -1668,7 +1668,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.20 · full screen without scoreboard</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.21 · shortcuts work in full screen</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2544,7 +2544,7 @@ cv.addEventListener('dblclick',e=>{if(pend?.type==='path')return finishPend();co
 cv.addEventListener('wheel',e=>{if(!S.ready)return;e.preventDefault();const p=pos(e),k=e.deltaY<0?1.12:.89;
  if(p.x>plotW()&&p.y<=plotH()){if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}view.rng=Math.max(1e-6,view.rng/k)}
  else view.sp=Math.max(1.5,Math.min(60,view.sp*k));render()},{passive:false});
-document.addEventListener('keydown',e=>{if(!$b('#v-backtest')||$b('#v-backtest').hidden||document.querySelector('#v-backtest').offsetParent===null)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+document.addEventListener('keydown',e=>{if(!$b('#v-backtest')||$b('#v-backtest').hidden||(document.querySelector('#v-backtest').offsetParent===null&&!document.querySelector('#v-backtest').classList.contains('btfs')))return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')){e.preventDefault();undo();return}
  if(e.key==='ArrowRight'){e.preventDefault();stop();step()}
  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
