@@ -1668,7 +1668,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.21 · shortcuts work in full screen</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.22 · flip uses last proper elbow</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2250,14 +2250,16 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  // tall (roughly how an auto-scaled TradingView chart looks). Walking back from the new HH, each run of bearish candles is a
  // possible elbow; the snake's turn at its bottom = steepness of the pullback leg + steepness of the leg after it. Over 100° = elbow.
  const bear=j=>{const c=G(j);return c.c<c.o-1e-9},bull=j=>{const c=G(j);return c.c>c.o+1e-9};
- let bs=0,bn=0;for(let j=Math.max(0,m-300);j<m;j++){const c=G(j);bs+=Math.abs(c.c-c.o);bn++}const sc=2/((bs/(bn||1))||1e-9);
- const deg=(move,len)=>Math.atan(Math.abs(move)*sc/len)*180/Math.PI;
+ // scale = the typical (median) body of the ~30 candles either side of the turn, so off-screen history can't skew it
+ const bodyAbs=[];for(let j=0;j<n;j++){const c=G(j);bodyAbs.push(Math.abs(c.c-c.o))}const scC={};
+ const scAt=e=>{if(scC[e])return scC[e];const v=bodyAbs.slice(Math.max(0,e-30),Math.min(n,e+31)).filter(x=>x>0).sort((p,q)=>p-q);const md=v.length?v[v.length>>1]:1e-9;return scC[e]=2/(md||1e-9)};
+ const deg=(move,len,e)=>Math.atan(Math.abs(move)*scAt(e)/len)*180/Math.PI;
  const TURN=100,W=4,LEG=35;
  // turn at a swing point e = slope of the leg into it (from the furthest point in the previous W candles) + slope of the leg out
  // (to the furthest point in the next W candles, not past the new HH/LL). Like the snake following the swing, not single candles.
  const turnAt=(e,y,isLow)=>{let a=e,b=e;for(let q=Math.max(0,e-W);q<e;q++)if(isLow?cl(q)>cl(a):cl(q)<cl(a))a=q;
   for(let q=e+1;q<=Math.min(y,e+W);q++)if(isLow?cl(q)>cl(b):cl(q)<cl(b))b=q;
-  const lin=a<e?deg(cl(e)-cl(a),e-a):0,lout=b>e?deg(cl(b)-cl(e),b-e):0;return lin<LEG||lout<LEG?0:lin+lout};   // both legs must be real moves
+  const lin=a<e?deg(cl(e)-cl(a),e-a,e):0,lout=b>e?deg(cl(b)-cl(e),b-e,e):0;return lin<LEG||lout<LEG?0:lin+lout};   // both legs must be real moves
  const elbow=(x,y,keep,isLow)=>{
   for(let e=y-1;e>x;e--){const pv=isLow?cl(e)<=cl(e-1)+1e-12&&cl(e)<=cl(e+1)+1e-12:cl(e)>=cl(e-1)-1e-12&&cl(e)>=cl(e+1)-1e-12;
    if(!pv)continue;if(turnAt(e,y,isLow)>TURN){let k=e;for(const q of [e-1,e,e+1])if(q>x&&q<y&&(isLow?bot(q)<bot(k):top(q)>top(k)))k=q;return [k,isLow?bot(k):top(k)]}}
@@ -2267,10 +2269,10 @@ function structure(){const n=R.length,key=S.tf+'|'+n+'|'+(n?R[n-1].c:0)+'|'+opt.
  const setLo=k=>{anc=k;ancV=bot(k)},setHi=k=>{anc=k;ancV=top(k)};
  const step=(i,closed)=>{
   if(trend==='Bullish'){
-   if(cl(i)<ancV){if(!closed)live=true;trend='Bearish';setHi(highest(ext,i));ext=i;return}            // broke the HL -> downtrend; the HH that started the drop becomes the LH
+   if(cl(i)<ancV){if(!closed)live=true;trend='Bearish';{const hx=highest(ext,i);[anc,ancV]=elbowHigh(ext,i,[hx,top(hx)])}ext=i;return}            // broke the HL -> downtrend; LH = last proper elbow (snake turn) before the break, else the HH
    if(top(i)>top(ext)+1e-9||Math.abs(top(i)-top(ext))<=1e-9&&bull(i)){if(i-ext>1)[anc,ancV]=elbowLow(ext,i,[anc,ancV]);ext=i}                 // new high after a pullback -> its elbow is the new HL
   }else{
-   if(cl(i)>ancV){if(!closed)live=true;trend='Bullish';setLo(lowest(ext,i));ext=i;return}             // broke the LH -> uptrend; the LL that started the rally becomes the HL
+   if(cl(i)>ancV){if(!closed)live=true;trend='Bullish';{const lx=lowest(ext,i);[anc,ancV]=elbowLow(ext,i,[lx,bot(lx)])}ext=i;return}             // broke the LH -> uptrend; HL = last proper elbow before the break, else the LL
    if(bot(i)<bot(ext)-1e-9||Math.abs(bot(i)-bot(ext))<=1e-9&&bear(i)){if(i-ext>1)[anc,ancV]=elbowHigh(ext,i,[anc,ancV]);ext=i}                // new low after a pullback -> its elbow is the new LH
   }};
  for(let i=0;i<m;i++){
