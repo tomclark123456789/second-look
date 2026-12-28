@@ -1668,7 +1668,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.22 · flip uses last proper elbow</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.23 · result box only after TP/SL</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2580,7 +2580,7 @@ function countResults(){let ch=false;draws.forEach(d=>{if((d.state==='win'||d.st
  if(d.state==='win'){tally.w++;tally.wr+=Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl||1e-9)}else tally.l++}});if(ch){saveTally();drawTally()}}
 drawTally();
 /* ----- results + save to tracker ----- */
-function drawResults(){countResults();const box=$b('#btRes');const ps=draws.filter(d=>d.type==='long'||d.type==='short');
+function drawResults(){countResults();const box=$b('#btRes');const ps=draws.filter(d=>(d.type==='long'||d.type==='short')&&(d.state==='win'||d.state==='loss'));   // only finished trades get a box
  box.innerHTML=ps.map(d=>{const rr=Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl||1e-9),done=d.state==='win'||d.state==='loss';
   const st={pending:'Waiting for price to reach your entry',open:'In trade — keep stepping forward',win:`Hit TP · +${rr.toFixed(2)}R`,loss:'Hit SL · −1R'}[d.state];
   return `<div class="btpos ${d.state}"><div><b>${pl(S.pair)} ${d.type==='long'?'long':'short'}</b><small>Entry ${fmtP(d.entry)} · SL ${fmtP(d.sl)} · TP ${fmtP(d.tp)} · ${rr.toFixed(2)}R planned</small><small>${st}${d.openT?` · entered ${fmtD(d.openT)}`:''}${d.closeT?` · closed ${fmtD(d.closeT)}`:''}</small></div>
