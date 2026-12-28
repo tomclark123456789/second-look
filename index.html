@@ -735,6 +735,8 @@ textarea{min-height:84px;resize:vertical}
 #v-backtest .bttally .rs{display:flex;align-items:center;justify-content:center}
 @media(max-width:600px){#v-backtest .bttally{grid-template-columns:repeat(3,minmax(0,1fr))}#v-backtest .bttally .rs{grid-column:1/-1}}
 #v-backtest .btres{margin-top:10px;display:grid;gap:8px}
+#v-backtest .btpairsel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+#v-backtest .btpairsel select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:0 10px;font:inherit;font-weight:600}
 /* full screen mode */
 #v-backtest.btfs{position:fixed;inset:0;z-index:2000;max-width:none;width:100%;height:100%;margin:0;padding:8px;background:var(--bg);display:flex!important;flex-direction:column;overflow:hidden}
 #v-backtest.btfs .bthead,#v-backtest.btfs .btlegend{display:none}
@@ -773,6 +775,7 @@ body.btfs-on{overflow:hidden}
  <div><h1>Backtest</h1><p class="muted">Jump to a random moment on one of the 7 majors. The future is hidden — step forward candle by candle, mark up the chart and place your trade.</p></div>
 </div>
 <div class="btbar" role="toolbar" aria-label="Replay controls">
+ <label class="btpairsel" title="Pair for the next random start"><span>Pair</span><select id="btPair" aria-label="Pair"></select></label>
  <button type="button" class="btb go" id="btRandom">🎲 Random</button>
  <span class="sep" aria-hidden="true"></span>
  <span role="group" aria-label="Time frame" style="display:flex;gap:6px"><button type="button" class="btb" data-tf="M15" aria-pressed="false">15m</button><button type="button" class="btb" data-tf="M30" aria-pressed="false">30m</button><button type="button" class="btb" data-tf="H1" aria-pressed="false">1h</button><button type="button" class="btb" data-tf="H2" aria-pressed="false">2h</button><button type="button" class="btb" data-tf="H4" aria-pressed="true">4H</button><button type="button" class="btb" data-tf="D" aria-pressed="false">D</button><button type="button" class="btb" data-tf="W" aria-pressed="false">W</button></span>
@@ -1713,7 +1716,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.26 · positions can be moved after placing</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.27 · choose the backtest pair</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2482,7 +2485,8 @@ async function randomStart(){
  const ukHour=t=>+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/London'}).format(new Date(t))%24;
  for(;;){const d=new Date(min+Math.random()*(max-min));const h=8+Math.floor(Math.random()*9),m=15*Math.floor(Math.random()*4);d.setUTCHours(h,m,0,0);T=d.getTime();T-=(ukHour(T)-h)*36e5;
   const wd=new Date(T).getUTCDay(),uh=ukHour(T);if(wd>=1&&wd<=4&&uh>=8&&uh<17)break}
- S={pair:PAIRS7[Math.floor(Math.random()*7)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
+ const pk=$b('#btPair').value;
+ S={pair:PAIRS7.includes(pk)?pk:PAIRS7[Math.floor(Math.random()*7)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
  view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
  try{
   if(S.demo)makeDemo();
@@ -2497,6 +2501,9 @@ async function randomStart(){
 }
 async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tf)));view.off=8;view.auto=true;
  if(!S.ready)return;if(!S.data[tf]){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
+{const sp=$b('#btPair');sp.innerHTML='<option value="random">🎲 Random pair</option>'+PAIRS7.map(p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`).join('');
+ try{const v=localStorage.getItem('bt-pair');if(v&&[...sp.options].some(o=>o.value===v))sp.value=v}catch(e){}
+ sp.onchange=()=>{try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
 $b('#btRandom').onclick=randomStart;
 const saveOpt=()=>{try{localStorage.setItem('bt-opts',JSON.stringify(opt))}catch(e){}};
 const syncOpt=()=>{$b('#btNoGap').setAttribute('aria-pressed',String(opt.nogap));$b('#btEma').setAttribute('aria-pressed',String(opt.ema));$b('#btStruct').setAttribute('aria-pressed',String(opt.st))};syncOpt();
