@@ -41,7 +41,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 (function(){
  const ACC='sl-access-code', MIGRATED='sl-migrated-';
  const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b);});
- let sb=null, session=null, cfg={}, plan=null, profile={};
+ let sb=null, session=null, cfg={}, plan=null, profile={}, billingOn=null, planChecked=false;
 
  /* ---------- start-up: config + Supabase session ---------- */
  const ready=(async()=>{
@@ -56,10 +56,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
      if(ev==='PASSWORD_RECOVERY'){openAuth('newpass');return;}
      if((s?.user?.id||null)!==(was||null))location.reload();
     });
-    if(session){await migrateLocal();loadProfile();loadPlan();}
+    if(session){await migrateLocal();loadProfile();}
+    loadPlan();
    }catch(e){console.warn('Accounts unavailable',e);sb=null;}
   }
-  drawAccount();
+  drawAccount();if(!sb){billingOn=false;planChecked=true;applyGate();}
  })();
 
  /* ---------- profile (name + photo), saved in user_docs path 'profile' ---------- */
@@ -82,7 +83,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
  /* ---------- plan (Free / Pro) ---------- */
  const authH=()=>session?.access_token?{Authorization:'Bearer '+session.access_token}:{};
- async function loadPlan(){try{const d=await (await fetch('/api/billing?a=plan',{headers:authH()})).json();plan=d&&d.enabled?d:null;}catch(e){plan=null;}
+ async function loadPlan(){try{const d=await (await fetch('/api/billing?a=plan',{headers:authH()})).json();billingOn=!!(d&&d.enabled);plan=d&&d.enabled&&session?d:null;}catch(e){plan=null;}planChecked=true;applyGate();
   drawAccount();if(dlg?.open&&dlg.dataset.mode==='account')openAuth('account',dlg.dataset.note||'');return plan;}
  async function billing(a,btn){if(btn){btn.disabled=true;btn.textContent='Opening…';}
   try{const r=await fetch('/api/billing?a='+a,{method:'POST',headers:authH()});const d=await r.json().catch(()=>({}));if(!r.ok||!d.url)throw new Error(d.error||'Could not open the payment page');location.href=d.url;}
@@ -198,6 +199,50 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   if(session){const who=esc(profile.name||session.user.email||'Account');box.innerHTML=`<button type="button" class="in" id="acctBtn" title="Signed in as ${who}" aria-label="Account: signed in as ${who}">${profile.avatar?`<img src="${esc(profile.avatar)}" alt="">`:esc(initial())}</button>`;}
   else box.innerHTML='<button type="button" id="acctBtn" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>';
   document.getElementById('acctBtn').onclick=()=>{openAuth(session?'account':'signin');if(session)loadPlan();};}
+
+ /* ---------- Pro features: Tracker, Backtest, My checklist and Expert "Spot the pattern" need Pro (when payments are on) ---------- */
+ const PRO_VIEWS={tracker:'Tracker',backtest:'Backtest',checklist:'My checklist'};
+ const isPro=()=>!!(plan&&(plan.owner||plan.plan==='pro'));
+ const locked=()=>billingOn!==false&&!isPro();        // locked while checking, unlocked only for Pro (or if payments aren't set up)
+ const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+ const priceTxt=()=>{const pr=plan?.price;return pr?`£${Number(pr.amount).toFixed(2)}/${pr.interval||'month'}`:'£9.99/month'};
+ function gateHTML(name){
+  if(!planChecked)return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><p>Checking your plan…</p></div>`;
+  const btns=session?`<button type="button" class="pg-go" data-pg="up">Upgrade to Pro</button>`
+   :`<button type="button" class="pg-go" data-pg="signup">Create an account</button><button type="button" class="pg-alt" data-pg="signin">Sign in</button>`;
+  return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><h2>${name} is part of Pro</h2>
+   <p>Pro unlocks the Tracker, Backtest on real price history, My checklist and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
+   <p class="pg-price">${priceTxt()} · cancel any time</p><div class="pg-btns">${btns}</div>
+   ${session?'':'<p class="pg-small">Already on Pro? Sign in to unlock.</p>'}</div>`}
+ function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn)billing('checkout',btn);else openAuth('account','This is part of Pro — upgrade below.')}
+ function applyGate(){const lock=locked();
+  if(!document.getElementById('proCss')){const st=document.createElement('style');st.id='proCss';st.textContent=`
+.view.pro-locked>:not(.progate){display:none!important}
+.progate{display:flex;justify-content:center;padding:40px 0}
+.pg-card{max-width:520px;width:100%;background:var(--card,#1c2230);border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}
+.pg-card h2{margin:6px 0 10px;font-size:24px}.pg-card p{color:var(--mute);margin:0 0 12px}
+.pg-k{display:inline-flex;gap:6px;align-items:center;font-weight:700;color:#A78BFA!important;text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+.pg-price{color:var(--ink)!important;font-weight:700}.pg-small{font-size:13px}
+.pg-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+.pg-btns button{min-height:44px;padding:0 20px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.pg-go{background:var(--good,#22c55e);color:#0b1a10;border:0}.pg-alt{background:none;color:var(--ink);border:1px solid var(--line)}
+nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-left:5px;opacity:.75}`;document.head.append(st)}
+  for(const [v,name] of Object.entries(PRO_VIEWS)){const sec=document.getElementById('v-'+v);if(!sec)continue;
+   sec.classList.toggle('pro-locked',lock);let g=sec.querySelector(':scope>.progate');
+   if(lock){if(!g){g=document.createElement('div');g.className='progate';sec.prepend(g)}g.innerHTML=gateHTML(name);
+    g.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{const k=b.dataset.pg;if(k==='up')upgrade(b);else openAuth(k,k==='signin'?'Sign in to use Pro features.':'')})}
+   else if(g)g.remove();
+   const a=document.querySelector(`nav a[data-v="${v}"]`);if(a){let i=a.querySelector('.pglock');if(lock&&!i)a.insertAdjacentHTML('beforeend',`<span class="pglock" title="Pro">${LOCK}</span>`);if(!lock&&i)i.remove()}}
+  const xb=document.querySelector('.pr-mode [data-mode=expert]');
+  if(xb){let i=xb.querySelector('.pglock');if(lock&&!i)xb.insertAdjacentHTML('beforeend',`<span class="pglock" title="Pro">${LOCK}</span>`);if(!lock&&i)i.remove();
+   if(lock&&xb.getAttribute('aria-pressed')==='true')document.querySelector('.pr-mode [data-mode=easy]')?.click()}
+  if(lock&&document.querySelector('#v-backtest.btfs'))document.getElementById('btFs')?.click()}
+ window.slProGate=feature=>{if(!locked())return true;
+  openAuth(session?'account':'signin',session?'Expert mode is part of Pro — upgrade below to unlock it.':'Expert mode is part of Pro. Sign in or create an account, then upgrade.');return false};
+ // price history for the Backtest is Pro-only on the server too, so send the sign-in with it
+ const _fetch=window.fetch.bind(window);
+ window.fetch=async(u,o={})=>{if(typeof u==='string'&&u.startsWith('/api/candles')){await ready;o={...o,headers:{...(o.headers||{}),...authH()}}}return _fetch(u,o)};
+ applyGate();
  /* ---------- footer: Legal · Help · Delete my account ---------- */
  function drawFooter(){const w=document.querySelector('footer .wrap');if(!w)return;let el=document.getElementById('flinks');
   if(!el){el=document.createElement('nav');el.id='flinks';el.className='flinks';el.setAttribute('aria-label','Legal and help');w.append(el);}
@@ -1513,7 +1558,7 @@ body.addEventListener('click',e=>{const h=e.target.closest('.pr-hit');if(!h||!pr
  document.getElementById('prFb').innerHTML=`<div class="pr-msg ${ok?'ok':'no'}"><b>${ok?'Correct!':dec?'That was the decoy.':'Not this time.'}</b> ${dec?`You tapped a ${PT[OPP[type]].n} — the opposite signal. `:''}The ${T.n} is highlighted in yellow. ${T.why}</div>`;});
 document.getElementById('prNext').addEventListener('click',newPractice);
 document.getElementById('prType').addEventListener('change',newPractice);
-document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===prMode)return;prMode=b.dataset.mode;try{localStorage.setItem('sl-prac-mode',prMode)}catch(_){}newPractice();});
+document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===prMode)return;if(b.dataset.mode==='expert'&&window.slProGate&&!window.slProGate('expert'))return;prMode=b.dataset.mode;try{localStorage.setItem('sl-prac-mode',prMode)}catch(_){}newPractice();});
 let rsT=null;document.getElementById('lprog').addEventListener('click',e=>{const b=e.target.closest('#lreset');if(!b)return;
  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to reset all quizzes';b.classList.add('armed');clearTimeout(rsT);rsT=setTimeout(()=>drawProgress(),4000);return;}
  clearTimeout(rsT);PR.quiz={};saveProgress();Object.keys(QZ).forEach(renderQuiz);drawProgress();});
@@ -1668,7 +1713,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.23 · result box only after TP/SL</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.24 · Pro features</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {

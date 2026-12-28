@@ -2,7 +2,7 @@
 //   GET /api/candles?pair=EURUSD&tf=H4&to=<unix ms>&count=300    → candles ending at `to`
 //   GET /api/candles?pair=EURUSD&tf=H4&from=<unix ms>&count=500  → candles starting at `from`
 // Needs OANDA_API_KEY in Vercel (a practice/demo token works). Set OANDA_ENV=live for a live-account token.
-import { clean } from './_lib.js';
+import { clean, getUser, planFor, STRIPE_KEY } from './_lib.js';
 
 const TF = { W: 'W', D: 'D', H4: 'H4', H2: 'H2', H1: 'H1', M30: 'M30', M15: 'M15' };
 const PAIRS = ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'NZDUSD'];
@@ -11,6 +11,13 @@ export default async function handler(req, res) {
   const key = clean(process.env.OANDA_API_KEY);
   if (!key) return res.status(503).json({ code: 'nodata', error: 'Price history is not connected yet' });
 
+  // Backtest is a Pro feature: when payments are switched on, only Pro (or owner) accounts get price history
+  if (STRIPE_KEY()) {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ code: 'login', error: 'Sign in to use Backtest' });
+    const p = await planFor(user).catch(() => ({ plan: 'free' }));
+    if (p.plan !== 'pro') return res.status(402).json({ code: 'pro', error: 'Backtest is part of Pro' });
+  }
   const pair = String(req.query?.pair || '').toUpperCase();
   const tf = TF[String(req.query?.tf || '')];
   const count = Math.min(5000, Math.max(1, parseInt(req.query?.count, 10) || 300));
@@ -30,8 +37,8 @@ export default async function handler(req, res) {
       t: Math.round(parseFloat(c.time) * 1000),
       o: +c.mid.o, h: +c.mid.h, l: +c.mid.l, c: +c.mid.c,
     }));
-    // Past prices never change, so let Vercel's CDN keep them for a day
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, max-age=3600');
+    // Past prices never change; cache in the user's browser only (a shared CDN copy would skip the Pro check)
+    res.setHeader('Cache-Control', STRIPE_KEY() ? 'private, max-age=86400' : 'public, s-maxage=86400, max-age=3600');
     return res.status(200).json({ pair, tf, candles });
   } catch (e) {
     return res.status(502).json({ error: 'Could not reach the price feed' });
