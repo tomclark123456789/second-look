@@ -1713,7 +1713,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.24 · Pro features</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.25 · positions start where you click</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2520,9 +2520,9 @@ function textInput(x,y,d){const i=document.createElement('input');i.className='b
  let done=false;const fin=ok=>{if(done)return;done=true;const v=i.value.trim();i.remove();if(d){if(ok&&v)d.txt=v;else if(ok&&!v)draws=draws.filter(q=>q!==d)}else if(ok&&v){snap();const n={id:uid++,type:'text',p:[{t:tOfX(x),v:pOfY(y)}],txt:v};draws.push(n);sel=n}updDel();render()};
  i.onkeydown=e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false);e.stopPropagation()};i.onblur=()=>{if(Date.now()-born<400){setTimeout(()=>i.focus(),0);return}fin(true)}}
 function placePosition(type,x,y){snap();const entry=pOfY(y),last=R[R.length-1],dur=TFS[S.tf].dur,rng=(pr.hi-pr.lo)*.06,L=type==='long';
- const t1=Math.max(tOfX(x),last.t);
+ const t1=tOfX(x);   // starts where you click (past, latest candle or the empty space to the right); it still only triggers on new candles
  const d={id:uid++,type,t1,t2:t1+dur*Math.max(20,Math.round(140/view.sp)),entry,sl:L?entry-rng:entry+rng,tp:L?entry+2*rng:entry-2*rng,state:'pending'};
- if(entry<=last.h&&entry>=last.l){d.state='open';d.openT=S.cursor}
+ if(t1<=last.t+dur&&t1>=last.t&&entry<=last.h&&entry>=last.l){d.state='open';d.openT=S.cursor}
  draws.push(d);sel=d;updDel();drawResults()}
 /* ----- pointer input ----- */
 const pts=new Map();let pinch=null,lastTap=0;
