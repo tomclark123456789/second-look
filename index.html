@@ -511,6 +511,7 @@ textarea{min-height:84px;resize:vertical}
 #v-tracker .tkstats div{background:var(--panel);padding:14px 16px}
 #v-tracker .tkstats .num{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600;line-height:1.1}
 #v-tracker .tkstats small{display:block;color:var(--mute);font-size:13px}
+#v-tracker .tkstathd{margin:0 0 8px;font-size:13px;color:var(--mute);font-weight:600}
 #v-tracker .tkrrline,#tkDlg .tkrrline{margin:-4px 0 12px;font-size:13px;color:var(--mute)}
 #v-tracker .g{color:var(--good)}#v-tracker .r{color:var(--bad)}
 #v-tracker .tkcal{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -604,6 +605,7 @@ textarea{min-height:84px;resize:vertical}
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="tkmode" role="group" aria-label="Which trades"><button type="button" class="btn2" data-tkm="live" aria-pressed="true">Live</button><button type="button" class="btn2" data-tkm="bt" aria-pressed="false">Backtest</button></span>
  <button class="go" type="button" id="tkAdd" style="width:auto;padding:0 24px;margin:0">+ New trade</button></div>
 </div>
+<p class="tkstathd" id="tkStatHd"></p>
 <div class="tkstats" id="tkStats"></div>
 <div class="tkcal">
  <div class="tkcalhead"><h2 id="tkMonth"></h2><div class="tknav"><button class="btn2" type="button" id="tkPrev" aria-label="Previous month">‹</button><span class="tkpickwrap"><button class="btn2" type="button" id="tkToday" aria-haspopup="dialog" aria-expanded="false">Today</button><div class="tkpick" id="tkPick" role="dialog" aria-label="Pick a day to log a trade" hidden></div></span><button class="btn2" type="button" id="tkNext" aria-label="Next month">›</button></div></div>
@@ -1642,7 +1644,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.17 · tracker risk & reward</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.18 · monthly tracker stats</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1996,18 +1998,19 @@ async function init(){
    ()=>useLocal('Couldn’t load saved trades — saving in this browser for now.'));
  }catch(e){useLocal('Saving in this browser only.')}
 }
-function render(){stats();cal();lists()}
-function stats(){
- const w=mine().filter(t=>t.status==='win'),l=mine().filter(t=>t.status==='loss'),o=mine().filter(t=>t.status==='open');
- const closed=w.length+l.length,R=mine().reduce((s,t)=>s+rOf(t),0),pct=mine().reduce((s,t)=>s+rOf(t)*(+t.risk||0),0);
- const cl=[...w,...l],avg=cl.length?cl.reduce((s,t)=>s+ratioOf(t),0)/cl.length:0,wp=closed?Math.round(w.length/closed*100):0;
- const won=w.reduce((s,t)=>s+rOf(t),0);
+function render(){cal();lists()}
+function stats(){   // stats for the month shown on the calendar: a new month starts at zero, past months keep their figures
+ const y=view.getFullYear(),m=view.getMonth(),ms=iso(new Date(y,m,1)),me=iso(new Date(y,m+1,0));
+ const inM=t=>t.status!=='open'&&t.close>=ms&&t.close<=me;
+ const w=mine().filter(t=>t.status==='win'&&inM(t)),l=mine().filter(t=>t.status==='loss'&&inM(t));
+ const o=me<today()?mine().filter(t=>t.entry<=me&&(t.status==='open'||t.close>me)):mine().filter(t=>t.status==='open'&&t.entry<=me);
+ const cl=[...w,...l],closed=cl.length,R=cl.reduce((s,t)=>s+rOf(t),0),pct=cl.reduce((s,t)=>s+rOf(t)*(+t.risk||0),0),wp=closed?Math.round(w.length/closed*100):0;
  const cells=[['Win %',closed?wp+'%':'–','g'],['Loss %',closed?(100-wp)+'%':'–','r'],['Wins',w.length,'g'],['Losses',l.length,'r'],['Running',o.length,''],
-  ['Average R:R',closed?'1 : '+(Math.round(avg*100)/100):'–',''],['Won R : lost R',closed?`${Math.round(won*100)/100} : ${l.length}`:'–',''],
   ['Net R',closed?fmt(R)+'R':'–',R>0?'g':R<0?'r':''],['Account',closed?fmt(pct)+'%':'–',pct>0?'g':pct<0?'r':'']];
+ $t('#tkStatHd').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+(btMode?' · backtest':'');
  $t('#tkStats').innerHTML=cells.map(([k,v,c])=>`<div><span class="num ${c}">${esc(v)}</span><small>${k}</small></div>`).join('');
 }
-function cal(){
+function cal(){stats();
  const y=view.getFullYear(),m=view.getMonth();
  $t('#tkMonth').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
  const off=(new Date(y,m,1).getDay()+6)%7,weeks=Math.ceil((off+new Date(y,m+1,0).getDate())/7);
