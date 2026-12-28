@@ -690,6 +690,29 @@ textarea{min-height:84px;resize:vertical}
 #v-backtest .bttally .rs{display:flex;align-items:center;justify-content:center}
 @media(max-width:600px){#v-backtest .bttally{grid-template-columns:repeat(3,minmax(0,1fr))}#v-backtest .bttally .rs{grid-column:1/-1}}
 #v-backtest .btres{margin-top:10px;display:grid;gap:8px}
+/* full screen mode */
+#v-backtest.btfs{position:fixed;inset:0;z-index:2000;max-width:none;width:100%;height:100%;margin:0;padding:8px;background:var(--bg);display:flex!important;flex-direction:column;overflow:hidden}
+#v-backtest.btfs .bthead,#v-backtest.btfs .btlegend{display:none}
+#v-backtest.btfs .btbar{margin-bottom:6px;flex:none}
+#v-backtest.btfs .btmain{flex:1 1 auto;min-height:0}
+#v-backtest.btfs .btwrap{height:100%;min-height:0}
+#v-backtest.btfs .bttools{max-height:100%;overflow:auto}
+#v-backtest.btfs .bttally{flex:none;margin-top:6px}
+#v-backtest.btfs .btres{flex:none;max-height:22vh;overflow:auto;margin-top:6px}
+#v-backtest.btfs .bttally>div{padding:6px 12px}#v-backtest.btfs .bttally b{font-size:18px}
+body.btfs-on{overflow:hidden}
+@media(max-width:700px){#v-backtest.btfs{padding:6px}
+ #v-backtest.btfs .btbar{flex-wrap:nowrap;overflow-x:auto;padding:6px;gap:6px;scrollbar-width:none}
+ #v-backtest.btfs .btbar::-webkit-scrollbar{display:none}
+ #v-backtest.btfs .btbar>*{flex:none}#v-backtest.btfs .btbar .sep{display:none}
+ #v-backtest.btfs .btb{min-height:36px;padding:0 10px}
+ #v-backtest.btfs .fsl{display:none}
+ #v-backtest.btfs #btFs{order:-1}
+ #v-backtest.btfs .btinfo{margin-left:4px;flex-wrap:nowrap;white-space:nowrap}
+ #v-backtest.btfs .bttools{flex-wrap:nowrap;overflow-x:auto}
+ #v-backtest.btfs .bttools .btb{flex:none}
+ #v-backtest.btfs .bttally{display:none}
+ #v-backtest.btfs .btmain{grid-template-rows:minmax(0,1fr) auto}}
 #v-backtest .btpos{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-left:5px solid #6B7280;border-radius:10px;padding:10px 12px}
 #v-backtest .btpos.win{border-left-color:#15803D}#v-backtest .btpos.loss{border-left-color:#DC2626}#v-backtest .btpos.open{border-left-color:#FDE047}
 #v-backtest .btpos small{display:block;color:var(--mute);font-size:13px}
@@ -716,6 +739,7 @@ textarea{min-height:84px;resize:vertical}
  <button type="button" class="btb" id="btStruct" aria-pressed="true" title="Mark HH / HL / LH / LL on this time frame (candle bodies)">HH/LL</button>
  <button type="button" class="btb" id="btEma" aria-pressed="true" title="50 EMA on close"><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#FF9800"></span>EMA 50</button>
  <select class="btb" id="btSpeed" aria-label="Play speed"><option value="900">Slow</option><option value="400" selected>Normal</option><option value="120">Fast</option></select>
+ <button type="button" class="btb" id="btFs" aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="fsl">Full screen</span></button>
  <div class="btinfo" id="btInfo" aria-live="polite"><small>Press Random to start</small></div>
 </div>
 <div class="btmain">
@@ -1644,7 +1668,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.18 · monthly tracker stats</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.19 · backtest full screen</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2526,7 +2550,19 @@ document.addEventListener('keydown',e=>{if(!$b('#v-backtest')||$b('#v-backtest')
  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
  if(e.key==='Escape'){pend=null;meas=null;setTool('cursor')}
  if(e.key==='Enter'&&pend?.type==='path')finishPend()});
-new ResizeObserver(()=>{if(wrap.offsetParent)resize()}).observe(wrap);
+new ResizeObserver(()=>{if(wrap.offsetParent||btSec.classList.contains("btfs"))resize()}).observe(wrap);
+/* ----- full screen: real browser full screen where supported, otherwise fill the window (e.g. iPhone) ----- */
+const btSec=$b('#btWrap').closest('section'),fsBtn=$b('#btFs');
+function setFs(on){btSec.classList.toggle('btfs',on);document.body.classList.toggle('btfs-on',on);fsBtn.setAttribute('aria-pressed',String(on));
+ fsBtn.querySelector('.fsl').textContent=on?'Exit full screen':'Full screen';
+ fsBtn.querySelector('svg').innerHTML=on?'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+ requestAnimationFrame(()=>resize())}
+fsBtn.onclick=async()=>{const on=!btSec.classList.contains('btfs');setFs(on);
+ try{if(on&&btSec.requestFullscreen&&!document.fullscreenElement)await btSec.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch(e){}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&btSec.classList.contains('btfs'))setFs(false)});
+document.addEventListener('keydown',e=>{if(!(btSec.offsetParent||btSec.classList.contains('btfs'))||e.target.closest('input,textarea,select,[contenteditable]'))return;
+ if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();fsBtn.click()}
+ else if(e.key==='Escape'&&btSec.classList.contains('btfs')&&!document.fullscreenElement)setFs(false)});
 
 /* ----- simple scoreboard: correct (TP) vs wrong (SL), kept between charts ----- */
 let tally={w:0,l:0,wr:0};try{const t=JSON.parse(localStorage.getItem('bt-tally')||'{}');if(t&&typeof t.w==='number')tally={w:t.w|0,l:t.l|0,wr:+t.wr||0}}catch(e){}
