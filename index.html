@@ -852,7 +852,7 @@ body.btfs-on{overflow:hidden}
  <label class="btpairsel" title="Pair for the next random start"><span>Pair</span><select id="btPair" aria-label="Pair"></select></label>
  <button type="button" class="btb go" id="btRandom">🎲 Random</button>
  <span class="sep" aria-hidden="true"></span>
- <span role="group" aria-label="Time frame" style="display:flex;gap:6px"><button type="button" class="btb" data-tf="M15" aria-pressed="false">15m</button><button type="button" class="btb" data-tf="M30" aria-pressed="false">30m</button><button type="button" class="btb" data-tf="H1" aria-pressed="false">1h</button><button type="button" class="btb" data-tf="H2" aria-pressed="false">2h</button><button type="button" class="btb" data-tf="H4" aria-pressed="true">4H</button><button type="button" class="btb" data-tf="D" aria-pressed="false">D</button><button type="button" class="btb" data-tf="W" aria-pressed="false">W</button></span>
+ <span role="group" aria-label="Time frame" style="display:flex;gap:6px"><button type="button" class="btb" data-tf="M1" aria-pressed="false">1m</button><button type="button" class="btb" data-tf="M5" aria-pressed="false">5m</button><button type="button" class="btb" data-tf="M15" aria-pressed="false">15m</button><button type="button" class="btb" data-tf="M30" aria-pressed="false">30m</button><button type="button" class="btb" data-tf="H1" aria-pressed="false">1h</button><button type="button" class="btb" data-tf="H2" aria-pressed="false">2h</button><button type="button" class="btb" data-tf="H4" aria-pressed="true">4H</button><button type="button" class="btb" data-tf="D" aria-pressed="false">D</button><button type="button" class="btb" data-tf="W" aria-pressed="false">W</button></span>
  <span class="sep" aria-hidden="true"></span>
  <button type="button" class="btb" id="btNext" title="Next candle (→)">Next ▶</button>
  <button type="button" class="btb" id="btPlay" aria-pressed="false">Play</button>
@@ -1862,7 +1862,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.45 · AI report on the calendar</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.46 · 1m and 5m backtesting</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2528,8 +2528,9 @@ const $b=s=>document.querySelector(s);
 const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f),BT_FREE=['EURUSD','GBPUSD','USDJPY'];
 const PAIRS7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
 const PAIRS_ALL=[...PAIRS7,'EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
-const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000}};
-const FINE=['M15','M30','H1','H2','H4','D','W'];
+const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000},M5:{lab:'5m',dur:3e5,before:300,after:4000},M1:{lab:'1m',dur:6e4,before:300,after:3000}};
+const FINE=['M1','M5','M15','M30','H1','H2','H4','D','W'];
+const LOWTF=['M1','M5'];   // fetched around the replay cursor (short windows), extended as you step
 const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
@@ -2551,13 +2552,18 @@ const fmtD=(t,withTime=true)=>{const d=new Date(t);return d.toLocaleDateString('
 /* ----- data ----- */
 async function fetchTF(tf){
  if(S.demo)return;
- const t=TFS[tf],pair=S.pair,T=S.T;
+ const t=TFS[tf],pair=S.pair,T=S.T,A=LOWTF.includes(tf)?S.cursor:T;
  const g=async q=>{const r=await fetch('/api/candles?'+new URLSearchParams({pair,tf,...q}));const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Price feed error');e.code=d.code;throw e}return d.candles||[]};
- const [a,b]=await Promise.all([g({to:T,count:t.before}),g({from:T,count:t.after})]);
- const m=new Map();[...a,...b].forEach(c=>m.set(c.t,c));
+ const [a,b]=await Promise.all([g({to:A,count:t.before}),g({from:A,count:t.after})]);
+ const m=new Map();[...(S.data[tf]||[]),...a,...b].forEach(c=>m.set(c.t,c));
  if(S.pair===pair&&S.T===T)S.data[tf]=[...m.values()].sort((x,y)=>x.t-y.t);
 }
-function load(tf){if(S.data[tf])return Promise.resolve();if(!S.loading[tf])S.loading[tf]=fetchTF(tf).finally(()=>{delete S.loading[tf]});return S.loading[tf]}
+/* does this time frame's loaded data reach the replay cursor? */
+const covers=(k,from=S.cursor)=>{const f=S.data[k];return !!(f&&f.length&&f[0].t<=from&&f[f.length-1].t+TFS[k].dur>=S.cursor)};
+/* 1m / 5m: load more candles ahead of the cursor in the background as you step */
+function extendLow(tf){if(S.demo||!LOWTF.includes(tf)||S.loading[tf]||!S.data[tf])return;const f=S.data[tf],t=TFS[tf],pair=S.pair,T=S.T,from=f[f.length-1].t;
+ S.loading[tf]=fetch('/api/candles?'+new URLSearchParams({pair,tf,from,count:t.after})).then(r=>r.ok?r.json():{}).then(d=>{if(S.pair!==pair||S.T!==T)return;if(!(d.candles||[]).some(c=>c.t>from))(S.lowEnd=S.lowEnd||{})[tf]=true;const m=new Map();[...S.data[tf],...(d.candles||[])].forEach(c=>m.set(c.t,c));S.data[tf]=[...m.values()].sort((x,y)=>x.t-y.t)}).catch(()=>{}).finally(()=>{delete S.loading[tf]})}
+function load(tf){if(S.data[tf]&&(!LOWTF.includes(tf)||covers(tf)))return Promise.resolve();if(!S.loading[tf])S.loading[tf]=fetchTF(tf).finally(()=>{delete S.loading[tf]});return S.loading[tf]}
 /* demo: random walk on 15m, rolled up into the other time frames */
 function makeDemo(){
  const start=S.T-3*365*864e5,end=S.T+130*864e5,m15=[];let p={EURUSD:1.1,GBPUSD:1.27,USDJPY:142,USDCHF:.91,AUDUSD:.67,USDCAD:1.35,NZDUSD:.61,EURGBP:.86,EURJPY:156,GBPJPY:182,AUDJPY:96,CADJPY:106,CHFJPY:160,NZDJPY:88,EURAUD:1.64,EURCAD:1.48,EURCHF:.96,EURNZD:1.79,GBPAUD:1.9,GBPCAD:1.72,GBPCHF:1.12,GBPNZD:2.08,AUDCAD:.9,AUDCHF:.59,AUDNZD:1.09,CADCHF:.65,NZDCAD:.82,NZDCHF:.54}[S.pair]||(/JPY/.test(S.pair)?120:1);
@@ -2565,9 +2571,15 @@ function makeDemo(){
  for(let t=start;t<end;t+=9e5){const d=new Date(t),wd=d.getUTCDay(),h=d.getUTCHours();if(wd===6||(wd===5&&h>=22)||(wd===0&&h<22))continue;
   if(Math.random()<.006)drift=(Math.random()-.5)*vol*.12;const o=p,c=o+drift+(Math.random()-.5)*vol*2,h1=Math.max(o,c)+Math.random()*vol*.8,l1=Math.min(o,c)-Math.random()*vol*.8;m15.push({t,o,h:h1,l:l1,c});p=c}
  const roll=dur=>{const out=[];let cur=null;for(const c of m15){const off=dur===6048e5?3*864e5+22*36e5:-2*36e5,k=Math.floor((c.t-off)/dur)*dur+off;if(!cur||cur.t!==k){cur&&out.push(cur);cur={t:k,o:c.o,h:c.h,l:c.l,c:c.c}}else{cur.h=Math.max(cur.h,c.h);cur.l=Math.min(cur.l,c.l);cur.c=c.c}}cur&&out.push(cur);return out};
- S.data={M15:m15,M30:roll(18e5),H1:roll(36e5),H2:roll(72e5),H4:roll(144e5),D:roll(864e5),W:roll(6048e5)};
+ // 1m / 5m (demo): split each 15m candle from 1 day before to 6 days after the start into 15 one-minute candles
+ const m1=[];for(const q of m15){if(q.t<S.T-864e5||q.t>S.T+6*864e5)continue;const ih=Math.floor(Math.random()*15),il=Math.floor(Math.random()*15);let o=q.o;
+  for(let k=0;k<15;k++){const tgt=k===14?q.c:o+(Math.random()-.5)*(q.h-q.l)*.35+(q.c-o)/(15-k);let c=Math.min(q.h,Math.max(q.l,tgt));
+   let h=Math.min(q.h,Math.max(o,c)+Math.random()*(q.h-q.l)*.08),l=Math.max(q.l,Math.min(o,c)-Math.random()*(q.h-q.l)*.08);if(k===ih)h=q.h;if(k===il)l=q.l;
+   m1.push({t:q.t+k*6e4,o,h:Math.max(h,o,c),l:Math.min(l,o,c),c});o=c}}
+ const roll5=[];for(const c of m1){const k=Math.floor(c.t/3e5)*3e5,cur=roll5[roll5.length-1];if(!cur||cur.t!==k)roll5.push({t:k,o:c.o,h:c.h,l:c.l,c:c.c});else{cur.h=Math.max(cur.h,c.h);cur.l=Math.min(cur.l,c.l);cur.c=c.c}}
+ S.data={M1:m1,M5:roll5,M15:m15,M30:roll(18e5),H1:roll(36e5),H2:roll(72e5),H4:roll(144e5),D:roll(864e5),W:roll(6048e5)};
 }
-const fineData=()=>{for(const k of FINE)if(S.data[k])return [k,S.data[k]];return [null,[]]};
+const fineData=(from)=>{for(const k of FINE)if(covers(k,from))return [k,S.data[k]];for(const k of FINE)if(S.data[k]&&!LOWTF.includes(k))return [k,S.data[k]];return [null,[]]};
 const bs=(a,t)=>{let lo=0,hi=a.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(a[m].t<=t){r=m;lo=m+1}else hi=m-1}return r};
 /* candles visible at the replay cursor (completed + one forming candle built from smaller time frames) */
 function revealed(tf){
@@ -2575,7 +2587,7 @@ function revealed(tf){
  const i=bs(a,S.cursor-1);if(i<0)return [];
  const last=a[i];if(last.t+dur<=S.cursor)return a.slice(0,i+1);
  const out=a.slice(0,i);
- for(const k of FINE){if(k===tf||TFS[k].dur>=dur||!S.data[k])continue;const f=S.data[k],fd=TFS[k].dur;let j=bs(f,last.t-1)+1,c=null;
+ for(const k of FINE){if(k===tf||TFS[k].dur>=dur||!covers(k,last.t))continue;const f=S.data[k],fd=TFS[k].dur;let j=bs(f,last.t-1)+1,c=null;
   for(;j<f.length&&f[j].t+fd<=S.cursor;j++){const x=f[j];if(x.t<last.t)continue;c=c?{t:last.t,o:c.o,h:Math.max(c.h,x.h),l:Math.min(c.l,x.l),c:x.c,form:1}:{t:last.t,o:x.o,h:x.h,l:x.l,c:x.c,form:1}}
   if(c)out.push(c);break}
  return out;
@@ -2664,7 +2676,7 @@ const ukHm=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-dig
 function sessOf(t){let v=sessC.get(t);if(v!==undefined)return v;if(sessC.size>20000)sessC.clear();const [h,m]=ukHm.format(new Date(t)).split(':').map(Number),x=(h%24)+m/60;
  v=(x>=8&&x<17?1:0)|(x>=13&&x<22?2:0);sessC.set(t,v);return v}
 const SESS={1:['London','rgba(41,98,255,.07)','#2962FF'],2:['New York','rgba(255,152,0,.09)','#E65100'],3:['Overlap','rgba(156,39,176,.09)','#8E24AA']};
-function drawSessions(a,b){if(!['M15','M30','H1','H2','H4'].includes(S.tf))return;const ph=plotH(),half=view.sp/2;let i=a;
+function drawSessions(a,b){if(!['M1','M5','M15','M30','H1','H2','H4'].includes(S.tf))return;const ph=plotH(),half=view.sp/2;let i=a;
  ctx.font='600 10px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
  while(i<=b){const k=sessOf(R[i].t);let j=i;while(j+1<=b&&sessOf(R[j+1].t)===k)j++;
   if(k){const x0=xOfI(i)-half+.5,x1=xOfI(j)+half-.5;   // a session bar along the bottom (no background shading)
@@ -2786,7 +2798,7 @@ function hitHandle(x,y){if(!sel)return null;for(const h of handlesOf(sel))if(Mat
 
 /* ----- positions: entry, SL and TP are checked as each new candle is revealed ----- */
 function evalPositions(prev){
- const [fk,f]=fineData();if(!fk)return;const fd=TFS[fk].dur;
+ const [fk,f]=fineData(prev);if(!fk)return;const fd=TFS[fk].dur;
  const live=draws.filter(d=>(d.type==='long'||d.type==='short')&&(d.state==='pending'||d.state==='open'));if(!live.length)return;
  let j=Math.max(0,bs(f,prev-1));
  for(;j<f.length&&f[j].t+fd<=S.cursor;j++){const c=f[j];if(c.t+fd<=prev)continue;
@@ -2800,7 +2812,8 @@ function evalPositions(prev){
 function setInfo(){const n=$b('#btInfo');if(!S.ready){n.innerHTML='<small>Press Random to start</small>';return}
  n.innerHTML=`${pl(S.pair)} <small>${fmtD(S.cursor)} UK${S.demo?' · demo prices':''}</small>`}
 function step(){if(!S.ready)return false;const a=S.data[S.tf],dur=TFS[S.tf].dur;const i=bs(a,S.cursor-1);let nxt=i>=0&&a[i].t+dur>S.cursor?a[i]:a[i+1];
- if(!nxt){stop();msg('End of the loaded history','Press Random for a new chart.',true);return false}
+ if(!nxt){if(LOWTF.includes(S.tf)&&!S.demo&&!(S.lowEnd||{})[S.tf]){extendLow(S.tf);msg('Loading…','Fetching more candles',true);return true}stop();msg('End of the loaded history','Press Random for a new chart.',true);return false}
+ if(LOWTF.includes(S.tf)&&a.length-bs(a,nxt.t)<400)extendLow(S.tf);
  const prev=S.cursor;S.cursor=nxt.t+dur;evalPositions(prev);setInfo();render();return true}
 function stop(){if(playT){clearInterval(playT);playT=null}const b=$b('#btPlay');b.textContent='Play';b.setAttribute('aria-pressed','false')}
 function msg(title,body,soft){const m=$b('#btMsg');if(!title){m.hidden=true;return}m.hidden=false;m.innerHTML=`<div><b>${title}</b>${body||''}</div>`;if(soft)setTimeout(()=>{if(m.innerHTML.includes(title))m.hidden=true},2500)}
@@ -2831,7 +2844,7 @@ async function randomStart(){
  }
 }
 async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tf)));view.off=8;view.auto=true;
- if(!S.ready)return;if(!S.data[tf]){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
+ if(!S.ready)return;if(!S.data[tf]||(LOWTF.includes(tf)&&!covers(tf))){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
 {const sp=$b('#btPair');const o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
  sp.innerHTML=`<optgroup label="Random"><option value="random">🎲 Random — major 7</option><option value="random-all">🎲 Random — all pairs</option></optgroup><optgroup label="Major 7">${PAIRS7.map(o).join('')}</optgroup><optgroup label="Other pairs">${PAIRS_ALL.slice(7).map(o).join('')}</optgroup>`;
  try{const v=localStorage.getItem('bt-pair');if(v&&[...sp.options].some(o=>o.value===v))sp.value=v}catch(e){}
