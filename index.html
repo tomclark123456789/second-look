@@ -211,7 +211,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   const btns=session?`<button type="button" class="pg-go" data-pg="up">Upgrade to Pro</button>`
    :`<button type="button" class="pg-go" data-pg="signup">Create an account</button><button type="button" class="pg-alt" data-pg="signin">Sign in</button>`;
   return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><h2>${name} is part of Pro</h2>
-   <p>Pro unlocks unlimited Tracker trades, all 6 checklists, choosing your Backtest pair and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
+   <p>Pro unlocks unlimited Tracker trades, all 6 checklists, every pair and random pairs in Backtest and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
    <p class="pg-price">${priceTxt()} · cancel any time</p><div class="pg-btns">${btns}</div>
    ${session?'':'<p class="pg-small">Already on Pro? Sign in to unlock.</p>'}</div>`}
  function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn)billing('checkout',btn);else openAuth('account','This is part of Pro — upgrade below.')}
@@ -238,7 +238,7 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
    if(lock&&xb.getAttribute('aria-pressed')==='true')document.querySelector('.pr-mode [data-mode=easy]')?.click()}
   try{window.slProChanged&&window.slProChanged()}catch(e){}}
  const PRO_MSG={expert:'Expert mode is part of Pro.',slot:'Free includes 2 trade checklists — Pro gives you all 6.',pair:'Free checklists use the main 7 pairs — Pro unlocks every pair.',
-  btpair:'Free backtesting uses random pairs — Pro lets you pick the pair.',tracker:'Saving to the Tracker is part of Pro.'};
+  btpair:'Free backtesting covers EUR/USD, GBP/USD and USD/JPY — Pro unlocks every pair and random pairs.',tracker:'Saving to the Tracker is part of Pro.'};
  window.slProLocked=()=>locked();
  window.slProGate=(feature,msg)=>{if(!locked())return true;const m=msg||PRO_MSG[feature]||'This is part of Pro.';
   openAuth(session?'account':'signin',session?m+' Upgrade below to unlock it.':m+' Sign in or create an account, then upgrade.');return false};
@@ -1734,7 +1734,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.33 · Free tracker: 3 trades a month</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.34 · Free backtest: 3 pairs</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2269,7 +2269,7 @@ render();init();
 /* ---------- Backtest replay ---------- */
 {
 const $b=s=>document.querySelector(s);
-const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f);
+const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f),BT_FREE=['EURUSD','GBPUSD','USDJPY'];
 const PAIRS7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
 const PAIRS_ALL=[...PAIRS7,'EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000}};
@@ -2543,7 +2543,7 @@ async function randomStart(){
  const ukHour=t=>+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/London'}).format(new Date(t))%24;
  for(;;){const d=new Date(min+Math.random()*(max-min));const h=8+Math.floor(Math.random()*9),m=15*Math.floor(Math.random()*4);d.setUTCHours(h,m,0,0);T=d.getTime();T-=(ukHour(T)-h)*36e5;
   const wd=new Date(T).getUTCDay(),uh=ukHour(T);if(wd>=1&&wd<=4&&uh>=8&&uh<17)break}
- const pk=proLocked('btpair')&&!$b('#btPair').value.startsWith('random')?'random':$b('#btPair').value;
+ const pk=proLocked('btpair')&&!BT_FREE.includes($b('#btPair').value)?'EURUSD':$b('#btPair').value;
  const pool=pk==='random-all'?PAIRS_ALL:PAIRS7;
  S={pair:PAIRS_ALL.includes(pk)?pk:pool[Math.floor(Math.random()*pool.length)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
  view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
@@ -2563,10 +2563,11 @@ async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf
 {const sp=$b('#btPair');const o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
  sp.innerHTML=`<optgroup label="Random"><option value="random">🎲 Random — main 7</option><option value="random-all">🎲 Random — all pairs</option></optgroup><optgroup label="Main 7">${PAIRS7.map(o).join('')}</optgroup><optgroup label="Other pairs">${PAIRS_ALL.slice(7).map(o).join('')}</optgroup>`;
  try{const v=localStorage.getItem('bt-pair');if(v&&[...sp.options].some(o=>o.value===v))sp.value=v}catch(e){}
- let last=sp.value;const isRand=v=>v.startsWith('random');
- window.__btPairDeco=()=>{const lk=proLocked('btpair');sp.querySelectorAll('option').forEach(o=>{if(isRand(o.value))return;const b=o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=lk?b+'  🔒 Pro':b});
-  if(lk&&!isRand(sp.value)){sp.value='random';last='random'}};window.__btPairDeco();
- sp.onchange=()=>{if(!isRand(sp.value)&&proLocked('btpair')&&!proGate('btpair')){sp.value=last;return}last=sp.value;try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
+ let last=sp.value;const LBL={random:'🎲 Random — main 7','random-all':'🎲 Random — all pairs'};
+ // Free: EUR/USD, GBP/USD and USD/JPY only; the random options and every other pair are Pro
+ window.__btPairDeco=()=>{const lk=proLocked('btpair');sp.querySelectorAll('option').forEach(o=>{const b=LBL[o.value]||o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=lk&&!BT_FREE.includes(o.value)?b+'  🔒 Pro':b});
+  if(lk&&!BT_FREE.includes(sp.value)){sp.value='EURUSD';last='EURUSD'}};window.__btPairDeco();
+ sp.onchange=()=>{if(!BT_FREE.includes(sp.value)&&proLocked('btpair')&&!proGate('btpair')){sp.value=last;return}last=sp.value;try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
 $b('#btRandom').onclick=randomStart;
 const saveOpt=()=>{try{localStorage.setItem('bt-opts',JSON.stringify(opt))}catch(e){}};
 const syncOpt=()=>{$b('#btNoGap').setAttribute('aria-pressed',String(opt.nogap));$b('#btEma').setAttribute('aria-pressed',String(opt.ema));$b('#btStruct').setAttribute('aria-pressed',String(opt.st))};syncOpt();
