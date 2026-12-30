@@ -595,6 +595,11 @@ textarea{min-height:84px;resize:vertical}
 #v-tracker .tkkey i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
 #v-tracker .tklists{display:grid;gap:20px;margin-top:24px}
 #v-tracker .tklists h2{font-size:22px;margin:0 0 10px}
+#v-tracker .tkreview{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+#v-tracker .tkreview h2{font-size:22px;margin:0 0 4px}
+#v-tracker .tkrevsub{margin:0 0 12px;color:var(--mute);font-size:14px}
+#v-tracker .tkreview textarea{min-height:160px;line-height:1.6}
+#v-tracker .tkrevst{margin:6px 0 0;font-size:13px;color:var(--mute);min-height:18px}
 #v-tracker .tkot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:5px solid #6B7280;border-radius:10px;padding:10px 12px;margin-bottom:8px}
 #v-tracker .tkot small{display:block;color:var(--mute);font-size:13px}
 #v-tracker .tkempty{color:var(--mute);font-size:14px}
@@ -661,6 +666,12 @@ textarea{min-height:84px;resize:vertical}
 <div class="tklists">
  <div><h2>Running trades</h2><div id="tkOpen"></div></div>
  <div><h2>History</h2><div id="tkHist"></div></div>
+</div>
+<div class="tkreview">
+ <h2 id="tkRevHd">Review the month</h2>
+ <p class="tkrevsub">What went well, what didn't, and what you'll change next month. Saved for each month — go back to any month to read it.</p>
+ <textarea id="tkReview" rows="7" aria-labelledby="tkRevHd" placeholder="• "></textarea>
+ <p class="tkrevst" id="tkRevSt" aria-live="polite"></p>
 </div>
 <dialog id="tkDlg"><form id="tkFrm" novalidate>
  <h2 id="tkTitle">New trade</h2>
@@ -1716,7 +1727,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.27 · choose the backtest pair</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.28 · month review & all pairs</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1944,7 +1955,8 @@ drawRules();drawJournal();
 const TK='sl-trades-v1',NSLOT=6;const padSlots=a=>{const o=a.slice(0,NSLOT).map(x=>({pair:String(x&&x.pair||'EURUSD'),ticks:x&&x.ticks&&typeof x.ticks==='object'?x.ticks:{}}));while(o.length<NSLOT)o.push({pair:'EURUSD',ticks:{}});return o;};let slots=padSlots([]),slot=0;
 try{const v=JSON.parse(localStorage.getItem(TK)||'null');if(v&&Array.isArray(v.slots)&&v.slots.length){slots=padSlots(v.slots);slot=Math.min(NSLOT-1,Math.max(0,+v.slot||0))}}catch(e){}
 const TPAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
-$('#tPair').innerHTML=TPAIRS.map(p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`).join('');
+{const M7=TPAIRS.slice(0,7),o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
+ $('#tPair').innerHTML=`<optgroup label="Main 7">${M7.map(o).join('')}</optgroup><optgroup label="Other pairs">${TPAIRS.slice(7).map(o).join('')}</optgroup>`;}
 const ruleId=(r,i)=>r.id||('i'+i);
 function slotScore(sl){let got=0;const miss=[];rules.forEach((r,i)=>{const v=sl.ticks[ruleId(r,i)];const met=r.choice?r.choice.includes(v):v===true;if(met)got+=(+r.w||0);else if(r.req)miss.push(r.t)});return {pct:Math.round(got),miss};}
 let saveT=null;function saveTrades(){try{localStorage.setItem(TK,JSON.stringify({slots,slot}))}catch(e){}
@@ -2046,6 +2058,8 @@ let btMode=false;const mine=()=>trades.filter(t=>!!t.bt===btMode);
 let trades=[],editing=null,view=new Date();view.setDate(1);
 let put=async()=>{},drop=async()=>{};
 const LS='trade-tracker-v1';
+let monthGet=async k=>{try{return (JSON.parse(localStorage.getItem('tk-months')||'{}'))[k]||''}catch(e){return ''}},
+ monthSet=async(k,v)=>{try{const o=JSON.parse(localStorage.getItem('tk-months')||'{}');if(v)o[k]=v;else delete o[k];localStorage.setItem('tk-months',JSON.stringify(o))}catch(e){}};
 function useLocal(msg){
  try{trades=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){trades=[]}
  const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(trades))}catch(e){}};
@@ -2060,6 +2074,10 @@ async function init(){
   if(!db||!uid)return useLocal('Saving in this browser only — sign in to keep trades across devices.');
   const c=db.collection('data/users/'+uid+'/lists/tracker');
   const sc=db.collection('data/users/'+uid+'/lists/tracker-shots');
+  const mc=db.collection('data/users/'+uid+'/lists/tracker-months');
+  monthGet=async k=>{const d=await mc.doc(k).get();return d.exists?(d.data().notes||''):''};
+  monthSet=async(k,v)=>{if(v)await mc.doc(k).set({notes:v,updated:Date.now()});else await mc.doc(k).delete().catch(()=>{})};
+  if(window.__revReady)loadReview(true);
   const SK=['entry','m15','h4','d1'];
   window.__tkShotStore(async id=>{const o={};await Promise.all(SK.map(async k=>{const d=await sc.doc(id+'-'+k).get();if(d.exists&&d.data().img)o[k]=d.data().img}));return o},
    async(id,o)=>{for(const k of SK){if(o[k])await sc.doc(id+'-'+k).set({img:o[k],trade:id});else await sc.doc(id+'-'+k).delete().catch(()=>{})}},
@@ -2082,7 +2100,7 @@ function stats(){   // stats for the month shown on the calendar: a new month st
  $t('#tkStatHd').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+(btMode?' · backtest':'');
  $t('#tkStats').innerHTML=cells.map(([k,v,c])=>`<div><span class="num ${c}">${esc(v)}</span><small>${k}</small></div>`).join('');
 }
-function cal(){stats();
+function cal(){stats();if(window.__revReady)loadReview();
  const y=view.getFullYear(),m=view.getMonth();
  $t('#tkMonth').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
  const off=(new Date(y,m,1).getDay()+6)%7,weeks=Math.ceil((off+new Date(y,m+1,0).getDate())/7);
@@ -2135,6 +2153,19 @@ function bulletify(ta){
   put((onBullet?'':B)+lines.join('\n'+B),a,ta.selectionEnd)});
 }
 ['notes','ncon','signal','post','pcon'].forEach(k=>bulletify(F(k)));
+/* review the month: one note per calendar month (separate for live and backtest) */
+const revTa=$t('#tkReview'),revKey=()=>(btMode?'bt-':'live-')+view.getFullYear()+'-'+String(view.getMonth()+1).padStart(2,'0');
+let revLoaded='',revTimer=null,revFor='';
+bulletify(revTa);
+async function loadReview(force){const k=revKey();if(!force&&k===revFor)return;
+ if(revTimer){clearTimeout(revTimer);revTimer=null;await saveReview()}
+ revFor=k;$t('#tkRevHd').textContent='Review the month — '+view.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const v=await monthGet(k).catch(()=>'');if(revFor!==k)return;revLoaded=v;if(document.activeElement!==revTa||force)revTa.value=v;$t('#tkRevSt').textContent=''}
+async function saveReview(){const k=revFor,v=cleanNotes(revTa.value);if(v===revLoaded)return;
+ try{await monthSet(k,v);revLoaded=v;$t('#tkRevSt').textContent='Saved'}catch(e){$t('#tkRevSt').textContent='Couldn’t save — check your connection'}}
+revTa.addEventListener('input',()=>{$t('#tkRevSt').textContent='Saving…';clearTimeout(revTimer);revTimer=setTimeout(()=>{revTimer=null;saveReview()},700)});
+revTa.addEventListener('blur',()=>{if(revTimer){clearTimeout(revTimer);revTimer=null;saveReview()}});
+window.__revReady=true;loadReview(true);
 /* screenshots: stored separately from the trade so the calendar stays fast */
 const SHOT=[['m15','15/30 min'],['h4','4 hour'],['d1','Daily']],SHOTE=[['entry','15/30']];let shots={},shotsDirty=false,shotLoad=0;
 let getShots=async id=>{try{return JSON.parse(localStorage.getItem('tt-shots:'+id)||'{}')}catch(e){return {}}};
@@ -2161,7 +2192,7 @@ function openTrade(id,day){
  const t=trades.find(x=>x.id===id);editing=t?{...t}:null;delArm=false;$t('#tkErr').textContent='';
  $t('#tkTitle').textContent=t?`${pairLabel(t.pair)} ${t.dir==='buy'?'buy':'sell'}`:'New trade';
  const ps=F('pair');ps.querySelectorAll('.extra').forEach(o=>o.remove());if(t?.pair&&![...ps.options].some(o=>o.value===t.pair)){const o=new Option(pairLabel(t.pair),t.pair);o.className='extra';ps.add(o)}
- ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||day||today();
+ if(t?.pair&&![...ps.options].some(x=>x.value===t.pair))ps.add(new Option(pairLabel(t.pair),t.pair));ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||day||today();
  F('risk').value=t?.risk??1.5;F('rk').value=t?.rk??1;F('rr').value=t?.rr??2;syncRR();F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
  const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
  $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
@@ -2214,6 +2245,7 @@ render();init();
 {
 const $b=s=>document.querySelector(s);
 const PAIRS7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
+const PAIRS_ALL=[...PAIRS7,'EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000}};
 const FINE=['M15','M30','H1','H2','H4','D','W'];
 const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
@@ -2246,7 +2278,7 @@ async function fetchTF(tf){
 function load(tf){if(S.data[tf])return Promise.resolve();if(!S.loading[tf])S.loading[tf]=fetchTF(tf).finally(()=>{delete S.loading[tf]});return S.loading[tf]}
 /* demo: random walk on 15m, rolled up into the other time frames */
 function makeDemo(){
- const start=S.T-3*365*864e5,end=S.T+130*864e5,m15=[];let p={EURUSD:1.1,GBPUSD:1.27,USDJPY:142,USDCHF:.91,AUDUSD:.67,USDCAD:1.35,NZDUSD:.61}[S.pair];
+ const start=S.T-3*365*864e5,end=S.T+130*864e5,m15=[];let p={EURUSD:1.1,GBPUSD:1.27,USDJPY:142,USDCHF:.91,AUDUSD:.67,USDCAD:1.35,NZDUSD:.61,EURGBP:.86,EURJPY:156,GBPJPY:182,AUDJPY:96,CADJPY:106,CHFJPY:160,NZDJPY:88,EURAUD:1.64,EURCAD:1.48,EURCHF:.96,EURNZD:1.79,GBPAUD:1.9,GBPCAD:1.72,GBPCHF:1.12,GBPNZD:2.08,AUDCAD:.9,AUDCHF:.59,AUDNZD:1.09,CADCHF:.65,NZDCAD:.82,NZDCHF:.54}[S.pair]||(/JPY/.test(S.pair)?120:1);
  let drift=0;const vol=p*0.00065;
  for(let t=start;t<end;t+=9e5){const d=new Date(t),wd=d.getUTCDay(),h=d.getUTCHours();if(wd===6||(wd===5&&h>=22)||(wd===0&&h<22))continue;
   if(Math.random()<.006)drift=(Math.random()-.5)*vol*.12;const o=p,c=o+drift+(Math.random()-.5)*vol*2,h1=Math.max(o,c)+Math.random()*vol*.8,l1=Math.min(o,c)-Math.random()*vol*.8;m15.push({t,o,h:h1,l:l1,c});p=c}
@@ -2486,7 +2518,8 @@ async function randomStart(){
  for(;;){const d=new Date(min+Math.random()*(max-min));const h=8+Math.floor(Math.random()*9),m=15*Math.floor(Math.random()*4);d.setUTCHours(h,m,0,0);T=d.getTime();T-=(ukHour(T)-h)*36e5;
   const wd=new Date(T).getUTCDay(),uh=ukHour(T);if(wd>=1&&wd<=4&&uh>=8&&uh<17)break}
  const pk=$b('#btPair').value;
- S={pair:PAIRS7.includes(pk)?pk:PAIRS7[Math.floor(Math.random()*7)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
+ const pool=pk==='random-all'?PAIRS_ALL:PAIRS7;
+ S={pair:PAIRS_ALL.includes(pk)?pk:pool[Math.floor(Math.random()*pool.length)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
  view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
  try{
   if(S.demo)makeDemo();
@@ -2501,7 +2534,8 @@ async function randomStart(){
 }
 async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tf)));view.off=8;view.auto=true;
  if(!S.ready)return;if(!S.data[tf]){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
-{const sp=$b('#btPair');sp.innerHTML='<option value="random">🎲 Random pair</option>'+PAIRS7.map(p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`).join('');
+{const sp=$b('#btPair');const o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
+ sp.innerHTML=`<optgroup label="Random"><option value="random">🎲 Random — main 7</option><option value="random-all">🎲 Random — all pairs</option></optgroup><optgroup label="Main 7">${PAIRS7.map(o).join('')}</optgroup><optgroup label="Other pairs">${PAIRS_ALL.slice(7).map(o).join('')}</optgroup>`;
  try{const v=localStorage.getItem('bt-pair');if(v&&[...sp.options].some(o=>o.value===v))sp.value=v}catch(e){}
  sp.onchange=()=>{try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
 $b('#btRandom').onclick=randomStart;
