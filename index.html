@@ -277,6 +277,7 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
  const PRO_MSG={expert:'Expert mode is part of Pro.',slot:'Free includes 2 trade checklists — Pro gives you all 6.',pair:'Free checklists use the major 7 pairs — Pro unlocks every pair.',
   report:'Monthly AI reports are part of Pro.',btpair:'Free backtesting covers EUR/USD, GBP/USD and USD/JPY — Pro unlocks every pair and random pairs.',tracker:'Saving to the Tracker is part of Pro.'};
  window.slProLocked=()=>locked();
+ window.slOpenAuth=(m,n)=>openAuth(m,n);
  window.slProGate=(feature,msg)=>{if(!locked())return true;const m=msg||PRO_MSG[feature]||'This is part of Pro.';
   openAuth(session?'account':'signin',session?m+' Upgrade below to unlock it.':m+' Sign in or create an account, then upgrade.');return false};
  // price history for the Backtest is Pro-only on the server too, so send the sign-in with it
@@ -1839,7 +1840,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.40 · session bar</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.41 · backtest sign-in message</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2741,6 +2742,10 @@ async function randomStart(){
   S.ready=true;msg(null);setInfo();resize();
  }catch(e){
   S.ready=false;render();
+  if(e.code==='login'){   // the website needs a (free) account for real prices
+   msg('Sign in to backtest','Backtesting on real price history is free — you just need an account.<br><br><button type="button" class="btb go" id="btSignup" style="pointer-events:auto">Create a free account</button> <button type="button" class="btb" id="btSignin" style="pointer-events:auto">Sign in</button><br><br><button type="button" class="btb" id="btDemo" style="pointer-events:auto">Try with demo prices</button>');
+   const au=m=>()=>window.slOpenAuth?window.slOpenAuth(m,m==='signin'?'Sign in to backtest on real prices.':''):null;
+   const su=$b('#btSignup'),si=$b('#btSignin'),dm=$b('#btDemo');if(su)su.onclick=au('signup');if(si)si.onclick=au('signin');if(dm)dm.onclick=()=>{S.forceDemo=true;randomStart()};return}
   msg(e.code==='nodata'||e instanceof TypeError||/Failed|JSON|404/.test(e.message)?'Price history isn’t connected yet':'Couldn’t load prices',
    (e.code==='nodata'?'Add your OANDA API key in Vercel to backtest on real prices.':'Check your connection and try again.')+`<br><br><button type="button" class="btb go" id="btDemo" style="pointer-events:auto">Try with demo prices</button>`);
   const b=$b('#btDemo');if(b)b.onclick=()=>{S.forceDemo=true;randomStart()};
