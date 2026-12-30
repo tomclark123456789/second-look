@@ -69,6 +69,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sh-in{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--ink)}.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .sh-img img{width:100%;border-radius:12px;display:block;aspect-ratio:1080/1350;background:#0F1218}.sh-opt{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;color:var(--mute)}
 .sh-btns{display:flex;gap:10px}.sh-btns .go{width:auto;padding:0 22px;margin:0}.sh-btns [hidden]{display:none}.sh-msg{margin:8px 0 0;font-size:13px;color:var(--mute);min-height:18px}
+#v-tracker .tkday{position:relative}
+#v-tracker .tkai{position:absolute;top:3px;right:4px;z-index:3;display:inline-flex;align-items:center;gap:2px;padding:2px 7px;border-radius:999px;border:1px solid rgba(167,139,250,.55);background:rgba(167,139,250,.16);color:#C4B5FD;font:inherit;font-size:11px;font-weight:700;cursor:pointer;line-height:1.4}
+#v-tracker .tkai i{font-style:normal}#v-tracker .tkai.soon{opacity:.55;filter:grayscale(.6)}#v-tracker .tkai:hover{background:rgba(167,139,250,.28)}
+@media(max-width:600px){#v-tracker .tkai i{display:none}#v-tracker .tkai{padding:1px 6px;top:2px;right:2px}}
+#v-tracker .tkrep.flash .rp,#v-tracker .tkrep.flash .rp-cta{animation:rpflash 1.4s ease}@keyframes rpflash{0%,60%{box-shadow:0 0 0 3px rgba(167,139,250,.7)}100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}}
 </style>
 </head>
 <body>
@@ -1857,7 +1862,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.44 · report headline tone</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.45 · AI report on the calendar</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2265,7 +2270,7 @@ function cal(){stats();if(window.__revReady)loadReview();
   const ds=[...Array(7)].map((_,i)=>new Date(y,m,1-off+w*7+i)),a=iso(ds[0]),b=iso(ds[6]);
   const segs=vis.filter(t=>t.entry<=b&&endOf(t)>=a),lanes=segs.length?Math.max(...segs.map(t=>t._lane))+1:0;
   html+=`<div class="tkwk" style="grid-template-rows:26px ${lanes?`repeat(${lanes},24px) `:''}minmax(22px,auto)">`+
-   ds.map((d,i)=>{const di=iso(d),ok=di<=td;return `<div class="tkday${d.getMonth()!==m?' out':''}${di===td?' now':''}${ok?' pick':''}" style="grid-column:${i+1}"${ok?` data-day="${di}" title="Log a trade on ${esc(nice(di))}"`:''}><span>${d.getDate()}</span></div>`}).join('')+
+   ds.map((d,i)=>{const di=iso(d),ok=di<=td;return `<div class="tkday${d.getMonth()!==m?' out':''}${di===td?' now':''}${ok?' pick':''}" style="grid-column:${i+1}"${ok?` data-day="${di}" title="Log a trade on ${esc(nice(di))}"`:''}><span>${d.getDate()}</span>${d.getMonth()===m&&di===iso(new Date(y,m+1,0))?`<button type="button" class="tkai${ok?'':' soon'}" title="${ok?'Monthly AI report — open it below':'Monthly AI report unlocks today'}"><b>✦</b><i> AI report</i></button>`:''}</div>`}).join('')+
    segs.map(t=>{const e=endOf(t),s0=t.entry<a?a:t.entry,e0=e>b?b:e,c=days(a,s0),span=days(s0,e0);
     const cls=t.status+(t.entry<a?' cl':'')+(e>b?' cr':'');
     const lab=`${pairLabel(t.pair)} ${t.dir==='buy'?'▲':'▼'}${t.status==='win'?' +'+rOf(t)+'R':t.status==='loss'?' −1R':''}`;
@@ -2282,6 +2287,9 @@ function lists(){
   :'<p class="tkempty">Closed trades show up here once they hit TP or SL.</p>';
 }
 const dlg=$t('#tkDlg'),F=k=>$t('#tk-'+k);let delArm=false;
+// the "AI report" marker on the last day of the month jumps to the report under the month review
+$t('#tkWeeks').addEventListener('click',e=>{const b=e.target.closest('.tkai');if(!b)return;e.stopPropagation();e.preventDefault();
+ const r=$t('#tkRep');if(!r)return;r.scrollIntoView({behavior:'smooth',block:'center'});r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')},true);
 F('clfrom').addEventListener('change',e=>{if(e.target.value!=='')F('cl').value=e.target.value});
 function syncRR(){const rk=+F('rk').value>0?+F('rk').value:1,rw=+F('rr').value||0,x=Math.round(rw/rk*100)/100;
  $t('#tkRRline').textContent=`Risk ${rk} : Reward ${rw} — a win is +${x}R, a loss is −1R`}
