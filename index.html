@@ -55,6 +55,14 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .rp-ov{font-size:16px}.rp section h4{margin:16px 0 6px;font-size:15px}.rp section p,.rp section ul{margin:0;color:var(--ink)}.rp section ul{padding-left:20px}.rp section li{margin:3px 0}
 .rp-rule{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(22,163,74,.12);border:1px solid rgba(22,163,74,.4)}.rp-rule b{display:block;margin-bottom:2px;color:#4ADE80}
 .rp-foot{margin:14px 0 0;color:var(--mute);font-size:12px}.rp-err{color:#F87171;margin:8px 0 0}
+.dc-h3,.dc-hist h3{margin:22px 0 10px;font-size:18px}.dc-rev{display:grid;gap:10px}
+.dc-ri{padding:12px 14px;border-radius:12px;background:var(--panel2);border-left:3px solid var(--line)}.dc-ri.ok{border-left-color:#16A34A}.dc-ri.no{border-left-color:#DC2626}
+.dc-ri .g{color:#4ADE80}.dc-ri .r{color:#F87171}.dc-rq{margin:0 0 6px;font-weight:600}.dc-ri ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.dc-ri li{padding:6px 10px;border-radius:8px;font-size:14px;color:var(--mute)}.dc-ri li.right{background:rgba(22,163,74,.15);color:var(--ink)}.dc-ri li.picked{background:rgba(220,38,38,.14);color:var(--ink)}.dc-ri li small{color:var(--mute)}
+.dc-rw{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.dc-day{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}.dc-day.on{padding-bottom:10px}.dc-day .dc-rev{padding:0 10px}
+.dc-dayb{display:flex;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 14px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.dc-dayb span{flex:1}.dc-dayb i{font-style:normal;color:#C4B5FD;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -1626,24 +1634,36 @@ document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target
  function todaysSet(day){const r=rng(+day.replace(/-/g,'')),pick=(lvl,n)=>{const all=[];DQ[lvl].forEach(sec=>QZ[sec].forEach((q,i)=>all.push({sec,i,lvl})));const out=[];while(out.length<n&&all.length)out.push(all.splice(Math.floor(r()*all.length),1)[0]);return out};
   return [...pick('easy',3),...pick('hard',2),...pick('expert',1)].map(x=>{const q=QZ[x.sec][x.i],ord=q[1].map((_,k)=>k);for(let k=ord.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[ord[k],ord[j]]=[ord[j],ord[k]]}
    return {...x,q:q[0],opts:ord.map(k=>q[1][k]),ans:ord.indexOf(q[2]),why:q[3]}})}
- let D;const load=()=>{try{D=JSON.parse(localStorage.getItem('sl-daily')||'{}')}catch(e){D={}}const t=ukDay();if(D.day!==t){D={...D,day:t,qa:[],pa:[],done:false,cur:null}}};
+ let D;const load=()=>{try{D=JSON.parse(localStorage.getItem('sl-daily')||'{}')}catch(e){D={}}const t=ukDay();if(D.day!==t){D={...D,day:t,qa:[],picks:[],pa:[],done:false,cur:null}}D.picks=D.picks||[];D.hist=D.hist||{};if(D.done&&!D.hist[D.day])D.hist[D.day]={qa:D.qa,picks:D.picks,pa:D.pa}};
  const save=()=>{try{localStorage.setItem('sl-daily',JSON.stringify(D))}catch(e){}};load();
  const MODES=['easy','hard','expert'],LV={easy:'Easy',hard:'Hard',expert:'Expert'},box=()=>document.getElementById('dcBox');
  let prev=null;   // the player's own Spot the pattern mode, restored afterwards
- function finish(){if(D.done)return;D.done=true;const y=ukDay(new Date(Date.now()-864e5));D.streak=D.last===y?(D.streak||0)+1:D.last===D.day?(D.streak||1):1;D.last=D.day;D.best=Math.max(D.best||0,D.streak);save()}
+ function finish(){if(D.done)return;D.done=true;D.hist=D.hist||{};D.hist[D.day]={qa:D.qa.slice(),picks:(D.picks||[]).slice(),pa:D.pa.slice()};{const ks=Object.keys(D.hist).sort();while(ks.length>90)delete D.hist[ks.shift()]}const y=ukDay(new Date(Date.now()-864e5));D.streak=D.last===y?(D.streak||0)+1:D.last===D.day?(D.streak||1):1;D.last=D.day;D.best=Math.max(D.best||0,D.streak);save()}
  function badge(){const t=document.getElementById('dcTab');if(t)t.hidden=!!D.done}
+ let openDay=null;
+ const fmtDay=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+ function reviewHTML(day,h){const set=todaysSet(day);
+  return `<div class="dc-rev">${set.map((x,i)=>{const pick=h.picks?h.picks[i]:undefined,ok=h.qa[i];
+   return `<div class="dc-ri ${ok?'ok':'no'}"><p class="dc-k">Question ${i+1} · <span class="dc-lv ${x.lvl}">${LV[x.lvl]}</span> · ${ok?'<b class="g">Correct</b>':'<b class="r">Wrong</b>'}</p><p class="dc-rq">${x.q}</p>
+    <ul>${x.opts.map((o,k)=>`<li class="${k===x.ans?'right':k===pick&&!ok?'picked':''}">${k===x.ans?'✓ ':k===pick&&!ok?'✗ ':''}${o}${k===pick?' <small>(your answer)</small>':''}</li>`).join('')}</ul>
+    <p class="dc-rw">${x.why}</p></div>`}).join('')}
+   <div class="dc-ri"><p class="dc-k">Spot the pattern</p><ul class="dc-pr">${MODES.map((m,i)=>`<li class="${h.pa[i]?'right':'picked'}">${h.pa[i]?'✓':'✗'} Round ${i+1} · ${LV[m]}</li>`).join('')}</ul><p class="dc-rw">Pattern charts are made fresh each time, so they can't be shown again — practise more in Learn › Spot the pattern.</p></div></div>`}
+ function historyHTML(){const days=Object.keys(D.hist||{}).filter(d=>d!==D.day).sort().reverse().slice(0,30);
+  if(!days.length)return '';
+  return `<div class="dc-hist"><h3>Previous days</h3>${days.map(d=>{const h=D.hist[d],sc=h.qa.filter(Boolean).length+h.pa.filter(Boolean).length,on=openDay===d;
+   return `<div class="dc-day ${on?'on':''}"><button type="button" class="dc-dayb" data-day="${d}" aria-expanded="${on}"><span>${fmtDay(d)}</span><b>${sc}/9</b><i>${on?'Hide':'See answers'}</i></button>${on?reviewHTML(d,h):''}</div>`}).join('')}</div>`}
  function render(){load();const el=box();if(!el)return;badge();const set=todaysSet(D.day);
   const head=`<div class="dc-top"><div><b>${new Date(D.day+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</b><small>Streak: ${D.done||D.last===ukDay(new Date(Date.now()-864e5))?(D.streak||0):0} day${(D.streak||0)===1?'':'s'} · best ${D.best||0}</small></div>
    <div class="dc-steps">${set.map((x,i)=>`<i class="${i<D.qa.length?(D.qa[i]?'ok':'no'):i===D.qa.length&&!D.done?'cur':''}" title="Question ${i+1}"></i>`).join('')}<span></span>${MODES.map((m,i)=>`<i class="pat ${i<D.pa.length?(D.pa[i]?'ok':'no'):D.qa.length>=6&&i===D.pa.length&&!D.done?'cur':''}" title="Pattern ${i+1}"></i>`).join('')}</div></div>`;
   if(D.done){const sc=D.qa.filter(Boolean).length+D.pa.filter(Boolean).length;
-   el.innerHTML=head+`<div class="dc-end"><div class="dc-score">${sc}<small>/9</small></div><p><b>${sc>=8?'Brilliant.':sc>=6?'Nice work.':sc>=4?'Good effort.':'Keep at it.'}</b> Quiz ${D.qa.filter(Boolean).length}/6 · patterns ${D.pa.filter(Boolean).length}/3. A new challenge unlocks at midnight (UK time).</p></div>`;return}
+   el.innerHTML=head+`<div class="dc-end"><div class="dc-score">${sc}<small>/9</small></div><p><b>${sc>=8?'Brilliant.':sc>=6?'Nice work.':sc>=4?'Good effort.':'Keep at it.'}</b> Quiz ${D.qa.filter(Boolean).length}/6 · patterns ${D.pa.filter(Boolean).length}/3. A new challenge unlocks at midnight (UK time).</p></div><h3 class="dc-h3">Today's answers</h3>${reviewHTML(D.day,{qa:D.qa,picks:D.picks,pa:D.pa})}${historyHTML()}`;return}
   if(D.qa.length<6){const i=D.qa.length,x=set[i],answered=D.cur&&D.cur.i===i;
    el.innerHTML=head+`<p class="dc-k">Question ${i+1} of 6 · <span class="dc-lv ${x.lvl}">${LV[x.lvl]}</span></p><h3 class="dc-q">${x.q}</h3>
     <div class="dc-opts">${x.opts.map((o,k)=>`<button type="button" data-o="${k}" class="${answered?(k===x.ans?'ok':k===D.cur.pick?'no':''):''}" ${answered?'disabled':''}>${o}</button>`).join('')}</div>
-    ${answered?`<div class="dc-why ${D.cur.pick===x.ans?'ok':'no'}"><b>${D.cur.pick===x.ans?'Correct.':'Not quite.'}</b> ${x.why}</div><button type="button" class="go dc-next" id="dcNext">${i<5?'Next question':'On to Spot the pattern'} →</button>`:''}`;return}
+    ${answered?`<div class="dc-why ${D.cur.pick===x.ans?'ok':'no'}"><b>${D.cur.pick===x.ans?'Correct.':'Not quite.'}</b> ${x.why}</div><button type="button" class="go dc-next" id="dcNext">${i<5?'Next question':'On to Spot the pattern'} →</button>`:''}${historyHTML()}`;return}
   const k=D.pa.length,m=MODES[k];
   el.innerHTML=head+`<p class="dc-k">Part 2 · Spot the pattern</p><h3 class="dc-q">Round ${k+1} of 3 — <span class="dc-lv ${m}">${LV[m]}</span></h3><p class="muted">You'll get a fresh chart in Spot the pattern. ${m==='expert'?'Expert rounds have you mark structure, areas or necklines — Expert is free in the daily challenge.':'Tap the pattern it asks for.'}</p>
-   <button type="button" class="go dc-next" id="dcPlay">Start round ${k+1} →</button>`}
+   <button type="button" class="go dc-next" id="dcPlay">Start round ${k+1} →</button>${historyHTML()}`}
  function banner(){const b=document.getElementById('dcBanner');if(!b)return;const r=window.__dcRound;
   if(!r){b.classList.add('hide');return}b.classList.remove('hide');const k=D.pa.length;
   b.innerHTML=r.answered?`<b>Daily challenge</b><span>Round ${r.n} of 3 ${r.ok?'— correct ✓':'— not this time'}</span><button type="button" class="go" id="dcCont">${k<3?'Next round →':'See your result →'}</button>`
@@ -1653,7 +1673,8 @@ document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target
  window.__dcPat=ok=>{const r=window.__dcRound;if(!r||r.answered)return;r.answered=true;r.ok=ok;load();if(D.pa.length<3)D.pa.push(!!ok);if(D.pa.length>=3)finish();save();banner();badge()};
  document.addEventListener('click',e=>{
   const o=e.target.closest('#dcBox [data-o]');if(o){load();const i=D.qa.length,x=todaysSet(D.day)[i];if(D.cur&&D.cur.i===i)return;D.cur={i,pick:+o.dataset.o};save();render();return}
-  if(e.target.closest('#dcNext')){load();if(D.cur&&D.cur.i===D.qa.length){const x=todaysSet(D.day)[D.qa.length];D.qa.push(D.cur.pick===x.ans);D.cur=null;save()}render();return}
+  if(e.target.closest('#dcNext')){load();if(D.cur&&D.cur.i===D.qa.length){const x=todaysSet(D.day)[D.qa.length];D.qa.push(D.cur.pick===x.ans);(D.picks=D.picks||[]).push(D.cur.pick);D.cur=null;save()}render();return}
+  const dy=e.target.closest('#dcBox [data-day]');if(dy){openDay=openDay===dy.dataset.day?null:dy.dataset.day;render();return}
   if(e.target.closest('#dcPlay')){startRound();return}
   if(e.target.closest('#dcCont')){const k=D.pa.length;if(k<3)startRound();else{endRounds();location.hash='#daily';render()}return}
   if(e.target.closest('#dcQuit')){endRounds();location.hash='#daily';render()}});
@@ -1813,7 +1834,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.37 · Daily challenge tab</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.38 · daily challenge answers & history</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
