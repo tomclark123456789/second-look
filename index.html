@@ -447,6 +447,7 @@ nav a[aria-current=page]{background:var(--panel2);color:var(--ink)}
 label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--mute)}
 input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:16px}
 textarea{min-height:84px;resize:vertical}
+.rr .rrin{display:flex;align-items:center;gap:6px;font-family:inherit;color:var(--ink)}.rr .rrin input{width:72px;text-align:right;font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .rr{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--panel2);margin-top:12px;font-size:14px}
 .rr b{font-family:'Space Grotesk';font-size:20px}
 .go{width:100%;margin-top:16px;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:17px;transition:background .15s}
@@ -479,7 +480,7 @@ textarea{min-height:84px;resize:vertical}
 <label class="f closedonly hide">Result in R<input type="number" step="any" id="resR" placeholder="e.g. 2 or -1"></label>
 <label class="f full">Why this trade? Your reasoning<textarea id="notes" placeholder="Daily and 4H bullish, re-test of the 4H zone, bullish engulfing on the 30m…"></textarea></label>
 </div>
-<div class="rr"><span class="muted">Planned risk : reward</span><b id="rrv">—</b></div>
+<div class="rr"><label for="rrIn" class="muted">Planned risk : reward</label><b class="rrin">1 : <input type="number" id="rrIn" step="any" min="0" inputmode="decimal" placeholder="2" aria-label="Planned reward for 1 risk"></b></div>
 <label class="mk"><input type="checkbox" id="markup"><span><b>Mark up my chart</b><small>The AI draws the structure, areas of interest, pattern and levels on your screenshots. On potential entries it also suggests a stop loss and take profit. Leave off for the written analysis only.</small></span></label>
 <button class="go" id="go" type="submit">Analyse trade</button>
 <p class="muted small" id="aiNote" style="margin:10px 0 0">Screenshots are sent for this review only and are not saved. Only the written breakdown goes into your journal.</p>
@@ -1875,7 +1876,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.48 · Review wait note</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.49 · Type your own R:R</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1930,8 +1931,12 @@ document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];
 
 /* R:R */
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null};
-function rr(){const e=num('#entry'),s=num('#stop'),t=num('#tp');if(e==null||s==null||t==null||e===s)return null;return Math.abs(t-e)/Math.abs(e-s)}
-['#entry','#stop','#tp'].forEach(id=>$(id).addEventListener('input',()=>{const r=rr();$('#rrv').textContent=r?('1 : '+r.toFixed(2)):'—'}));
+// planned R:R — typed in, or worked out from entry / stop / take profit (typing your own number takes priority)
+function rrCalc(){const e=num('#entry'),s=num('#stop'),t=num('#tp');if(e==null||s==null||t==null||e===s)return null;return Math.abs(t-e)/Math.abs(e-s)}
+let rrManual=false;
+function rr(){const v=parseFloat($('#rrIn').value);return v>0?v:rrCalc()}
+$('#rrIn').addEventListener('input',()=>{rrManual=$('#rrIn').value!==''});
+['#entry','#stop','#tp'].forEach(id=>$(id).addEventListener('input',()=>{if(rrManual)return;const r=rrCalc();$('#rrIn').value=r?String(Math.round(r*100)/100):''}));
 
 /* scoring */
 function score(cl,rs=rules){let got=0;rs.forEach((r,i)=>{const c=cl?.[i];if(c&&String(c.met).toLowerCase()==='yes')got+=(+r.w||0)});return Math.round(got)}
