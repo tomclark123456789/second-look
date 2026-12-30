@@ -41,7 +41,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mute);fo
 
 <main class="wrap">
 <h1>Legal</h1>
-<p class="upd">Last updated 16 December 2026</p>
+<p class="upd">Last updated 30 December 2026</p>
 <nav class="toc" aria-label="On this page">
   <a href="#risk">Risk disclaimer</a><a href="#terms">Terms of use</a><a href="#subs">Subscriptions &amp; refunds</a><a href="#privacy">Privacy policy</a><a href="#contact">Contact</a>
 </nav>
@@ -83,12 +83,13 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mute);fo
 <section id="subs">
 <h2>Subscriptions &amp; refunds</h2>
 <ul>
-<li><strong>Free plan:</strong> a limited number of AI reviews each month, plus the lessons, checklist, journal and lot size calculator.</li>
-<li><strong>Pro plan:</strong> a monthly subscription with a much higher monthly allowance of AI reviews. The price is shown before you pay.</li>
+<li><strong>Free plan:</strong> 3 AI reviews a month, the Tracker (up to 3 trades a month), 2 trade checklists, backtesting on EUR/USD, GBP/USD and USD/JPY, the daily challenge, the lessons, Spot the pattern (easy and hard) and the lot size calculator.</li>
+<li><strong>Pro plan:</strong> a monthly subscription with up to 100 AI reviews a month, unlimited Tracker trades, all 6 checklists, backtesting on every pair (including random pairs), Expert mode in Spot the pattern and a monthly AI report. The price is shown before you pay.</li>
+<li><strong>Free trial:</strong> first-time subscribers can try Pro free for 7 days. You add a card when you start the trial, but you are charged £0 that day. When the 7 days end, the Pro subscription starts and your card is charged the monthly price automatically, then each month after. Cancel any time during the trial (tap your account icon, then <strong>Manage subscription</strong>) and you will not be charged. One free trial per person.</li>
 <li>Pro renews automatically each month until you cancel. Payments are handled securely by Stripe. We never see or store your card details.</li>
 <li><strong>Cancel any time:</strong> tap your account icon, then <strong>Manage subscription</strong>. You keep Pro until the end of the month you have paid for, and you will not be charged again.</li>
-<li><strong>Refunds:</strong> if you are not happy, email us within 14 days of your first Pro payment and we will refund it. After that, we do not usually refund part-months, but contact us if something has gone wrong.</li>
-<li>Monthly AI review allowances reset on the 1st of each month. Unused reviews do not roll over.</li>
+<li><strong>Refunds:</strong> if you are not happy, email us within 14 days of your first Pro payment (the first charge after any free trial) and we will refund it. After that, we do not usually refund part-months, but contact us if something has gone wrong.</li>
+<li>Monthly AI review allowances and the free Tracker limit reset on the 1st of each month. Unused reviews do not roll over. Monthly AI reports do not use your review allowance.</li>
 <li>Discount codes can only be used as described when they are given out, and cannot be exchanged for cash.</li>
 </ul>
 </section>
@@ -99,7 +100,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mute);fo
 <h3>What we collect</h3>
 <ul>
 <li><strong>Account:</strong> your email address, and your name and profile photo if you add them.</li>
-<li><strong>App data:</strong> your journal, checklists, saved trades and learning progress.</li>
+<li><strong>App data:</strong> your journal, checklists, Tracker trades (including notes, checklist scores and screenshots you add), month reviews, monthly AI reports, daily challenge results and learning progress.</li>
 <li><strong>Chart screenshots and notes</strong> you send for an AI review.</li>
 <li><strong>Subscription details:</strong> your plan and payment status. Card details go straight to Stripe and are never stored by us.</li>
 <li><strong>Usage:</strong> how many AI reviews you have used this month, and basic technical logs (such as IP address) used to keep the app secure and stop abuse.</li>
@@ -117,7 +118,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mute);fo
 <li><strong>Supabase</strong>: accounts and database.</li>
 <li><strong>Vercel</strong>: hosting.</li>
 <li><strong>Stripe</strong>: payments and subscriptions.</li>
-<li><strong>Anthropic</strong>: the AI that reads your chart screenshots and notes to write your review.</li>
+<li><strong>Anthropic</strong>: the AI that writes your reviews and reports. For a trade review it receives the chart screenshots and notes you send. For a monthly report (Pro) it receives that month's Tracker trades, notes, checklist scores, month review and up to 8 of your trade screenshots. This only happens when you ask for a review or report. Anthropic processes it to give you the answer and does not use it to train its AI models.</li>
 </ul>
 <p>Some of these providers may process data outside the UK. When they do, they use recognised safeguards such as standard contractual clauses.</p>
 <h3>How long we keep it</h3>

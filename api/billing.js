@@ -3,7 +3,7 @@
 //   POST /api/billing?a=checkout  → { url } Stripe Checkout for Second Look Pro
 //   POST /api/billing?a=portal    → { url } Stripe customer portal (cancel, change card, invoices)
 //   POST /api/billing?a=delete    → { ok } cancels any subscription, then deletes the account and all its data
-import { getUser, stripe, priceId, planFor, usage, activeSub, STRIPE_KEY, SB_URL, SB_KEY } from './_lib.js';
+import { getUser, stripe, priceId, planFor, usage, activeSub, hadSub, TRIAL_DAYS, STRIPE_KEY, SB_URL, SB_KEY } from './_lib.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -54,6 +54,8 @@ export default async function handler(req, res) {
         limit: p.limit === Infinity ? null : p.limit, price,
         renews: p.sub?.current_period_end || p.sub?.items?.data?.[0]?.current_period_end || null,
         cancelling: !!p.sub?.cancel_at_period_end,
+        trialing: p.sub?.status === 'trialing', trialEnd: p.sub?.trial_end || null,
+        trialDays: p.plan === 'free' && TRIAL_DAYS() && !(await hadSub(user.id).catch(() => true)) ? TRIAL_DAYS() : 0,
       });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
@@ -61,6 +63,10 @@ export default async function handler(req, res) {
     if (a === 'checkout') {
       const p = await planFor(user);
       if (p.plan === 'pro') return res.status(400).json({ error: 'You are already on Pro' });
+      // 7-day free trial for first-time subscribers: the card is saved now (£0 today) and charged automatically when the trial ends
+      const trial = TRIAL_DAYS() && !(await hadSub(user.id).catch(() => true)) ? TRIAL_DAYS() : 0;
+      const sub = { metadata: { uid: user.id } };
+      if (trial) { sub.trial_period_days = trial; sub.trial_settings = { end_behavior: { missing_payment_method: 'cancel' } }; }
       const s = await stripe('checkout/sessions', {
         method: 'POST',
         body: {
@@ -68,10 +74,10 @@ export default async function handler(req, res) {
           line_items: { 0: { price: await priceId(), quantity: 1 } },
           customer_email: user.email,
           client_reference_id: user.id,
-          subscription_data: { metadata: { uid: user.id } },
+          subscription_data: sub,
           metadata: { uid: user.id },
           allow_promotion_codes: 'true',
-          payment_method_collection: 'if_required', // a 100%-off code needs no card
+          payment_method_collection: trial ? 'always' : 'if_required', // trial: always take the card; a 100%-off code alone needs none
           success_url: origin + '/?upgraded=1',
           cancel_url: origin + '/',
         },

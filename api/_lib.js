@@ -58,6 +58,15 @@ export async function activeSub(uid) {
   return (d.data || []).find(s => ['active', 'trialing', 'past_due'].includes(s.status)) || null;
 }
 
+// Free trial: TRIAL_DAYS (default 7, 0 = off). One trial per account — anyone who has ever had a subscription doesn't get another.
+export const TRIAL_DAYS = () => { const n = parseInt(process.env.TRIAL_DAYS ?? '7', 10); return n > 0 ? n : 0; };
+export async function hadSub(uid) {
+  if (!STRIPE_KEY()) return false;
+  const q = `metadata['uid']:'${uid.replace(/[^a-f0-9-]/gi, '')}'`;
+  const d = await stripe('subscriptions/search?limit=1&query=' + encodeURIComponent(q));
+  return (d.data || []).length > 0;
+}
+
 const month = () => new Date().toISOString().slice(0, 7);
 
 // Reviews used this month (add=1 records one). Stored in Supabase via a locked-down function.

@@ -129,10 +129,13 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   if(plan.owner)return `<div class="plan"><div class="ph"><span class="tag pro">Owner</span><b>Unlimited AI reviews</b></div></div>`;
   const left=Math.max(0,(plan.limit||0)-(plan.used||0)),pct=plan.limit?Math.min(100,(plan.used||0)/plan.limit*100):0;
   const bar=`<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${plan.limit}" aria-valuenow="${plan.used||0}" aria-label="AI reviews used this month"><i style="width:${pct}%;${left?"":"background:var(--bad)"}"></i></div>`;
+  if(plan.plan==='pro'&&plan.trialing&&plan.trialEnd){const te=new Date(plan.trialEnd*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+   return `<div class="plan"><div class="ph"><span class="tag pro">Pro trial</span><b>${left} of ${plan.limit} AI reviews left this month</b></div>${bar}<p>${plan.cancelling?`Your trial ends ${te} and you won't be charged.`:`Free until ${te}, then ${plan.price?money(plan.price):'the Pro price'} — cancel before then and you won't be charged.`}</p><button type="button" class="go3" data-b="portal">Manage subscription</button></div>`;}
   if(plan.plan==='pro'){const rn=plan.renews?new Date(plan.renews*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
    return `<div class="plan"><div class="ph"><span class="tag pro">Pro</span><b>${left} of ${plan.limit} AI reviews left this month</b></div>${bar}${rn?`<p>${plan.cancelling?'Ends':'Renews'} ${rn}.</p>`:''}<button type="button" class="go3" data-b="portal">Manage subscription</button></div>`;}
   return `<div class="plan"><div class="ph"><span class="tag">Free</span><b>${left} of ${plan.limit} free AI reviews left this month</b></div>${bar}
-   <p>Pro gives you ${plan.price?'up to 100 AI reviews a month for '+money(plan.price):'up to 100 AI reviews a month'}. Cancel any time.</p><button type="button" class="go2 up" data-b="checkout">Upgrade to Pro${plan.price?' · '+money(plan.price):''}</button></div>`;}
+   ${plan.trialDays?`<p><b>Try Pro free for ${plan.trialDays} days.</b> £0 today — after ${plan.trialDays} days it's ${plan.price?money(plan.price):'the Pro price'} and renews automatically. Cancel any time before the trial ends and you won't be charged.</p><button type="button" class="go2 up" data-b="checkout">Start ${plan.trialDays}-day free trial</button>`
+    :`<p>Pro gives you ${plan.price?'up to 100 AI reviews a month for '+money(plan.price):'up to 100 AI reviews a month'}. Cancel any time.</p><button type="button" class="go2 up" data-b="checkout">Upgrade to Pro${plan.price?' · '+money(plan.price):''}</button>`}</div>`;}
 
  /* ---------- AI ---------- */
  async function ask(input,opts={}){
@@ -245,11 +248,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
  const priceTxt=()=>{const pr=plan?.price;return pr?`£${Number(pr.amount).toFixed(2)}/${pr.interval||'month'}`:'£9.99/month'};
  function gateHTML(name){
   if(!planChecked)return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><p>Checking your plan…</p></div>`;
-  const btns=session?`<button type="button" class="pg-go" data-pg="up">Upgrade to Pro</button>`
+  const btns=session?`<button type="button" class="pg-go" data-pg="up">${plan&&plan.trialDays?'Start '+plan.trialDays+'-day free trial':'Upgrade to Pro'}</button>`
    :`<button type="button" class="pg-go" data-pg="signup">Create an account</button><button type="button" class="pg-alt" data-pg="signin">Sign in</button>`;
   return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><h2>${name} is part of Pro</h2>
    <p>Pro unlocks unlimited Tracker trades, all 6 checklists, every pair and random pairs in Backtest and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
-   <p class="pg-price">${priceTxt()} · cancel any time</p><div class="pg-btns">${btns}</div>
+   <p class="pg-price">${plan&&plan.trialDays?`${plan.trialDays} days free, then ${priceTxt()} · cancel any time`:`${priceTxt()} · cancel any time`}</p><div class="pg-btns">${btns}</div>
    ${session?'':'<p class="pg-small">Already on Pro? Sign in to unlock.</p>'}</div>`}
  function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn)billing('checkout',btn);else openAuth('account','This is part of Pro — upgrade below.')}
  function applyGate(){const lock=locked();
@@ -1637,7 +1640,16 @@ document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target
   return [...pick('easy',3),...pick('hard',2),...pick('expert',1)].map(x=>{const q=QZ[x.sec][x.i],ord=q[1].map((_,k)=>k);for(let k=ord.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[ord[k],ord[j]]=[ord[j],ord[k]]}
    return {...x,q:q[0],opts:ord.map(k=>q[1][k]),ans:ord.indexOf(q[2]),why:q[3]}})}
  let D;const load=()=>{try{D=JSON.parse(localStorage.getItem('sl-daily')||'{}')}catch(e){D={}}const t=ukDay();if(D.day!==t){D={...D,day:t,qa:[],picks:[],pa:[],done:false,cur:null}}D.picks=D.picks||[];D.hist=D.hist||{};if(D.done&&!D.hist[D.day])D.hist[D.day]={qa:D.qa,picks:D.picks,pa:D.pa}};
- const save=()=>{try{localStorage.setItem('sl-daily',JSON.stringify(D))}catch(e){}};load();
+ let cloud=null;   // the signed-in account's copy, so streaks and history follow you between devices
+ const save=()=>{try{localStorage.setItem('sl-daily',JSON.stringify(D))}catch(e){}if(cloud){const{cur,...keep}=D;cloud.set(keep).catch(()=>{})}};load();
+ const prog=x=>x&&x.day?((x.qa||[]).length+(x.pa||[]).length+(x.done?10:0)):-1;
+ function merge(r){if(!r||typeof r!=='object')return;load();const hist={...(r.hist||{}),...(D.hist||{})};
+  const base=r.day&&D.day&&r.day===D.day?(prog(r)>prog(D)?{...r,cur:null}:D):(r.day||'')>(D.day||'')?{...r,cur:null}:D;
+  D={...base,hist,streak:Math.max(D.last===base.last?(D.streak||0):0,base.streak||0),best:Math.max(D.best||0,r.best||0)};
+  if((r.last||'')>(D.last||'')){D.last=r.last;D.streak=r.streak||D.streak}
+  try{localStorage.setItem('sl-daily',JSON.stringify(D))}catch(e){}}
+ (async()=>{try{const db=await window.claude?.use?.('db'),u=db&&await window.claude.use('user'),id=u&&await u.id();if(!db||!id||id==='me')return;
+  const doc=db.collection('data/users/'+id+'/lists/daily').doc('state');const g=await doc.get();cloud=doc;merge(g.exists?g.data():null);save();if(typeof render==='function')render()}catch(e){}})();
  const MODES=['easy','hard','expert'],LV={easy:'Easy',hard:'Hard',expert:'Expert'},box=()=>document.getElementById('dcBox');
  let prev=null;   // the player's own Spot the pattern mode, restored afterwards
  function finish(){if(D.done)return;D.done=true;D.hist=D.hist||{};D.hist[D.day]={qa:D.qa.slice(),picks:(D.picks||[]).slice(),pa:D.pa.slice()};{const ks=Object.keys(D.hist).sort();while(ks.length>90)delete D.hist[ks.shift()]}const y=ukDay(new Date(Date.now()-864e5));D.streak=D.last===y?(D.streak||0)+1:D.last===D.day?(D.streak||1):1;D.last=D.day;D.best=Math.max(D.best||0,D.streak);save()}
@@ -1840,7 +1852,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.41 · backtest sign-in message</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.42 · free trial, synced daily challenge</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
