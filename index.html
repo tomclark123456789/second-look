@@ -201,7 +201,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   document.getElementById('acctBtn').onclick=()=>{openAuth(session?'account':'signin');if(session)loadPlan();};}
 
  /* ---------- Pro features: Tracker, Backtest, My checklist and Expert "Spot the pattern" need Pro (when payments are on) ---------- */
- const PRO_VIEWS={tracker:'Tracker'};
+ const PRO_VIEWS={};   // nothing is fully locked any more; limits live inside each feature
  const isPro=()=>!!(plan&&(plan.owner||plan.plan==='pro'));
  const locked=()=>billingOn!==false&&!isPro();        // locked while checking, unlocked only for Pro (or if payments aren't set up)
  const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -211,7 +211,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   const btns=session?`<button type="button" class="pg-go" data-pg="up">Upgrade to Pro</button>`
    :`<button type="button" class="pg-go" data-pg="signup">Create an account</button><button type="button" class="pg-alt" data-pg="signin">Sign in</button>`;
   return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><h2>${name} is part of Pro</h2>
-   <p>Pro unlocks the Tracker, all 6 checklists, choosing your Backtest pair and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
+   <p>Pro unlocks unlimited Tracker trades, all 6 checklists, choosing your Backtest pair and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
    <p class="pg-price">${priceTxt()} · cancel any time</p><div class="pg-btns">${btns}</div>
    ${session?'':'<p class="pg-small">Already on Pro? Sign in to unlock.</p>'}</div>`}
  function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn)billing('checkout',btn);else openAuth('account','This is part of Pro — upgrade below.')}
@@ -240,7 +240,7 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
  const PRO_MSG={expert:'Expert mode is part of Pro.',slot:'Free includes 2 trade checklists — Pro gives you all 6.',pair:'Free checklists use the main 7 pairs — Pro unlocks every pair.',
   btpair:'Free backtesting uses random pairs — Pro lets you pick the pair.',tracker:'Saving to the Tracker is part of Pro.'};
  window.slProLocked=()=>locked();
- window.slProGate=feature=>{if(!locked())return true;const m=PRO_MSG[feature]||'This is part of Pro.';
+ window.slProGate=(feature,msg)=>{if(!locked())return true;const m=msg||PRO_MSG[feature]||'This is part of Pro.';
   openAuth(session?'account':'signin',session?m+' Upgrade below to unlock it.':m+' Sign in or create an account, then upgrade.');return false};
  // price history for the Backtest is Pro-only on the server too, so send the sign-in with it
  const _fetch=window.fetch.bind(window);
@@ -599,6 +599,8 @@ textarea{min-height:84px;resize:vertical}
 #v-tracker .tkkey i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
 #v-tracker .tklists{display:grid;gap:20px;margin-top:24px}
 #v-tracker .tklists h2{font-size:22px;margin:0 0 10px}
+#v-tracker .tkfree{margin:-4px 0 10px;font-size:13px;color:var(--mute)}#v-tracker .tkfree b{color:var(--ink)}
+#v-tracker .tkup{background:none;border:0;padding:0;color:#A78BFA;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 #v-tracker .tkreview{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
 #v-tracker .tkreview h2{font-size:22px;margin:0 0 4px}
 #v-tracker .tkrevsub{margin:0 0 12px;color:var(--mute);font-size:14px}
@@ -660,6 +662,7 @@ textarea{min-height:84px;resize:vertical}
  <button class="go" type="button" id="tkAdd" style="width:auto;padding:0 24px;margin:0">+ New trade</button></div>
 </div>
 <p class="tkstathd" id="tkStatHd"></p>
+<p class="tkfree" id="tkFree" hidden></p>
 <div class="tkstats" id="tkStats"></div>
 <div class="tkcal">
  <div class="tkcalhead"><h2 id="tkMonth"></h2><div class="tknav"><button class="btn2" type="button" id="tkPrev" aria-label="Previous month">‹</button><span class="tkpickwrap"><button class="btn2" type="button" id="tkToday" aria-haspopup="dialog" aria-expanded="false">Today</button><div class="tkpick" id="tkPick" role="dialog" aria-label="Pick a day to log a trade" hidden></div></span><button class="btn2" type="button" id="tkNext" aria-label="Next month">›</button></div></div>
@@ -1731,7 +1734,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.31 · all pairs free on checklists</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.32 · Tracker free with 5 trades a month</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1982,7 +1985,7 @@ function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
 $('#tslots').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(!b)return;const n=+b.dataset.slot;if(n>=FREE_SLOTS&&proLocked('slot')&&!proGate('slot'))return;slot=n;saveTrades();drawTrades();});
 $('#tPair').addEventListener('change',e=>{slots[slot].pair=e.target.value;saveTrades();drawTrades();});
 // called by the website when someone's plan is known or changes
-window.slProChanged=()=>{if(proLocked('slot')&&slot>=FREE_SLOTS)slot=0;drawTrades();if(window.__btPairDeco)window.__btPairDeco()};
+window.slProChanged=()=>{if(proLocked('slot')&&slot>=FREE_SLOTS)slot=0;drawTrades();if(window.__btPairDeco)window.__btPairDeco();if(window.__tkRender)window.__tkRender()};
 $('#tlist').addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;slots[slot].ticks[t.dataset.rid]=t.checked;saveTrades();drawTrades();});
 $('#tlist').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const tk=slots[slot].ticks,id=b.dataset.rid;tk[id]=tk[id]===b.dataset.c?false:b.dataset.c;saveTrades();drawTrades();});
 const tsay=t=>{$('#tmsg2').textContent=t;clearTimeout(tsay.t);tsay.t=setTimeout(()=>$('#tmsg2').textContent='',2500);};
@@ -2067,6 +2070,12 @@ const fmt=n=>(n>0?'+':'')+(Math.round(n*100)/100);
 const pairLabel=p=>p&&p.length===6?p.slice(0,3)+'/'+p.slice(3):p;
 let btMode=false;const mine=()=>trades.filter(t=>!!t.bt===btMode);
 let trades=[],editing=null,view=new Date();view.setDate(1);
+/* Free plan: 5 trades a month (counted by the month the trade was entered, live and backtest together); Pro is unlimited */
+const FREE_TRADES=5,tkLocked=()=>!!(window.slProLocked&&window.slProLocked('tracker'));
+const monthCount=ym=>trades.filter(x=>(x.entry||'').slice(0,7)===ym).length;
+function overLimit(t){return tkLocked()&&!trades.some(x=>x.id===t.id)&&monthCount((t.entry||'').slice(0,7))>=FREE_TRADES}
+function limitPrompt(ym){const m=new Date(ym+'-01T12:00').toLocaleDateString('en-GB',{month:'long'});
+ if(window.slProGate)window.slProGate('tracker-limit',`You've logged ${FREE_TRADES} trades in ${m} — the most on Free.`)}
 let put=async()=>{},drop=async()=>{};
 const LS='trade-tracker-v1';
 let monthGet=async k=>{try{return (JSON.parse(localStorage.getItem('tk-months')||'{}'))[k]||''}catch(e){return ''}},
@@ -2100,6 +2109,7 @@ async function init(){
  }catch(e){useLocal('Saving in this browser only.')}
 }
 function render(){cal();lists()}
+window.__tkRender=()=>render();
 function stats(){   // stats for the month shown on the calendar: a new month starts at zero, past months keep their figures
  const y=view.getFullYear(),m=view.getMonth(),ms=iso(new Date(y,m,1)),me=iso(new Date(y,m+1,0));
  const inM=t=>t.status!=='open'&&t.close>=ms&&t.close<=me;
@@ -2109,6 +2119,9 @@ function stats(){   // stats for the month shown on the calendar: a new month st
  const cells=[['Win %',closed?wp+'%':'–','g'],['Loss %',closed?(100-wp)+'%':'–','r'],['Wins',w.length,'g'],['Losses',l.length,'r'],['Running',o.length,''],
   ['Net R',closed?fmt(R)+'R':'–',R>0?'g':R<0?'r':''],['Account',closed?fmt(pct)+'%':'–',pct>0?'g':pct<0?'r':'']];
  $t('#tkStatHd').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+(btMode?' · backtest':'');
+ {const fe=$t('#tkFree'),n=monthCount(y+'-'+String(m+1).padStart(2,'0'));fe.hidden=!tkLocked();
+  if(tkLocked())fe.innerHTML=`<b>Free:</b> ${Math.min(n,FREE_TRADES)} of ${FREE_TRADES} trades logged in ${view.toLocaleDateString('en-GB',{month:'long'})}${n>=FREE_TRADES?' — <button type="button" class="tkup" id="tkUp">Upgrade for unlimited</button>':''}`;
+  const u=$t('#tkUp');if(u)u.onclick=()=>window.slProGate&&window.slProGate('tracker-limit','Pro gives you unlimited trades in the Tracker.')}
  $t('#tkStats').innerHTML=cells.map(([k,v,c])=>`<div><span class="num ${c}">${esc(v)}</span><small>${k}</small></div>`).join('');
 }
 function cal(){stats();if(window.__revReady)loadReview();
@@ -2218,7 +2231,8 @@ function readForm(){
  return {...(editing||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),status:'open',created:Date.now(),bt:btMode}),
   pair,dir:F('dir').value,entry:F('entry').value,risk:+F('risk').value||0,rk:+F('rk').value>0?+F('rk').value:1,rr:+F('rr').value||0,setup:F('setup').value.trim(),notes:cleanNotes(F('notes').value),ncon:cleanNotes(F('ncon').value),signal:cleanNotes(F('signal').value),post:cleanNotes(F('post').value),pcon:cleanNotes(F('pcon').value)};
 }
-async function commit(t){try{await put(t)}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.';return}
+async function commit(t){if(overLimit(t)){$t('#tkErr').textContent=`Free plan: ${FREE_TRADES} trades a month. Upgrade to Pro for unlimited trades.`;limitPrompt(t.entry.slice(0,7));return}
+ try{await put(t)}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.';return}
  if(shotsDirty){try{await putShots(t.id,shots);shotsDirty=false}catch(e){$t('#tkErr').textContent='Trade saved, but the screenshots were too big to save. Try fewer or smaller pictures.';return}}
  dlg.close()}
 $t('#tkFrm').addEventListener('submit',e=>{e.preventDefault();const t=readForm();if(!t)return;if(t.status!=='open'&&t.close<t.entry){$t('#tkErr').textContent='Close day can’t be before the entry day.';return}commit(t)});
@@ -2246,7 +2260,7 @@ document.addEventListener('click',e=>{if(!pick.hidden&&!e.target.closest('.tkpic
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pick.hidden){closePick();tb.focus()}});
 document.querySelectorAll('[data-tkm]').forEach(b=>b.onclick=()=>{btMode=b.dataset.tkm==='bt';document.querySelectorAll('[data-tkm]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
  $t('#v-tracker h1').textContent=btMode?'Backtest tracker':'Trade tracker';render()});
-window.__tkAdd=async t=>{await put({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),...t})};
+window.__tkAdd=async t=>{if(overLimit(t)){limitPrompt(t.entry.slice(0,7));const e=new Error('limit');e.limit=true;throw e}await put({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),...t})};
 render();init();
 }
 </script>
@@ -2685,11 +2699,11 @@ function drawResults(){countResults();const box=$b('#btRes');const ps=draws.filt
   const st={pending:'Waiting for price to reach your entry',open:'In trade — keep stepping forward',win:`Hit TP · +${rr.toFixed(2)}R`,loss:'Hit SL · −1R'}[d.state];
   return `<div class="btpos ${d.state}"><div><b>${pl(S.pair)} ${d.type==='long'?'long':'short'}</b><small>Entry ${fmtP(d.entry)} · SL ${fmtP(d.sl)} · TP ${fmtP(d.tp)} · ${rr.toFixed(2)}R planned</small><small>${st}${d.openT?` · entered ${fmtD(d.openT)}`:''}${d.closeT?` · closed ${fmtD(d.closeT)}`:''}</small></div>
    ${done?(d.saved?'<span class="small muted">Saved to Tracker ✓</span>':`<button type="button" class="btb go" data-save="${d.id}">Save to Tracker</button>`):''}</div>`}).join('');}
-$b('#btRes').addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;const d=draws.find(x=>x.id==b.dataset.save);if(!d||!window.__tkAdd)return;if(proLocked('tracker')&&!proGate('tracker'))return;
+$b('#btRes').addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;const d=draws.find(x=>x.id==b.dataset.save);if(!d||!window.__tkAdd)return;
  b.disabled=true;b.textContent='Saving…';const iso=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
  const rr=Math.round(Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl)*10)/10;
  try{await window.__tkAdd({pair:S.pair,dir:d.type==='long'?'buy':'sell',entry:iso(d.openT),close:iso(d.closeT),status:d.state,rk:1,rr:Math.round(rr*100)/100,risk:1.5,setup:'',bt:true,notes:'',ncon:'',post:'',pcon:''});d.saved=true;drawResults()}
- catch(x){b.disabled=false;b.textContent='Couldn’t save — try again'}});
+ catch(x){b.disabled=false;b.textContent=x&&x.limit?'Free limit reached — Save to Tracker':'Couldn’t save — try again'}});
 window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,plotW,plotH})};
 }
 </script>
