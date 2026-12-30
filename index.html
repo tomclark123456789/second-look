@@ -211,7 +211,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   const btns=session?`<button type="button" class="pg-go" data-pg="up">Upgrade to Pro</button>`
    :`<button type="button" class="pg-go" data-pg="signup">Create an account</button><button type="button" class="pg-alt" data-pg="signin">Sign in</button>`;
   return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><h2>${name} is part of Pro</h2>
-   <p>Pro unlocks the Tracker, all 6 checklists with every pair, choosing your Backtest pair and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
+   <p>Pro unlocks the Tracker, all 6 checklists, choosing your Backtest pair and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
    <p class="pg-price">${priceTxt()} · cancel any time</p><div class="pg-btns">${btns}</div>
    ${session?'':'<p class="pg-small">Already on Pro? Sign in to unlock.</p>'}</div>`}
  function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn)billing('checkout',btn);else openAuth('account','This is part of Pro — upgrade below.')}
@@ -1731,7 +1731,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.30 · new Free / Pro split</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.31 · all pairs free on checklists</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1967,7 +1967,8 @@ function slotScore(sl){let got=0;const miss=[];rules.forEach((r,i)=>{const v=sl.
 let saveT=null;function saveTrades(){try{localStorage.setItem(TK,JSON.stringify({slots,slot}))}catch(e){}
  clearTimeout(saveT);saveT=setTimeout(()=>{if(db&&uid)db.collection('data/users/'+uid).doc('trades').set({slots,slot}).catch(()=>{})},600);}
 const PLOCK='<svg class="plock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-function decoratePairs(){const lk=proLocked('pair');document.querySelectorAll('#tPair option').forEach(o=>{const b=o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=!MAIN7.includes(o.value)&&lk?b+'  🔒 Pro':b})}
+function decoratePairs(){const lk=false;   // every pair is free on the checklist
+ document.querySelectorAll('#tPair option').forEach(o=>{const b=o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=!MAIN7.includes(o.value)&&lk?b+'  🔒 Pro':b})}
 function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
  $('#tslots').innerHTML=slots.map((sl,i)=>{const sc=slotScore(sl),any=Object.values(sl.ticks).some(Boolean);return `<button type="button" role="tab" class="tslot ${i===slot?'on':''}" aria-selected="${i===slot}" data-slot="${i}"><b>Trade ${i+1} · ${fmt(sl.pair)}${i>=FREE_SLOTS&&proLocked('slot')?' '+PLOCK:''}</b><span>${i>=FREE_SLOTS&&proLocked('slot')?'Pro':any?sc.pct+'%':'Not started'}</span></button>`}).join('');
  decoratePairs();
@@ -1979,7 +1980,7 @@ function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
   if(r.choice)return `<div class="trow ch ${v?'met':''}"><span class="tt">${txt}${r.req?'<span class="req">REQUIRED</span>':''}</span><div class="tchoice" role="group" aria-label="${esc(r.t)}">${r.choice.map(c=>`<button type="button" data-rid="${esc(id)}" data-c="${esc(c)}" aria-pressed="${v===c}">${esc(c)}</button>`).join('')}</div><span class="tw${r.extra?' gh':''}">${wTxt(r)}</span></div>`;
   return `<label class="trow ${v===true?'met':''}"><input type="checkbox" data-rid="${esc(id)}" ${v===true?'checked':''}><span class="tt">${txt}${r.req?'<span class="req">REQUIRED</span>':''}</span><span class="tw${r.extra?' gh':''}">${wTxt(r)}</span></label>`}).join('')).join('');}
 $('#tslots').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(!b)return;const n=+b.dataset.slot;if(n>=FREE_SLOTS&&proLocked('slot')&&!proGate('slot'))return;slot=n;saveTrades();drawTrades();});
-$('#tPair').addEventListener('change',e=>{if(!MAIN7.includes(e.target.value)&&proLocked('pair')&&!proGate('pair')){e.target.value=slots[slot].pair;return}slots[slot].pair=e.target.value;saveTrades();drawTrades();});
+$('#tPair').addEventListener('change',e=>{slots[slot].pair=e.target.value;saveTrades();drawTrades();});
 // called by the website when someone's plan is known or changes
 window.slProChanged=()=>{if(proLocked('slot')&&slot>=FREE_SLOTS)slot=0;drawTrades();if(window.__btPairDeco)window.__btPairDeco()};
 $('#tlist').addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;slots[slot].ticks[t.dataset.rid]=t.checked;saveTrades();drawTrades();});
