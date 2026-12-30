@@ -781,6 +781,17 @@ textarea{min-height:84px;resize:vertical}
 #v-backtest .bthead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
 #v-backtest .bthead p{margin:6px 0 0}
 #v-backtest .btbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px}
+#v-backtest .btsetp{position:fixed;z-index:2100;width:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#v-backtest .btsetp h4{margin:12px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}#v-backtest .btsetp h4:first-child{margin-top:0}
+#v-backtest .btsetp .row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+#v-backtest .btsetp .row label{flex:1}
+#v-backtest .btsetp input[type=number]{width:64px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:5px 6px;font:inherit}
+#v-backtest .btsetp input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+#v-backtest .btsetp .pre{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+#v-backtest .btsetp .pre button{display:flex;align-items:center;gap:5px;font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
+#v-backtest .btsetp .pre i{display:inline-block;width:8px;height:12px;border-radius:2px;border:1px solid #131722}
+#v-backtest .btsetp .sw{display:inline-block;width:12px;height:6px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#v-backtest .btsetp small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 #v-backtest .btbar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
 #v-backtest .btb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 #v-backtest .btb:hover{border-color:var(--mute)}
@@ -859,8 +870,9 @@ body.btfs-on{overflow:hidden}
  <span class="sep" aria-hidden="true"></span>
  <button type="button" class="btb" id="btNoGap" aria-pressed="true" title="No gaps candles: each candle opens at the previous close">No gaps</button>
  <button type="button" class="btb" id="btStruct" aria-pressed="true" title="Mark HH / HL / LH / LL on this time frame (candle bodies)">HH/LL</button>
- <button type="button" class="btb" id="btSess" aria-pressed="true" title="Show the London and New York sessions as a bar along the bottom">Sessions</button>
- <button type="button" class="btb" id="btEma" aria-pressed="true" title="50 EMA on close"><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#FF9800"></span>EMA 50</button>
+ <button type="button" class="btb" id="btSess" aria-pressed="true" title="Show the Sydney, Tokyo, London and New York sessions as bars along the bottom">Sessions</button>
+ <button type="button" class="btb" id="btEma" aria-pressed="true" title="EMA on close (change it in Chart settings)"><span id="btEmaSw" style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#FF9800"></span><span id="btEmaLab">EMA 50</span></button>
+ <button type="button" class="btb" id="btSet" aria-expanded="false" aria-controls="btSetP" title="Chart settings: EMA, candle colours, sessions">⚙ Chart settings</button>
  <select class="btb" id="btSpeed" aria-label="Play speed"><option value="900">Slow</option><option value="400" selected>Normal</option><option value="120">Fast</option></select>
  <button type="button" class="btb" id="btFs" aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="fsl">Full screen</span></button>
  <div class="btinfo" id="btInfo" aria-live="polite"><small>Press Random to start</small></div>
@@ -883,6 +895,7 @@ body.btfs-on{overflow:hidden}
  </div>
  <div class="btwrap" id="btWrap">
   <canvas id="btCv" aria-label="Replay chart" role="img"></canvas>
+  <div class="btsetp" id="btSetP" role="dialog" aria-label="Chart settings" hidden></div>
   <div class="btmsg" id="btMsg"><div><b>Ready when you are</b>Press <strong>🎲 Random</strong> to jump to a random moment on a random major pair.</div></div>
  </div>
 </div>
@@ -1862,7 +1875,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.46 · 1m and 5m backtesting</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.47 · Chart settings</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2531,10 +2544,14 @@ const PAIRS_ALL=[...PAIRS7,'EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY'
 const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000},M5:{lab:'5m',dur:3e5,before:300,after:4000},M1:{lab:'1m',dur:6e4,before:300,after:3000}};
 const FINE=['M1','M5','M15','M30','H1','H2','H4','D','W'];
 const LOWTF=['M1','M5'];   // fetched around the replay cursor (short windows), extended as you step
-const UP='#2962FF',DN='#F23645',WICK='#131722',GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
+let UP='#2962FF',DN='#F23645',WICK='#131722';const GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
-let view={sp:8,off:8,auto:true,mid:0,rng:1};let opt={nogap:true,ema:true,st:true,sess:true};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');['nogap','ema','st','sess'].forEach(k=>{if(typeof o[k]==='boolean')opt[k]=o[k]})}catch(e){}
+let view={sp:8,off:8,auto:true,mid:0,rng:1};const OPT0={nogap:true,ema:true,st:true,sess:true,emaN:50,emaC:'#FF9800',ema2:false,ema2N:21,ema2C:'#00BCD4',up:'#2962FF',dn:'#F23645',wick:'#131722',syd:true,tok:true,lon:true,ny:true};
+let opt={...OPT0};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');Object.keys(OPT0).forEach(k=>{if(typeof o[k]===typeof OPT0[k])opt[k]=o[k]})}catch(e){}
+const applyCols=()=>{UP=opt.up;DN=opt.dn;WICK=opt.wick};applyCols();
+const lumOf=h=>{const n=parseInt(h.slice(1),16);return ((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
+const txtOn=h=>lumOf(h)>.6?'#131722':'#fff';
 /* candle as displayed: 'no gaps' opens each candle at the previous close, kept inside the candle's own high/low */
 const G=i=>{const c=R[i];if(!opt.nogap||i<1)return c;const o=Math.min(c.h,Math.max(c.l,R[i-1].c));return {t:c.t,o,h:c.h,l:c.l,c:c.c,form:c.form}};
 let meas=null;let undoStack=[];
@@ -2671,17 +2688,21 @@ function drawTrendBox(){const st=structure(),pw=plotW();const col=st.trend==='Bu
  ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();ctx.lineWidth=1;
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#787B86';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.fillText(line1,x+12,y+13);
  ctx.fillStyle=col;ctx.font='700 15px Inter,system-ui,sans-serif';ctx.fillText(line2,x+12,y+30);if(line3){ctx.fillStyle='#4A4E59';ctx.font='11px Inter,system-ui,sans-serif';ctx.fillText(line3,x+12,y+46)}}
-/* ----- London / New York session shading (UK time: London 08:00–17:00, New York 13:00–22:00) ----- */
+/* ----- trading sessions, UK time: Sydney 22:00–07:00, Tokyo 00:00–09:00, London 08:00–17:00, New York 13:00–22:00 ----- */
 const ukHm=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hour12:false}),sessC=new Map();
 function sessOf(t){let v=sessC.get(t);if(v!==undefined)return v;if(sessC.size>20000)sessC.clear();const [h,m]=ukHm.format(new Date(t)).split(':').map(Number),x=(h%24)+m/60;
- v=(x>=8&&x<17?1:0)|(x>=13&&x<22?2:0);sessC.set(t,v);return v}
-const SESS={1:['London','rgba(41,98,255,.07)','#2962FF'],2:['New York','rgba(255,152,0,.09)','#E65100'],3:['Overlap','rgba(156,39,176,.09)','#8E24AA']};
-function drawSessions(a,b){if(!['M1','M5','M15','M30','H1','H2','H4'].includes(S.tf))return;const ph=plotH(),half=view.sp/2;let i=a;
+ v=(x>=22||x<7?1:0)|(x<9?2:0)|(x>=8&&x<17?4:0)|(x>=13&&x<22?8:0);sessC.set(t,v);return v}
+const SESS=[[1,'Sydney','#00897B','syd'],[2,'Tokyo','#D81B60','tok'],[4,'London','#2962FF','lon'],[8,'New York','#E65100','ny']];
+function drawSessions(a,b){if(!['M1','M5','M15','M30','H1','H2','H4'].includes(S.tf))return;const ph=plotH(),half=view.sp/2;
  ctx.font='600 10px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
- while(i<=b){const k=sessOf(R[i].t);let j=i;while(j+1<=b&&sessOf(R[j+1].t)===k)j++;
-  if(k){const x0=xOfI(i)-half+.5,x1=xOfI(j)+half-.5;   // a session bar along the bottom (no background shading)
-   ctx.fillStyle=SESS[k][2];ctx.globalAlpha=.85;ctx.fillRect(x0,ph-6,Math.max(1,x1-x0),6);ctx.globalAlpha=1;const lab=SESS[k][0];if(x1-x0>ctx.measureText(lab).width+10){ctx.fillStyle=SESS[k][2];ctx.fillText(lab,Math.max(4,x0+3),ph-19)}}
-  i=j+1}}
+ // one thin lane per session along the bottom (no background shading); labels only where they fit
+ const on=SESS.filter(s=>opt[s[3]]),LH=4,used=[];
+ on.forEach((s,lane)=>{const yb=ph-(on.length-lane)*(LH+1);let i=a;
+  while(i<=b){if(!(sessOf(R[i].t)&s[0])){i++;continue}let j=i;while(j+1<=b&&sessOf(R[j+1].t)&s[0])j++;
+   const x0=xOfI(i)-half+.5,x1=xOfI(j)+half-.5;ctx.fillStyle=s[2];ctx.globalAlpha=.85;ctx.fillRect(x0,yb,Math.max(1,x1-x0),LH);ctx.globalAlpha=1;
+   const tw=ctx.measureText(s[1]).width,lx=Math.max(4,x0+3),ly=ph-on.length*(LH+1)-13-lane*0;
+   if(x1-x0>tw+10){let row=0;while(used.some(u=>u.r===row&&lx<u.b&&lx+tw+6>u.a)&&row<2)row++;if(row<2){used.push({r:row,a:lx,b:lx+tw+6});ctx.fillStyle=s[2];ctx.fillText(s[1],lx,ly-row*12)}}
+   i=j+1}})}
 /* ----- render ----- */
 function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);render()}
 function niceStep(range,n){const raw=range/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag;return (f<1.5?1:f<3?2:f<7?5:10)*mag}
@@ -2703,12 +2724,13 @@ function render(){
  const bw=Math.max(1,view.sp*.7);
  ctx.save();ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();
  for(let i=a;i<=b;i++){const c=G(i),x=xOfI(i),col=c.c>=c.o?UP:DN;ctx.globalAlpha=c.form?.8:1;ctx.lineWidth=1;
-  ctx.strokeStyle=WICK;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,yOfP(c.h));ctx.lineTo(Math.round(x)+.5,yOfP(c.l));ctx.stroke();
-  const y1=yOfP(Math.max(c.o,c.c)),y2=yOfP(Math.min(c.o,c.c)),bx=Math.round(x-bw/2)+.5,bh=Math.max(1,y2-y1);ctx.fillStyle=col;ctx.fillRect(bx,y1,bw,bh);if(bw>=3){ctx.strokeStyle=WICK;ctx.strokeRect(bx,y1,bw,bh)}}
+  ctx.strokeStyle=WICK==='auto'?col:WICK;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,yOfP(c.h));ctx.lineTo(Math.round(x)+.5,yOfP(c.l));ctx.stroke();
+  const y1=yOfP(Math.max(c.o,c.c)),y2=yOfP(Math.min(c.o,c.c)),bx=Math.round(x-bw/2)+.5,bh=Math.max(1,y2-y1);ctx.fillStyle=col;ctx.fillRect(bx,y1,bw,bh);if(bw>=3){ctx.strokeStyle=WICK==='auto'?col:WICK;ctx.strokeRect(bx,y1,bw,bh)}}
  ctx.globalAlpha=1;
  // 50 EMA on close (only uses candles up to the replay point)
- if(opt.ema&&R.length>1){const k=2/51;let e=R[0].c;ctx.strokeStyle='#FF9800';ctx.lineWidth=1.5;ctx.beginPath();let on=false;
-  for(let i=1;i<=b;i++){e=R[i].c*k+e*(1-k);if(i<a-1||i<49)continue;const x=xOfI(i),y=yOfP(e);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke();ctx.lineWidth=1}
+ const emaLine=(n,col)=>{if(R.length<2)return;const k=2/(n+1);let e=R[0].c;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();let on=false;
+  for(let i=1;i<=b;i++){e=R[i].c*k+e*(1-k);if(i<a-1||i<n-1)continue;const x=xOfI(i),y=yOfP(e);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke();ctx.lineWidth=1};
+ if(opt.ema){emaLine(opt.emaN,opt.emaC);if(opt.ema2)emaLine(opt.ema2N,opt.ema2C)}
  if(opt.st)drawStructure(a,b);
  // replay edge
  const lx=xOfI(R.length-1)+view.sp/2;ctx.fillStyle='rgba(42,46,57,.035)';ctx.fillRect(lx,0,pw-lx,ph);
@@ -2721,7 +2743,7 @@ function render(){
  draws.forEach(d=>{if(d.type!=='hline')return;const y=yOfP(d.p[0].v);if(y<0||y>ph)return;ctx.fillStyle='#2962FF';ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle='#fff';ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(fmtP(d.p[0].v),pw+6,y)});
  // last price
  const last=R.length?G(R.length-1):null;if(last){const y=yOfP(last.c);ctx.setLineDash([2,3]);ctx.strokeStyle=last.c>=last.o?UP:DN;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=last.c>=last.o?UP:DN;ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(last.c),pw+6,y)}
+  ctx.fillStyle=last.c>=last.o?UP:DN;ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle=txtOn(last.c>=last.o?UP:DN);ctx.textAlign='left';ctx.fillText(fmtP(last.c),pw+6,y)}
  if(opt.st)drawTrendBox();
  // auto-scale button (bottom-right corner)
  ctx.fillStyle=view.auto?'#2962FF':'#F0F3FA';ctx.fillRect(pw+1,ph+1,AXW-2,AXH-2);ctx.fillStyle=view.auto?'#fff':'#131722';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Auto',pw+AXW/2,ph+AXH/2);
@@ -2860,6 +2882,44 @@ $b('#btSess').onclick=()=>{opt.sess=!opt.sess;syncOpt();saveOpt();render()};
 $b('#btStruct').onclick=()=>{opt.st=!opt.st;syncOpt();saveOpt();render()};
 $b('#btNoGap').onclick=()=>{opt.nogap=!opt.nogap;syncOpt();saveOpt();render()};
 $b('#btEma').onclick=()=>{opt.ema=!opt.ema;syncOpt();saveOpt();render()};
+/* chart settings: EMA length + colour (and an optional second EMA), candle colours, which sessions to show */
+const emaLab=()=>{$b('#btEmaLab').textContent='EMA '+opt.emaN+(opt.ema2?' / '+opt.ema2N:'');$b('#btEmaSw').style.background=opt.emaC};emaLab();
+{const P=$b('#btSetP'),B=$b('#btSet');
+ const PRE=[['Blue / red','#2962FF','#F23645','#131722'],['Green / red','#089981','#F23645','auto'],['Black / white','#FFFFFF','#131722','#131722'],['Green / black','#26A69A','#131722','#131722']];
+ const build=()=>{const ck=k=>opt[k]?'checked':'';
+  P.innerHTML=`<h4>EMA</h4>
+  <div class="row"><label for="bsEmaN">EMA length</label><input type="number" id="bsEmaN" min="2" max="400" value="${opt.emaN}"><input type="color" id="bsEmaC" value="${opt.emaC}" aria-label="EMA colour"></div>
+  <div class="row"><label><input type="checkbox" id="bsEma2" ${ck('ema2')}> Second EMA</label><input type="number" id="bsEma2N" min="2" max="400" value="${opt.ema2N}" ${opt.ema2?'':'disabled'}><input type="color" id="bsEma2C" value="${opt.ema2C}" aria-label="Second EMA colour"></div>
+  <small>Common choices: 50 and 21. Any length from 2 to 400.</small>
+  <h4>Candles</h4>
+  <div class="pre">${PRE.map((p,i)=>`<button type="button" data-pre="${i}"><i style="background:${p[1]}"></i><i style="background:${p[2]}"></i>${p[0]}</button>`).join('')}</div>
+  <div class="row"><label for="bsUp">Bullish</label><input type="color" id="bsUp" value="${opt.up}"></div>
+  <div class="row"><label for="bsDn">Bearish</label><input type="color" id="bsDn" value="${opt.dn}"></div>
+  <div class="row"><label for="bsWk">Wick &amp; border</label><label style="flex:none;font-size:13px"><input type="checkbox" id="bsWkA" ${opt.wick==='auto'?'checked':''}> Match candle</label><input type="color" id="bsWk" value="${opt.wick==='auto'?'#131722':opt.wick}" ${opt.wick==='auto'?'disabled':''}></div>
+  <h4>Sessions <span style="text-transform:none;letter-spacing:0">(UK time)</span></h4>
+  ${SESS.map(x=>`<div class="row"><label><input type="checkbox" data-ss="${x[3]}" ${ck(x[3])}> <span class="sw" style="background:${x[2]}"></span>${x[1]}</label><small style="margin:0">${{syd:'22:00–07:00',tok:'00:00–09:00',lon:'08:00–17:00',ny:'13:00–22:00'}[x[3]]}</small></div>`).join('')}
+  <small>Shown on the 1m to 4H charts.</small>
+  <div class="row" style="margin-top:12px"><button type="button" class="btb" id="bsReset">Reset to default</button><span style="flex:1"></span><button type="button" class="btb go" id="bsDone">Done</button></div>`;
+  const ch=()=>{saveOpt();applyCols();emaLab();syncOpt();render()},num=(v,d)=>{v=Math.round(+v);return v>=2&&v<=400?v:d};
+  $b('#bsEmaN').onchange=e=>{opt.emaN=num(e.target.value,opt.emaN);e.target.value=opt.emaN;opt.ema=true;ch()};
+  $b('#bsEmaC').oninput=e=>{opt.emaC=e.target.value;ch()};
+  $b('#bsEma2').onchange=e=>{opt.ema2=e.target.checked;$b('#bsEma2N').disabled=!opt.ema2;if(opt.ema2)opt.ema=true;ch()};
+  $b('#bsEma2N').onchange=e=>{opt.ema2N=num(e.target.value,opt.ema2N);e.target.value=opt.ema2N;ch()};
+  $b('#bsEma2C').oninput=e=>{opt.ema2C=e.target.value;ch()};
+  $b('#bsUp').oninput=e=>{opt.up=e.target.value;ch()};$b('#bsDn').oninput=e=>{opt.dn=e.target.value;ch()};
+  $b('#bsWk').oninput=e=>{opt.wick=e.target.value;ch()};
+  $b('#bsWkA').onchange=e=>{opt.wick=e.target.checked?'auto':$b('#bsWk').value;$b('#bsWk').disabled=e.target.checked;ch()};
+  P.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const p=PRE[+b.dataset.pre];opt.up=p[1];opt.dn=p[2];opt.wick=p[3];ch();build()});
+  P.querySelectorAll('[data-ss]').forEach(c=>c.onchange=()=>{opt[c.dataset.ss]=c.checked;if(c.checked)opt.sess=true;ch()});
+  $b('#bsReset').onclick=()=>{const keep={nogap:opt.nogap,st:opt.st};opt={...OPT0,...keep};ch();build()};
+  $b('#bsDone').onclick=close};
+ const place=()=>{const r=B.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;P.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';P.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px'};
+ const close=()=>{P.hidden=true;B.setAttribute('aria-expanded','false')};
+ B.onclick=e=>{e.stopPropagation();if(!P.hidden)return close();build();P.hidden=false;B.setAttribute('aria-expanded','true');place()};
+ document.addEventListener('pointerdown',e=>{if(!P.hidden&&!P.contains(e.target)&&e.target!==B)close()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden){close();e.stopImmediatePropagation()}},true);
+ addEventListener('resize',()=>{if(!P.hidden)place()});
+ P.addEventListener('keydown',e=>e.stopPropagation())}
 document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.onclick=()=>setTF(b.dataset.tf));
 $b('#btNext').onclick=()=>{stop();step()};
 $b('#btPlay').onclick=()=>{if(playT)return stop();if(!S.ready)return;const b=$b('#btPlay');b.textContent='Pause';b.setAttribute('aria-pressed','true');playT=setInterval(()=>{if(!step())stop()},+$b('#btSpeed').value)};
