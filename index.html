@@ -1857,7 +1857,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.43 · share monthly report</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.44 · report headline tone</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2374,8 +2374,10 @@ ${review||'(none written)'}
 
 ${blobs.length?`Screenshots attached in this order:\n${imgs.slice(0,blobs.length).map((x,i)=>`Image ${i+1}: ${pairLabel(x.t.pair)} ${x.t.dir==='buy'?'buy':'sell'} entered ${x.t.entry} — ${NAMES[x.key]}`).join('\n')}\nLook at the charts: was the trend, area of interest and entry signal clear? Comment on what you can actually see.`:'No screenshots were attached this month.'}
 
+The headline is shown big on a shareable summary card, so: keep it short (max 8 words) and general — no pair names, dates, numbers or specific mistakes. ${R>0?`This was a net POSITIVE month (+${fmt(R)}R): make the headline upbeat and positive, with nothing negative in it.`:R<0?`This was a net NEGATIVE month (${fmt(R)}R): make the headline honestly reflect a tough or losing month, calm and constructive, not harsh.`:`This month was about break-even: keep the headline neutral.`}
+
 Reply with ONLY this JSON (no other text):
-{"headline":"one-line summary of the month","overview":"2-4 sentences","numbers":"what the win rate and R say, in context","strengths":["…"],"mistakes":["…"],"patterns":["pairs, setups, days or habits that stand out"],"checklist_insight":"how checklist scores related to results, or say there isn't enough data","notes_insights":["what their notes reveal"],"screenshot_feedback":["what the charts show — empty list if no screenshots"],"focus_next_month":["3 specific things"],"rule_to_try":"one clear rule for next month"}`;
+{"headline":"short, general one-line summary of the month (see rules above)","overview":"2-4 sentences","numbers":"what the win rate and R say, in context","strengths":["…"],"mistakes":["…"],"patterns":["pairs, setups, days or habits that stand out"],"checklist_insight":"how checklist scores related to results, or say there isn't enough data","notes_insights":["what their notes reveal"],"screenshot_feedback":["what the charts show — empty list if no screenshots"],"focus_next_month":["3 specific things"],"rule_to_try":"one clear rule for next month"}`;
   const res=await sample(prompt,{images:blobs,modelTier:'complex',purpose:'report'});
   const m=(res.text||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('The report came back in an unexpected format. Try again.');
   const report=JSON.parse(m[0]),doc={report,month:b.name,mode:btMode?'bt':'live',at:Date.now(),trades:T.length,shots:blobs.length};
