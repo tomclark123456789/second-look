@@ -14,7 +14,8 @@ import { getUser, planFor, usage, STRIPE_KEY } from './_lib.js';
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '4.5mb' } } };
 
-const MAX_IMAGES = 4;
+const MAX_IMAGES = 4, REPORT_IMAGES = 10;
+const reports = new Map(); // monthly reports per user per day (soft cap)
 const hits = new Map(); // simple per-visitor limit (resets when the server instance restarts)
 
 function limited(ip) {
@@ -44,9 +45,22 @@ export default async function handler(req, res) {
   }
   if (!userId && code && !hasCode) return res.status(401).json({ error: 'Access code needed' });
 
+  const isReport = req.body?.purpose === 'report';
+
+  // Monthly AI report: Pro only, doesn't use the review allowance
+  if (isReport) {
+    if (paid && userId && !hasCode) {
+      const p = await planFor(user);
+      if (p.plan !== 'pro') return res.status(402).json({ code: 'pro', error: 'Monthly AI reports are part of Pro.' });
+    }
+    const k = (userId || 'anon') + ':' + new Date().toISOString().slice(0, 10), n = reports.get(k) || 0;
+    if (n >= 10) return res.status(429).json({ error: 'That\'s a lot of reports today — try again tomorrow.' });
+    reports.set(k, n + 1);
+  }
+
   // Monthly allowance by plan (Free / Pro)
   let plan = null, used = 0;
-  if (paid && userId && !hasCode) {
+  if (paid && userId && !hasCode && !isReport) {
     plan = await planFor(user);
     try { used = await usage(user); } catch (e) { return res.status(500).json({ error: e.message }); }
     if (plan.limit !== Infinity && used >= plan.limit) {
@@ -64,7 +78,7 @@ export default async function handler(req, res) {
 
   const { prompt, images = [] } = req.body || {};
   if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'Missing prompt' });
-  if (!Array.isArray(images) || images.length > MAX_IMAGES) return res.status(400).json({ error: 'Up to 4 images' });
+  if (!Array.isArray(images) || images.length > (isReport ? REPORT_IMAGES : MAX_IMAGES)) return res.status(400).json({ error: `Up to ${isReport ? REPORT_IMAGES : MAX_IMAGES} images` });
 
   const content = [];
   for (const im of images) {
@@ -72,7 +86,7 @@ export default async function handler(req, res) {
     if (typeof im?.data !== 'string') return res.status(400).json({ error: 'Bad image' });
     content.push({ type: 'image', source: { type: 'base64', media_type: type, data: im.data } });
   }
-  content.push({ type: 'text', text: prompt.slice(0, 20000) });
+  content.push({ type: 'text', text: prompt.slice(0, isReport ? 60000 : 20000) });
 
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -80,7 +94,7 @@ export default async function handler(req, res) {
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-        max_tokens: 4096,
+        max_tokens: isReport ? 6000 : 4096,
         messages: [{ role: 'user', content }],
       }),
     });
