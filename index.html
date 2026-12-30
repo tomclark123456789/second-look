@@ -245,7 +245,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
  const isPro=()=>!!(plan&&(plan.owner||plan.plan==='pro'));
  const locked=()=>billingOn!==false&&!isPro();        // locked while checking, unlocked only for Pro (or if payments aren't set up)
  const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
- const priceTxt=()=>{const pr=plan?.price;return pr?`£${Number(pr.amount).toFixed(2)}/${pr.interval||'month'}`:'£9.99/month'};
+ const priceTxt=()=>{const pr=plan?.price;return pr?`£${Number(pr.amount).toFixed(2)}/${pr.interval||'month'}`:'£9.89/month'};
  function gateHTML(name){
   if(!planChecked)return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><p>Checking your plan…</p></div>`;
   const btns=session?`<button type="button" class="pg-go" data-pg="up">${plan&&plan.trialDays?'Start '+plan.trialDays+'-day free trial':'Upgrade to Pro'}</button>`
