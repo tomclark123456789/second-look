@@ -64,6 +64,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dc-dayb{display:flex;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 14px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
 .dc-more{width:100%;margin-top:4px}
 .dc-dayb span{flex:1}.dc-dayb i{font-style:normal;color:#C4B5FD;font-size:13px;font-weight:600}
+.rp-share{width:auto!important;padding:0 18px!important;margin:0!important;min-height:40px}
+.shdlg{border:0;padding:0;background:transparent;max-width:min(520px,94vw);width:100%}.shdlg::backdrop{background:rgba(0,0,0,.65)}
+.sh-in{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--ink)}.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh-img img{width:100%;border-radius:12px;display:block;aspect-ratio:1080/1350;background:#0F1218}.sh-opt{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;color:var(--mute)}
+.sh-btns{display:flex;gap:10px}.sh-btns .go{width:auto;padding:0 22px;margin:0}.sh-btns [hidden]{display:none}.sh-msg{margin:8px 0 0;font-size:13px;color:var(--mute);min-height:18px}
 </style>
 </head>
 <body>
@@ -1852,7 +1857,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.42 · free trial, synced daily challenge</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.43 · share monthly report</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2323,7 +2328,7 @@ const repLocked=()=>!!(window.slProLocked&&window.slProLocked('report'));
 const LIST=a=>Array.isArray(a)&&a.length?`<ul>${a.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ul>`:'';
 function reportHTML(r){const R=r.report||{};const sec=(h,b)=>b?`<section><h4>${h}</h4>${b}</section>`:'';
  return `<div class="rp"><div class="rp-top"><div><p class="rp-k">Monthly report · ${esc(r.month||'')}${r.mode==='bt'?' · backtest':''}</p><h3>${esc(R.headline||'Your month')}</h3></div>
-  <div class="rp-btns"><button type="button" class="lbtn" id="tkRepPrint">Print / save PDF</button><button type="button" class="lbtn" id="tkRepGo">Regenerate</button></div></div>
+  <div class="rp-btns"><button type="button" class="go rp-share" id="tkRepShare">Share summary</button><button type="button" class="lbtn" id="tkRepPrint">Print / save PDF</button><button type="button" class="lbtn" id="tkRepGo">Regenerate</button></div></div>
   ${R.overview?`<p class="rp-ov">${esc(R.overview)}</p>`:''}
   ${sec('The numbers',R.numbers?`<p>${esc(R.numbers)}</p>`:'')}
   ${sec('What went well',LIST(R.strengths))}${sec('Mistakes to fix',LIST(R.mistakes))}${sec('Patterns in your trading',LIST(R.patterns))}
@@ -2378,6 +2383,58 @@ Reply with ONLY this JSON (no other text):
  }catch(e){repBusy=false;el.innerHTML=old;if(e&&e.code==='pro')return;el.insertAdjacentHTML('beforeend',`<p class="rp-err">${esc(e?.message||'Couldn’t write the report — try again.')}</p>`)}}
 document.addEventListener('click',e=>{if(e.target.closest('#tkRepGo')){generateReport(e.target.closest('#tkRepGo'))}
  if(e.target.closest('#tkRepPrint')){const w=window.open('','_blank');if(!w)return;w.document.write(`<!doctype html><title>Second LookFx monthly report</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 20px;color:#111}h3{font-size:24px;margin:4px 0 10px}h4{margin:18px 0 6px}.rp-k,.rp-foot{color:#666;font-size:13px}.rp-btns{display:none}.rp-rule{border:1px solid #ccc;border-radius:10px;padding:12px;margin-top:16px}.rp-rule b{display:block}</style>${$t('#tkRep').innerHTML}`);w.document.close();w.focus();w.print()}});
+
+/* ---------- Share card: a 1080×1350 summary image of the monthly report ---------- */
+function repStats(){const b=monthBounds(),cl=mine().filter(t=>t.status!=='open'&&t.close>=b.ms&&t.close<=b.me),w=cl.filter(t=>t.status==='win');
+ return {n:cl.length,wins:w.length,wp:cl.length?Math.round(w.length/cl.length*100):0,R:cl.reduce((s,t)=>s+rOf(t),0),pct:cl.reduce((s,t)=>s+rOf(t)*(+t.risk||0),0)}}
+function logoImg(){return new Promise(ok=>{const sv=document.querySelector('.brand svg.logo');if(!sv)return ok(null);const c=sv.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width','112');c.setAttribute('height','112');
+ const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(c.outerHTML)})}
+async function drawShareCard(doc,hide){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),R=doc.report||{},st=repStats(),F='Inter,system-ui,-apple-system,Segoe UI,sans-serif';
+ const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+ const wrap=(t,X,Y,maxW,lh,maxL)=>{const words=String(t||'').split(/\s+/);let line='',n=0;for(let i=0;i<words.length;i++){const test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>maxW&&line){if(n===maxL-1){while(x.measureText(line+'…').width>maxW)line=line.slice(0,-1);x.fillText(line+'…',X,Y+n*lh);return n+1}x.fillText(line,X,Y+n*lh);n++;line=words[i]}else line=test}if(line){x.fillText(line,X,Y+n*lh);n++}return n};
+ // background
+ x.fillStyle='#0F1218';x.fillRect(0,0,W,H);x.fillStyle='rgba(167,139,250,.10)';x.beginPath();x.arc(W-60,90,330,0,7);x.fill();x.fillStyle='rgba(34,197,94,.07)';x.beginPath();x.arc(80,H-60,300,0,7);x.fill();
+ rr(40,40,W-80,H-80,36);x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=2;x.stroke();
+ // header
+ const lg=await logoImg();if(lg)x.drawImage(lg,88,86,76,76);
+ x.fillStyle='#fff';x.font=`700 38px ${F}`;x.textBaseline='middle';x.fillText('Second LookFx',lg?182:88,124);
+ x.font=`600 26px ${F}`;x.fillStyle='#C4B5FD';x.textAlign='right';x.fillText((doc.mode==='bt'?'BACKTEST · ':'')+'MONTHLY REPORT',W-88,112);x.fillStyle='rgba(255,255,255,.6)';x.font=`500 26px ${F}`;x.fillText(doc.month||'',W-88,146);x.textAlign='left';
+ // headline
+ x.textBaseline='alphabetic';x.fillStyle='#fff';x.font=`800 58px ${F}`;let y=268;const hl=wrap(R.headline||'My trading month',88,y,W-176,70,3);y+=hl*70+6;
+ // stats
+ if(!hide){const tiles=[['Win rate',st.n?st.wp+'%':'–',st.wp>=50?'#4ADE80':'#fff'],['Net R',st.n?(st.R>=0?'+':'')+(Math.round(st.R*100)/100)+'R':'–',st.R>0?'#4ADE80':st.R<0?'#F87171':'#fff'],['Account',st.n?(st.pct>=0?'+':'')+(Math.round(st.pct*100)/100)+'%':'–',st.pct>0?'#4ADE80':st.pct<0?'#F87171':'#fff'],['Trades',String(st.n),'#fff']];
+  const tw=(W-176-3*20)/4;tiles.forEach(([k,v,col],i)=>{const X=88+i*(tw+20);rr(X,y,tw,150,24);x.fillStyle='rgba(255,255,255,.06)';x.fill();
+   x.fillStyle=col;let fs=50;x.font=`800 ${fs}px ${F}`;while(fs>28&&x.measureText(v).width>tw-40){fs-=2;x.font=`800 ${fs}px ${F}`}x.fillText(v,X+24,y+80);x.fillStyle='rgba(255,255,255,.55)';x.font=`500 24px ${F}`;x.fillText(k,X+24,y+122)});y+=218}
+ else y+=20;
+ // sections
+ const sec=(title,items,col,max)=>{if(!items||!items.length||y>H-330)return;x.fillStyle=col;x.font=`700 26px ${F}`;x.fillText(title.toUpperCase(),88,y);y+=46;x.font=`500 31px ${F}`;
+  items.slice(0,max).forEach(t=>{if(y>H-300)return;x.fillStyle=col;x.beginPath();x.arc(98,y-10,6,0,7);x.fill();x.fillStyle='rgba(255,255,255,.92)';const n=wrap(t,122,y,W-210,42,2);y+=n*42+14});y+=18};
+ sec('What went well',R.strengths,'#4ADE80',2);sec('Focus next month',R.focus_next_month,'#FBBF24',3);
+ // rule
+ if(R.rule_to_try){x.font=`600 32px ${F}`;const lines=Math.min(3,Math.ceil(x.measureText(R.rule_to_try).width/(W-240))+0);const bh=96+lines*42;const by=Math.min(y,H-170-bh);
+  rr(88,by,W-176,bh,26);x.fillStyle='rgba(34,197,94,.13)';x.fill();x.strokeStyle='rgba(74,222,128,.5)';x.lineWidth=2;x.stroke();
+  x.fillStyle='#4ADE80';x.font=`700 24px ${F}`;x.fillText('RULE TO TRY NEXT MONTH',120,by+50);x.fillStyle='#fff';x.font=`600 32px ${F}`;wrap(R.rule_to_try,120,by+98,W-240,42,3)}
+ // footer
+ x.fillStyle='rgba(255,255,255,.45)';x.font=`500 24px ${F}`;x.fillText(location.hostname&&!/claude|usercontent|localhost|^$/.test(location.hostname)?location.hostname:'Second LookFx',88,H-92);
+ x.textAlign='right';x.fillText('Education only — not financial advice',W-88,H-92);x.textAlign='left';
+ return c}
+let shareDlg=null;
+async function openShare(){const k=$t('#tkRep').dataset.k;const doc=await repGet(k).catch(()=>null);if(!doc||!doc.report)return;
+ if(!shareDlg){shareDlg=document.createElement('dialog');shareDlg.className='shdlg';shareDlg.innerHTML=`<div class="sh-in"><div class="sh-top"><b>Share your monthly summary</b><button type="button" class="lbtn" data-x>Close</button></div>
+  <div class="sh-img"><img alt="Monthly report summary image" id="shImg"></div>
+  <label class="sh-opt"><input type="checkbox" id="shHide"> Hide my numbers (win rate, R and account %)</label>
+  <div class="sh-btns"><button type="button" class="go" id="shShare">Share</button><button type="button" class="lbtn" id="shSave">Save image</button></div><p class="sh-msg" id="shMsg" aria-live="polite"></p></div>`;document.body.append(shareDlg);
+  shareDlg.addEventListener('click',e=>{if(e.target===shareDlg||e.target.closest('[data-x]'))shareDlg.close()})}
+ let blob=null,url='';const name=`second-lookfx-${(doc.month||'month').toLowerCase().replace(/\s+/g,'-')}.png`;
+ const make=async()=>{const cv=await drawShareCard(doc,$t('#shHide').checked);blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);$t('#shImg').src=url};
+ $t('#shHide').checked=false;$t('#shHide').onchange=make;$t('#shMsg').textContent='';await make();
+ const file=()=>new File([blob],name,{type:'image/png'});
+ const canShare=!!(navigator.canShare&&navigator.canShare({files:[file()]}));$t('#shShare').hidden=!canShare;
+ $t('#shShare').onclick=async()=>{try{await navigator.share({files:[file()],title:'My trading month',text:'My monthly trading report from Second LookFx'})}catch(e){}};
+ $t('#shSave').onclick=async()=>{const d=await window.claude?.use?.('downloads').catch(()=>null);
+  try{if(d)await d.save({filename:name,data:blob});else{const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}$t('#shMsg').textContent='Saved.'}catch(e){$t('#shMsg').textContent='Couldn’t save — try again.'}};
+ shareDlg.showModal()}
+document.addEventListener('click',e=>{if(e.target.closest('#tkRepShare'))openShare()});
 window.__revReady=true;loadReview(true);
 /* screenshots: stored separately from the trade so the calendar stays fast */
 const SHOT=[['m15','15/30 min'],['h4','4 hour'],['d1','Daily']],SHOTE=[['entry','15/30']];let shots={},shotsDirty=false,shotLoad=0;
