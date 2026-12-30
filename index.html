@@ -845,7 +845,7 @@ body.btfs-on{overflow:hidden}
  <span class="sep" aria-hidden="true"></span>
  <button type="button" class="btb" id="btNoGap" aria-pressed="true" title="No gaps candles: each candle opens at the previous close">No gaps</button>
  <button type="button" class="btb" id="btStruct" aria-pressed="true" title="Mark HH / HL / LH / LL on this time frame (candle bodies)">HH/LL</button>
- <button type="button" class="btb" id="btSess" aria-pressed="true" title="Shade the London and New York sessions">Sessions</button>
+ <button type="button" class="btb" id="btSess" aria-pressed="true" title="Show the London and New York sessions as a bar along the bottom">Sessions</button>
  <button type="button" class="btb" id="btEma" aria-pressed="true" title="50 EMA on close"><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#FF9800"></span>EMA 50</button>
  <select class="btb" id="btSpeed" aria-label="Play speed"><option value="900">Slow</option><option value="400" selected>Normal</option><option value="120">Fast</option></select>
  <button type="button" class="btb" id="btFs" aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="fsl">Full screen</span></button>
@@ -1839,7 +1839,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.39 · daily answers collapsed</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.40 · session bar</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2587,8 +2587,8 @@ const SESS={1:['London','rgba(41,98,255,.07)','#2962FF'],2:['New York','rgba(255
 function drawSessions(a,b){if(!['M15','M30','H1','H2','H4'].includes(S.tf))return;const ph=plotH(),half=view.sp/2;let i=a;
  ctx.font='600 10px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
  while(i<=b){const k=sessOf(R[i].t);let j=i;while(j+1<=b&&sessOf(R[j+1].t)===k)j++;
-  if(k){const x0=xOfI(i)-half,x1=xOfI(j)+half;ctx.fillStyle=SESS[k][1];ctx.fillRect(x0,0,x1-x0,ph);
-   ctx.fillStyle=SESS[k][2];ctx.fillRect(x0,ph-3,x1-x0,3);const lab=SESS[k][0];if(x1-x0>ctx.measureText(lab).width+10)ctx.fillText(lab,Math.max(4,x0+4),ph-16)}
+  if(k){const x0=xOfI(i)-half+.5,x1=xOfI(j)+half-.5;   // a session bar along the bottom (no background shading)
+   ctx.fillStyle=SESS[k][2];ctx.globalAlpha=.85;ctx.fillRect(x0,ph-6,Math.max(1,x1-x0),6);ctx.globalAlpha=1;const lab=SESS[k][0];if(x1-x0>ctx.measureText(lab).width+10){ctx.fillStyle=SESS[k][2];ctx.fillText(lab,Math.max(4,x0+3),ph-19)}}
   i=j+1}}
 /* ----- render ----- */
 function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);render()}
