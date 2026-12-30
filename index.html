@@ -1734,7 +1734,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.32 · Tracker free with 5 trades a month</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.33 · Free tracker: 3 trades a month</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2070,8 +2070,8 @@ const fmt=n=>(n>0?'+':'')+(Math.round(n*100)/100);
 const pairLabel=p=>p&&p.length===6?p.slice(0,3)+'/'+p.slice(3):p;
 let btMode=false;const mine=()=>trades.filter(t=>!!t.bt===btMode);
 let trades=[],editing=null,view=new Date();view.setDate(1);
-/* Free plan: 5 trades a month (counted by the month the trade was entered, live and backtest together); Pro is unlimited */
-const FREE_TRADES=5,tkLocked=()=>!!(window.slProLocked&&window.slProLocked('tracker'));
+/* Free plan: 3 trades a month (counted by the month the trade was entered, live and backtest together); Pro is unlimited */
+const FREE_TRADES=3,tkLocked=()=>!!(window.slProLocked&&window.slProLocked('tracker'));
 const monthCount=ym=>trades.filter(x=>(x.entry||'').slice(0,7)===ym).length;
 function overLimit(t){return tkLocked()&&!trades.some(x=>x.id===t.id)&&monthCount((t.entry||'').slice(0,7))>=FREE_TRADES}
 function limitPrompt(ym){const m=new Date(ym+'-01T12:00').toLocaleDateString('en-GB',{month:'long'});
