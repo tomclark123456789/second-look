@@ -42,10 +42,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dc-end{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.dc-score{font-size:56px;font-weight:800;line-height:1}.dc-score small{font-size:24px;color:var(--mute)}.dc-end p{margin:0;max-width:460px}
 .dc-banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;margin-bottom:12px;border-radius:14px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.4)}
 .dc-banner span{flex:1;min-width:160px}.dc-banner .go{width:auto;padding:0 18px;margin:0}.dc-banner.hide{display:none}
+.dl-short{display:none}@media(max-width:1100px){.dl-long{display:none}.dl-short{display:inline}}
+.dc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#A78BFA;margin-left:6px}.dc-dot[hidden]{display:none}
 .dc-new{color:#C4B5FD;font-weight:700}.dc-done{color:#4ADE80;font-weight:700}
 #v-tracker .tkrep{margin-top:14px}
 .rp-cta{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.35)}
-.rp-cta b{display:block}.rp-cta span{display:block;color:var(--mute);font-size:14px;max-width:560px}.rp-cta .go{width:auto;padding:0 20px;margin:0}.rp-cta.wait{background:var(--panel2);border-color:var(--line)}
+.rp-cta b{display:block}.rp-cta span{display:block;color:var(--mute);font-size:14px;max-width:560px}.rp-cta .go{width:auto;padding:0 20px;margin:0}.rp-cta.wait{background:var(--panel2);border-color:var(--line)}.rp-cta.wait .go{opacity:.45;cursor:not-allowed;filter:grayscale(1)}
 .rp-busy{display:flex;gap:12px;align-items:center;padding:16px;border-radius:14px;background:var(--panel2)}.rp-busy b{display:block}.rp-busy span{color:var(--mute);font-size:14px}
 .rp-busy .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(167,139,250,.3);border-top-color:#A78BFA;animation:rpspin 1s linear infinite;flex:none}@keyframes rpspin{to{transform:rotate(360deg)}}
 .rp{padding:18px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}.rp-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -382,9 +384,9 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
 .top{border-bottom:1px solid var(--line);background:var(--panel)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:14px}
 .tleft{display:flex;align-items:center;gap:8px;flex:none}.tleft .brand{margin-right:8px}
-@media(min-width:701px){.tleft{flex-basis:100%}.top nav{order:2}.top .spill{order:3;margin-left:auto}}
-@media(max-width:700px){.top nav{order:2;flex-basis:100%}}
-@media(min-width:701px) and (max-width:1100px){.top .spill span{display:none}}
+@media(min-width:1001px){.tleft{flex-basis:100%}.top nav{order:2}.top .spill{order:3;margin-left:auto}}
+@media(max-width:1000px){.top nav{order:2;flex-basis:100%}}
+@media(min-width:701px) and (max-width:1100px){.top .spill span{display:none}.top nav a{padding:10px 11px}}
 @media(max-width:600px){.top .wrap{gap:8px}.tleft{gap:6px}.tleft .brand{margin-right:2px;gap:8px}.top .spill{padding:6px 10px}}
 .brand{display:flex;align-items:center;gap:10px}.brand b{font-family:'Space Grotesk';font-size:20px}
 .logo{width:40px;height:40px;flex:none}
@@ -396,7 +398,7 @@ nav a[aria-current=page]{background:var(--panel2);color:var(--ink)}
 <div class="tleft" id="tright"><div class="brand"><svg class="logo" width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><defs><clipPath id="slLens4"><circle cx="50" cy="50" r="31"/></clipPath></defs><g clip-path="url(#slLens4)"><path d="M14 50 H86" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="4 3" opacity=".75"/><path d="M24.0 58 V66" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="22.0" y="60" width="4.0" height="4" rx="1" fill="#4ADE80"/><path d="M30.5 58 V64" stroke="#F87171" stroke-width="1.8" stroke-linecap="round"/><rect x="28.5" y="60" width="4.0" height="2" rx="1" fill="#F87171"/><path d="M37.0 54 V64" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="35.0" y="56" width="4.0" height="6" rx="1" fill="#4ADE80"/><path d="M43.5 42 V57" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="41.5" y="44" width="4.0" height="12" rx="1" fill="#4ADE80"/><path d="M50.0 39 V46" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="48.0" y="41" width="4.0" height="3" rx="1" fill="#4ADE80"/><path d="M56.5 40 V48" stroke="#F87171" stroke-width="1.8" stroke-linecap="round"/><rect x="54.5" y="41" width="4.0" height="5" rx="1" fill="#F87171"/><path d="M63.0 45 V51" stroke="#F87171" stroke-width="1.8" stroke-linecap="round"/><rect x="61.0" y="46" width="4.0" height="3" rx="1" fill="#F87171"/><path d="M69.5 43 V51" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="67.5" y="44" width="4.0" height="5" rx="1" fill="#4ADE80"/><path d="M76.0 35 V45" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round"/><rect x="74.0" y="37" width="4.0" height="7" rx="1" fill="#4ADE80"/></g><circle cx="50" cy="50" r="35" fill="none" stroke="#FFFFFF" stroke-width="7"/><path d="M75 75 L104 104" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/></svg><b>Second LookFx</b></div></div>
 <nav aria-label="Sections"><a href="#review" data-v="review">Review a trade</a><a href="#journal" data-v="journal">Journal</a>
 <a href="#tracker" data-v="tracker">Tracker</a>
-<a href="#backtest" data-v="backtest">Backtest</a><a href="#lots" data-v="lots">Lot size calc</a><a href="#checklist" data-v="checklist">My checklist</a><a href="#learn" data-v="learn">Learn</a></nav>
+<a href="#backtest" data-v="backtest">Backtest</a><a href="#lots" data-v="lots">Lot size calc</a><a href="#checklist" data-v="checklist">My checklist</a><a href="#learn" data-v="learn">Learn</a><a href="#daily" data-v="daily"><span class="dl-long">Daily challenge</span><span class="dl-short">Daily</span><span class="dc-dot" id="dcTab" hidden></span></a></nav>
 </div></header>
 
 <style>
@@ -1026,6 +1028,10 @@ body.btfs-on{overflow:hidden}
 .lkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-6px 0 16px}
 .lkey i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
 </style>
+<section class="view wrap" id="v-daily">
+<div class="intro"><div><h1>Daily challenge</h1><p class="muted" style="margin:6px 0 0">A fresh set every day: 6 quick questions (3 easy, 2 hard, 1 expert) and 3 Spot the pattern rounds (easy, hard and expert). Keep your streak going.</p></div></div>
+<div class="dc card" id="dcBox"></div>
+</section>
 <section class="view wrap" id="v-learn">
 <div class="intro"><div><h1>Learn</h1><p class="muted" style="margin:6px 0 0">A complete guide to price-action forex trading — from reading candles to planning entries and managing risk.</p></div></div>
 <div class="lgrid">
@@ -1354,7 +1360,6 @@ const GL=[
 ['Wick','The thin line above or below a candle body, showing how far price reached before pulling back.','candles']
 ].sort((a,b)=>a[0].localeCompare(b[0]));
 S.push({id:'practice',n:'Spot the pattern',lead:'Practise on fresh charts. Tap the candle or area the question asks for — every chart is new. Easy mode gives hints and a little leeway; Hard mode hides the hints, makes patterns subtler and adds decoys; Expert mode has you mark structure, draw areas of interest and necklines, and spot the EMA at work.',special:'practice',c:[]});
-S.splice(S.findIndex(x=>x.id==='practice'),0,{id:'daily',n:'Daily challenge',lead:'A fresh set every day: 6 quick questions (3 easy, 2 hard, 1 expert) and 3 Spot the pattern rounds (easy, hard and expert). Keep your streak going.',special:'daily',c:[]});
 S.push({id:'glossary',n:'Glossary',lead:'Every term in the guide, A to Z. Tap a term\'s section link to learn more.',special:'glossary',c:[]});
 
 /* ---------- quizzes: [question, options, correct index, why] ---------- */
@@ -1493,7 +1498,7 @@ function quizHTML(id){const qs=QZ[id];if(!qs)return '';return `<div class="lquiz
 const side=document.getElementById('lside'),body=document.getElementById('lbody'),q=document.getElementById('lq');
 function card(c){const chips=c.chips?`<div class="chips">${c.chips.map(x=>`<span class="chip ${x[0]}">${x[1]}</span>`).join('')}</div>`:'';
  return `<article class="lcard ${c.wide?'wide':''} ${c.key?'key':''}"><h3><span>${c.t}</span>${c.key?'<span class="pg">Key rule</span>':''}</h3>${chips}${c.d||''}${c.b&&c.b.length?`<ul>${c.b.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${c.tip?`<div class="tip">${c.tip}</div>`:''}</article>`;}
-const secBody=s=>s.special==='daily'?'<div class="dc card" id="dcBox"></div>':s.special==='glossary'?glossaryHTML():s.special==='practice'?practiceHTML():`<div class="lcards">${s.c.map(card).join('')}</div>${quizHTML(s.id)}`;
+const secBody=s=>s.special==='glossary'?glossaryHTML():s.special==='practice'?practiceHTML():`<div class="lcards">${s.c.map(card).join('')}</div>${quizHTML(s.id)}`;
 body.innerHTML=`<div class="lprog" id="lprog"></div>`+S.map(s=>`<section class="lsec" id="l-${s.id}" data-sec="${s.id}"><h2>${s.n}</h2><p class="lead">${s.lead}</p>${secBody(s)}</section>`).join('')+'<p class="lempty hide" id="lnone">Nothing in the guide matches that.</p>';
 side.innerHTML=S.map((s,i)=>`<a href="#learn" data-go="${s.id}" class="${s.special?'sp':''}">${s.n}<span id="lb-${s.id}"></span></a>`).join('');
 const secs=[...body.querySelectorAll('.lsec')],links=[...side.querySelectorAll('a')];
@@ -1626,7 +1631,7 @@ document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target
  const MODES=['easy','hard','expert'],LV={easy:'Easy',hard:'Hard',expert:'Expert'},box=()=>document.getElementById('dcBox');
  let prev=null;   // the player's own Spot the pattern mode, restored afterwards
  function finish(){if(D.done)return;D.done=true;const y=ukDay(new Date(Date.now()-864e5));D.streak=D.last===y?(D.streak||0)+1:D.last===D.day?(D.streak||1):1;D.last=D.day;D.best=Math.max(D.best||0,D.streak);save()}
- function badge(){const b=document.getElementById('lb-daily');if(b)b.innerHTML=D.done?' <small class="dc-done">✓</small>':' <small class="dc-new">New</small>'}
+ function badge(){const t=document.getElementById('dcTab');if(t)t.hidden=!!D.done}
  function render(){load();const el=box();if(!el)return;badge();const set=todaysSet(D.day);
   const head=`<div class="dc-top"><div><b>${new Date(D.day+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</b><small>Streak: ${D.done||D.last===ukDay(new Date(Date.now()-864e5))?(D.streak||0):0} day${(D.streak||0)===1?'':'s'} · best ${D.best||0}</small></div>
    <div class="dc-steps">${set.map((x,i)=>`<i class="${i<D.qa.length?(D.qa[i]?'ok':'no'):i===D.qa.length&&!D.done?'cur':''}" title="Question ${i+1}"></i>`).join('')}<span></span>${MODES.map((m,i)=>`<i class="pat ${i<D.pa.length?(D.pa[i]?'ok':'no'):D.qa.length>=6&&i===D.pa.length&&!D.done?'cur':''}" title="Pattern ${i+1}"></i>`).join('')}</div></div>`;
@@ -1643,15 +1648,15 @@ document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target
   if(!r){b.classList.add('hide');return}b.classList.remove('hide');const k=D.pa.length;
   b.innerHTML=r.answered?`<b>Daily challenge</b><span>Round ${r.n} of 3 ${r.ok?'— correct ✓':'— not this time'}</span><button type="button" class="go" id="dcCont">${k<3?'Next round →':'See your result →'}</button>`
    :`<b>Daily challenge</b><span>Round ${r.n} of 3 — ${LV[r.mode]}</span><button type="button" class="lbtn" id="dcQuit">Back to the challenge</button>`}
- function startRound(){const k=D.pa.length,m=MODES[k];if(prev===null)prev=prMode;window.__dcRound={n:k+1,mode:m,answered:false};prMode=m;window.__slGo('practice');newPractice();banner()}
+ function startRound(){const k=D.pa.length,m=MODES[k];if(prev===null)prev=prMode;window.__dcRound={n:k+1,mode:m,answered:false};prMode=m;location.hash='#learn';setTimeout(()=>{window.__slGo('practice');newPractice();banner()},0)}
  function endRounds(){window.__dcRound=null;if(prev!==null){prMode=prev;prev=null;newPractice()}banner()}
  window.__dcPat=ok=>{const r=window.__dcRound;if(!r||r.answered)return;r.answered=true;r.ok=ok;load();if(D.pa.length<3)D.pa.push(!!ok);if(D.pa.length>=3)finish();save();banner();badge()};
  document.addEventListener('click',e=>{
   const o=e.target.closest('#dcBox [data-o]');if(o){load();const i=D.qa.length,x=todaysSet(D.day)[i];if(D.cur&&D.cur.i===i)return;D.cur={i,pick:+o.dataset.o};save();render();return}
   if(e.target.closest('#dcNext')){load();if(D.cur&&D.cur.i===D.qa.length){const x=todaysSet(D.day)[D.qa.length];D.qa.push(D.cur.pick===x.ans);D.cur=null;save()}render();return}
   if(e.target.closest('#dcPlay')){startRound();return}
-  if(e.target.closest('#dcCont')){const k=D.pa.length;if(k<3)startRound();else{endRounds();window.__slGo('daily');render()}return}
-  if(e.target.closest('#dcQuit')){endRounds();window.__slGo('daily');render()}});
+  if(e.target.closest('#dcCont')){const k=D.pa.length;if(k<3)startRound();else{endRounds();location.hash='#daily';render()}return}
+  if(e.target.closest('#dcQuit')){endRounds();location.hash='#daily';render()}});
  render();setInterval(()=>{if(D.day!==ukDay())render()},60000);
  window.__dcRender=render;}
 let rsT=null;document.getElementById('lprog').addEventListener('click',e=>{const b=e.target.closest('#lreset');if(!b)return;
@@ -1808,7 +1813,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.36 · daily challenge, sessions, monthly report</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.37 · Daily challenge tab</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1839,7 +1844,7 @@ const MODES={entry:'Potential entry',live:'Live trade',closed:'Closed trade'};
 let mode='entry', imgs=[], rules=DEFAULT_RULES.map(r=>({...r})), minScore=80, reviews=[], db=null, uid=null, sample=null, busy=false;
 
 /* routing */
-function route(){const v=(location.hash||'#review').slice(1);const ok=['review','journal','tracker','backtest','lots','checklist','learn'].includes(v)?v:'review';
+function route(){const v=(location.hash||'#review').slice(1);const ok=['review','journal','tracker','backtest','lots','checklist','learn','daily'].includes(v)?v:'review';
  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
  $$('nav a').forEach(a=>{if(a.dataset.v===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
 addEventListener('hashchange',route);route();
@@ -2294,7 +2299,8 @@ async function renderReport(force){const el=$t('#tkRep');if(!el||repBusy)return;
  if(saved&&saved.report){el.innerHTML=reportHTML(saved);return}
  el.innerHTML=ended?`<div class="rp-cta"><div><b>Monthly AI report</b><span>Analyses this month's trades, notes, checklist scores and screenshots, then gives you strengths, mistakes and a focus for next month.</span></div>
    <button type="button" class="go" id="tkRepGo">${lock?'🔒 ':''}Generate monthly report${lock?' · Pro':''}</button></div>`
-  :`<div class="rp-cta wait"><div><b>Monthly AI report${lock?' · Pro':''}</b><span>Unlocks on the last day of the month (${new Date(b.me+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'})}).</span></div></div>`}
+  :`<div class="rp-cta wait"><div><b>Monthly AI report${lock?' · Pro':''}</b><span>Analyses this month's trades, notes, checklist scores and screenshots. Available from ${new Date(b.me+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'})}, the last day of the month.</span></div>
+   <button type="button" class="go" disabled aria-disabled="true">Generate monthly report</button></div>`}
 function toSmall(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>ok(b),'image/jpeg',.62)};im.onerror=()=>ok(null);im.src=src})}
 async function generateReport(btn){if(repLocked()){window.slProGate&&window.slProGate('report','Monthly AI reports are part of Pro.');return}
