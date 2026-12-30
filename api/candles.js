@@ -2,7 +2,7 @@
 //   GET /api/candles?pair=EURUSD&tf=H4&to=<unix ms>&count=300    → candles ending at `to`
 //   GET /api/candles?pair=EURUSD&tf=H4&from=<unix ms>&count=500  → candles starting at `from`
 // Needs OANDA_API_KEY in Vercel (a practice/demo token works). Set OANDA_ENV=live for a live-account token.
-import { clean, getUser, planFor, STRIPE_KEY } from './_lib.js';
+import { clean, getUser, STRIPE_KEY } from './_lib.js';
 
 const TF = { W: 'W', D: 'D', H4: 'H4', H2: 'H2', H1: 'H1', M30: 'M30', M15: 'M15' };
 const PAIRS = ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'NZDUSD',
@@ -13,12 +13,10 @@ export default async function handler(req, res) {
   const key = clean(process.env.OANDA_API_KEY);
   if (!key) return res.status(503).json({ code: 'nodata', error: 'Price history is not connected yet' });
 
-  // Backtest is a Pro feature: when payments are switched on, only Pro (or owner) accounts get price history
+  // Backtest needs an account when payments are switched on (Free gets random pairs, Pro can pick the pair)
   if (STRIPE_KEY()) {
     const user = await getUser(req);
     if (!user) return res.status(401).json({ code: 'login', error: 'Sign in to use Backtest' });
-    const p = await planFor(user).catch(() => ({ plan: 'free' }));
-    if (p.plan !== 'pro') return res.status(402).json({ code: 'pro', error: 'Backtest is part of Pro' });
   }
   const pair = String(req.query?.pair || '').toUpperCase();
   const tf = TF[String(req.query?.tf || '')];

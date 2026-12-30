@@ -201,7 +201,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   document.getElementById('acctBtn').onclick=()=>{openAuth(session?'account':'signin');if(session)loadPlan();};}
 
  /* ---------- Pro features: Tracker, Backtest, My checklist and Expert "Spot the pattern" need Pro (when payments are on) ---------- */
- const PRO_VIEWS={tracker:'Tracker',backtest:'Backtest',checklist:'My checklist'};
+ const PRO_VIEWS={tracker:'Tracker'};
  const isPro=()=>!!(plan&&(plan.owner||plan.plan==='pro'));
  const locked=()=>billingOn!==false&&!isPro();        // locked while checking, unlocked only for Pro (or if payments aren't set up)
  const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -211,7 +211,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
   const btns=session?`<button type="button" class="pg-go" data-pg="up">Upgrade to Pro</button>`
    :`<button type="button" class="pg-go" data-pg="signup">Create an account</button><button type="button" class="pg-alt" data-pg="signin">Sign in</button>`;
   return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><h2>${name} is part of Pro</h2>
-   <p>Pro unlocks the Tracker, Backtest on real price history, My checklist and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
+   <p>Pro unlocks the Tracker, all 6 checklists with every pair, choosing your Backtest pair and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
    <p class="pg-price">${priceTxt()} · cancel any time</p><div class="pg-btns">${btns}</div>
    ${session?'':'<p class="pg-small">Already on Pro? Sign in to unlock.</p>'}</div>`}
  function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn)billing('checkout',btn);else openAuth('account','This is part of Pro — upgrade below.')}
@@ -236,9 +236,12 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
   const xb=document.querySelector('.pr-mode [data-mode=expert]');
   if(xb){let i=xb.querySelector('.pglock');if(lock&&!i)xb.insertAdjacentHTML('beforeend',`<span class="pglock" title="Pro">${LOCK}</span>`);if(!lock&&i)i.remove();
    if(lock&&xb.getAttribute('aria-pressed')==='true')document.querySelector('.pr-mode [data-mode=easy]')?.click()}
-  if(lock&&document.querySelector('#v-backtest.btfs'))document.getElementById('btFs')?.click()}
- window.slProGate=feature=>{if(!locked())return true;
-  openAuth(session?'account':'signin',session?'Expert mode is part of Pro — upgrade below to unlock it.':'Expert mode is part of Pro. Sign in or create an account, then upgrade.');return false};
+  try{window.slProChanged&&window.slProChanged()}catch(e){}}
+ const PRO_MSG={expert:'Expert mode is part of Pro.',slot:'Free includes 2 trade checklists — Pro gives you all 6.',pair:'Free checklists use the main 7 pairs — Pro unlocks every pair.',
+  btpair:'Free backtesting uses random pairs — Pro lets you pick the pair.',tracker:'Saving to the Tracker is part of Pro.'};
+ window.slProLocked=()=>locked();
+ window.slProGate=feature=>{if(!locked())return true;const m=PRO_MSG[feature]||'This is part of Pro.';
+  openAuth(session?'account':'signin',session?m+' Upgrade below to unlock it.':m+' Sign in or create an account, then upgrade.');return false};
  // price history for the Backtest is Pro-only on the server too, so send the sign-in with it
  const _fetch=window.fetch.bind(window);
  window.fetch=async(u,o={})=>{if(typeof u==='string'&&u.startsWith('/api/candles')){await ready;o={...o,headers:{...(o.headers||{}),...authH()}}}return _fetch(u,o)};
@@ -508,6 +511,7 @@ textarea{min-height:84px;resize:vertical}
 
 <style>
 .tslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tslot .plock{vertical-align:-1px;opacity:.7}
 .tslot{min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);text-align:left;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .tslot b{font-size:15px}.tslot span{font-size:13px;color:var(--mute)}.tslot.on{background:var(--acc);border-color:var(--acc)}.tslot.on span{color:#DCFCE7}
 .thead{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}.thead .f{flex:1;min-width:200px;margin:0}
@@ -1727,7 +1731,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.29 · month review above history</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.30 · new Free / Pro split</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1952,6 +1956,7 @@ $('#saveRules').addEventListener('click',async()=>{rules=rules.filter(r=>r.t.tri
  catch(e){$('#ruleMsg').textContent='Couldn’t save right now.'}});
 drawRules();drawJournal();
 /* ---- trade checklists (3 slots) ---- */
+const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f),FREE_SLOTS=2,MAIN7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
 const TK='sl-trades-v1',NSLOT=6;const padSlots=a=>{const o=a.slice(0,NSLOT).map(x=>({pair:String(x&&x.pair||'EURUSD'),ticks:x&&x.ticks&&typeof x.ticks==='object'?x.ticks:{}}));while(o.length<NSLOT)o.push({pair:'EURUSD',ticks:{}});return o;};let slots=padSlots([]),slot=0;
 try{const v=JSON.parse(localStorage.getItem(TK)||'null');if(v&&Array.isArray(v.slots)&&v.slots.length){slots=padSlots(v.slots);slot=Math.min(NSLOT-1,Math.max(0,+v.slot||0))}}catch(e){}
 const TPAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
@@ -1961,8 +1966,11 @@ const ruleId=(r,i)=>r.id||('i'+i);
 function slotScore(sl){let got=0;const miss=[];rules.forEach((r,i)=>{const v=sl.ticks[ruleId(r,i)];const met=r.choice?r.choice.includes(v):v===true;if(met)got+=(+r.w||0);else if(r.req)miss.push(r.t)});return {pct:Math.round(got),miss};}
 let saveT=null;function saveTrades(){try{localStorage.setItem(TK,JSON.stringify({slots,slot}))}catch(e){}
  clearTimeout(saveT);saveT=setTimeout(()=>{if(db&&uid)db.collection('data/users/'+uid).doc('trades').set({slots,slot}).catch(()=>{})},600);}
+const PLOCK='<svg class="plock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function decoratePairs(){const lk=proLocked('pair');document.querySelectorAll('#tPair option').forEach(o=>{const b=o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=!MAIN7.includes(o.value)&&lk?b+'  🔒 Pro':b})}
 function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
- $('#tslots').innerHTML=slots.map((sl,i)=>{const sc=slotScore(sl),any=Object.values(sl.ticks).some(Boolean);return `<button type="button" role="tab" class="tslot ${i===slot?'on':''}" aria-selected="${i===slot}" data-slot="${i}"><b>Trade ${i+1} · ${fmt(sl.pair)}</b><span>${any?sc.pct+'%':'Not started'}</span></button>`}).join('');
+ $('#tslots').innerHTML=slots.map((sl,i)=>{const sc=slotScore(sl),any=Object.values(sl.ticks).some(Boolean);return `<button type="button" role="tab" class="tslot ${i===slot?'on':''}" aria-selected="${i===slot}" data-slot="${i}"><b>Trade ${i+1} · ${fmt(sl.pair)}${i>=FREE_SLOTS&&proLocked('slot')?' '+PLOCK:''}</b><span>${i>=FREE_SLOTS&&proLocked('slot')?'Pro':any?sc.pct+'%':'Not started'}</span></button>`}).join('');
+ decoratePairs();
  const sl=slots[slot];$('#tPair').value=sl.pair;{const t=$('#treset1t');if(t)t.textContent='Reset Trade '+(slot+1);}const sc=slotScore(sl),ok=sc.pct>=minScore&&!sc.miss.length;
  $('#tscore').className='tscore '+(ok?'ok':'no');
  $('#tscore').innerHTML=`<b>${sc.pct}%</b><span><strong>${ok?'Meets your checklist':'Not ready yet'}</strong><small>${sc.miss.length?'Required not met: '+esc(sc.miss.join(', ')):`Minimum ${minScore}%`}</small></span>`;
@@ -1970,8 +1978,10 @@ function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
  $('#tlist').innerHTML=groups.map(G=>`<div class="ttf">${esc(G.n)}${G.n==='Extra confluence'?' <span class="ttf-sub">— for entry</span>':''}</div>`+G.items.map(([r,i])=>{const id=ruleId(r,i),v=sl.ticks[id],txt=esc((x=>x.charAt(0).toUpperCase()+x.slice(1))(r.choice?'Continuation / reversal pattern <small class="muted">— either or</small>':r.t.replace(/^(Weekly|Daily|4H|4 hour|15\/30 min):\s*/i,''))).replace('&lt;small class=&quot;muted&quot;&gt;','<small class="muted">').replace('&lt;/small&gt;','</small>')+(r.note?` <small class="muted">— ${esc(r.note)}</small>`:'');
   if(r.choice)return `<div class="trow ch ${v?'met':''}"><span class="tt">${txt}${r.req?'<span class="req">REQUIRED</span>':''}</span><div class="tchoice" role="group" aria-label="${esc(r.t)}">${r.choice.map(c=>`<button type="button" data-rid="${esc(id)}" data-c="${esc(c)}" aria-pressed="${v===c}">${esc(c)}</button>`).join('')}</div><span class="tw${r.extra?' gh':''}">${wTxt(r)}</span></div>`;
   return `<label class="trow ${v===true?'met':''}"><input type="checkbox" data-rid="${esc(id)}" ${v===true?'checked':''}><span class="tt">${txt}${r.req?'<span class="req">REQUIRED</span>':''}</span><span class="tw${r.extra?' gh':''}">${wTxt(r)}</span></label>`}).join('')).join('');}
-$('#tslots').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(!b)return;slot=+b.dataset.slot;saveTrades();drawTrades();});
-$('#tPair').addEventListener('change',e=>{slots[slot].pair=e.target.value;saveTrades();drawTrades();});
+$('#tslots').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(!b)return;const n=+b.dataset.slot;if(n>=FREE_SLOTS&&proLocked('slot')&&!proGate('slot'))return;slot=n;saveTrades();drawTrades();});
+$('#tPair').addEventListener('change',e=>{if(!MAIN7.includes(e.target.value)&&proLocked('pair')&&!proGate('pair')){e.target.value=slots[slot].pair;return}slots[slot].pair=e.target.value;saveTrades();drawTrades();});
+// called by the website when someone's plan is known or changes
+window.slProChanged=()=>{if(proLocked('slot')&&slot>=FREE_SLOTS)slot=0;drawTrades();if(window.__btPairDeco)window.__btPairDeco()};
 $('#tlist').addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;slots[slot].ticks[t.dataset.rid]=t.checked;saveTrades();drawTrades();});
 $('#tlist').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const tk=slots[slot].ticks,id=b.dataset.rid;tk[id]=tk[id]===b.dataset.c?false:b.dataset.c;saveTrades();drawTrades();});
 const tsay=t=>{$('#tmsg2').textContent=t;clearTimeout(tsay.t);tsay.t=setTimeout(()=>$('#tmsg2').textContent='',2500);};
@@ -2244,6 +2254,7 @@ render();init();
 /* ---------- Backtest replay ---------- */
 {
 const $b=s=>document.querySelector(s);
+const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f);
 const PAIRS7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
 const PAIRS_ALL=[...PAIRS7,'EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000}};
@@ -2517,7 +2528,7 @@ async function randomStart(){
  const ukHour=t=>+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/London'}).format(new Date(t))%24;
  for(;;){const d=new Date(min+Math.random()*(max-min));const h=8+Math.floor(Math.random()*9),m=15*Math.floor(Math.random()*4);d.setUTCHours(h,m,0,0);T=d.getTime();T-=(ukHour(T)-h)*36e5;
   const wd=new Date(T).getUTCDay(),uh=ukHour(T);if(wd>=1&&wd<=4&&uh>=8&&uh<17)break}
- const pk=$b('#btPair').value;
+ const pk=proLocked('btpair')&&!$b('#btPair').value.startsWith('random')?'random':$b('#btPair').value;
  const pool=pk==='random-all'?PAIRS_ALL:PAIRS7;
  S={pair:PAIRS_ALL.includes(pk)?pk:pool[Math.floor(Math.random()*pool.length)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
  view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
@@ -2537,7 +2548,10 @@ async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf
 {const sp=$b('#btPair');const o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
  sp.innerHTML=`<optgroup label="Random"><option value="random">🎲 Random — main 7</option><option value="random-all">🎲 Random — all pairs</option></optgroup><optgroup label="Main 7">${PAIRS7.map(o).join('')}</optgroup><optgroup label="Other pairs">${PAIRS_ALL.slice(7).map(o).join('')}</optgroup>`;
  try{const v=localStorage.getItem('bt-pair');if(v&&[...sp.options].some(o=>o.value===v))sp.value=v}catch(e){}
- sp.onchange=()=>{try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
+ let last=sp.value;const isRand=v=>v.startsWith('random');
+ window.__btPairDeco=()=>{const lk=proLocked('btpair');sp.querySelectorAll('option').forEach(o=>{if(isRand(o.value))return;const b=o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=lk?b+'  🔒 Pro':b});
+  if(lk&&!isRand(sp.value)){sp.value='random';last='random'}};window.__btPairDeco();
+ sp.onchange=()=>{if(!isRand(sp.value)&&proLocked('btpair')&&!proGate('btpair')){sp.value=last;return}last=sp.value;try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
 $b('#btRandom').onclick=randomStart;
 const saveOpt=()=>{try{localStorage.setItem('bt-opts',JSON.stringify(opt))}catch(e){}};
 const syncOpt=()=>{$b('#btNoGap').setAttribute('aria-pressed',String(opt.nogap));$b('#btEma').setAttribute('aria-pressed',String(opt.ema));$b('#btStruct').setAttribute('aria-pressed',String(opt.st))};syncOpt();
@@ -2670,7 +2684,7 @@ function drawResults(){countResults();const box=$b('#btRes');const ps=draws.filt
   const st={pending:'Waiting for price to reach your entry',open:'In trade — keep stepping forward',win:`Hit TP · +${rr.toFixed(2)}R`,loss:'Hit SL · −1R'}[d.state];
   return `<div class="btpos ${d.state}"><div><b>${pl(S.pair)} ${d.type==='long'?'long':'short'}</b><small>Entry ${fmtP(d.entry)} · SL ${fmtP(d.sl)} · TP ${fmtP(d.tp)} · ${rr.toFixed(2)}R planned</small><small>${st}${d.openT?` · entered ${fmtD(d.openT)}`:''}${d.closeT?` · closed ${fmtD(d.closeT)}`:''}</small></div>
    ${done?(d.saved?'<span class="small muted">Saved to Tracker ✓</span>':`<button type="button" class="btb go" data-save="${d.id}">Save to Tracker</button>`):''}</div>`}).join('');}
-$b('#btRes').addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;const d=draws.find(x=>x.id==b.dataset.save);if(!d||!window.__tkAdd)return;
+$b('#btRes').addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;const d=draws.find(x=>x.id==b.dataset.save);if(!d||!window.__tkAdd)return;if(proLocked('tracker')&&!proGate('tracker'))return;
  b.disabled=true;b.textContent='Saving…';const iso=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
  const rr=Math.round(Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl)*10)/10;
  try{await window.__tkAdd({pair:S.pair,dir:d.type==='long'?'buy':'sell',entry:iso(d.openT),close:iso(d.closeT),status:d.state,rk:1,rr:Math.round(rr*100)/100,risk:1.5,setup:'',bt:true,notes:'',ncon:'',post:'',pcon:''});d.saved=true;drawResults()}
