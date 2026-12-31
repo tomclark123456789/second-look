@@ -437,7 +437,7 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
  function uninstallHelp(){const d=dlgBase('uninstDlg','Uninstall the app');const touch=isIOS||matchMedia('(pointer:coarse)').matches;
   const steps=touch?['Press and hold the <b>Second LookFx</b> icon on your home screen.',isIOS?'Tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.':'Tap <b>Uninstall</b> or <b>Remove</b>.','Your account and trades are safe — sign in again any time on the website.']
    :(standalone()?['Click the <b>⋮</b> menu at the top right of this app window.','Click <b>Uninstall Second LookFx</b> and confirm.','Your account and trades are safe — the website still works, and the Install button comes back.']
-   :['Open the <b>Second LookFx</b> app window (from your Start menu, dock or desktop).','Click the <b>⋮</b> menu at the top right and choose <b>Uninstall Second LookFx</b>.','Or in the browser, go to <b>chrome://apps</b> (or <b>edge://apps</b>), right-click Second LookFx and choose <b>Remove</b>.']);
+   :['Open the <b>Second LookFx</b> app window (from your Start menu, dock or desktop).','Click the <b>⋮</b> menu at the top right and choose <b>Uninstall Second LookFx</b>.','Or in the browser, go to <b>chrome://apps</b> (or <b>edge://apps</b>), right-click Second LookFx and choose <b>Remove</b>.','Not installed yet? Click the <b>install icon</b> at the right of the address bar to add it.']);
   d.innerHTML=`<div class="set-in"><div class="set-top"><h2>Uninstall Second LookFx</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
    <p class="muted" style="margin:6px 0 12px">For your safety, websites can't remove apps themselves, so it takes two clicks:</p>
    <ol class="inst-steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>
@@ -445,7 +445,8 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
  async function doInstall(){if(deferredInstall){const e=deferredInstall;deferredInstall=null;try{await e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted'){installedNow=true;setIK(1);offerInstall();return}}catch(err){}}installHelp()}
  async function isInstalled(){if(standalone()||installedNow)return true;if(deferredInstall)return false;
   try{if(navigator.getInstalledRelatedApps){const r=await navigator.getInstalledRelatedApps();if(r&&r.length){setIK(1);return true}}}catch(e){}
-  return getIK()}
+  if(getIK())return true;
+  return ('onbeforeinstallprompt' in window)&&!isIOS&&performance.now()>3000}
  async function offerInstall(){if(!window.__slMenu)return;
   if(await isInstalled()){window.__slMenu.setInstall(uninstallHelp,'Uninstall the app');return}
   window.__slMenu.setInstall((deferredInstall||isIOS||matchMedia('(pointer:coarse)').matches)?doInstall:null)}
@@ -2064,7 +2065,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.81 · Cleaner buttons</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.82 · Uninstall fix</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
