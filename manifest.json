@@ -1,12 +1,25 @@
 {
+  "id": "/",
   "name": "Second LookFx",
   "short_name": "Second LookFx",
-  "start_url": "/",
+  "description": "AI reviews of your forex trades against your own checklist, plus a trade tracker, backtesting, lessons and a daily challenge.",
+  "start_url": "/?source=app",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#2B2E34",
   "theme_color": "#2B2E34",
+  "categories": ["finance", "education"],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Review a trade", "url": "/#review", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Tracker", "url": "/#tracker", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Backtest", "url": "/#backtest", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Daily challenge", "url": "/#daily", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }
