@@ -422,18 +422,35 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  let deferredInstall=null;
  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;offerInstall()});
- addEventListener('appinstalled',()=>{deferredInstall=null;window.__slMenu&&window.__slMenu.setInstall(null)});
- function installHelp(){let d=document.getElementById('instDlg');if(!d){d=document.createElement('dialog');d.id='instDlg';d.className='setdlg';d.setAttribute('aria-label','Install the app');document.body.append(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()})}
+ const IK='sl-installed';const setIK=v=>{try{v?localStorage.setItem(IK,'1'):localStorage.removeItem(IK)}catch(e){}};const getIK=()=>{try{return localStorage.getItem(IK)==='1'}catch(e){return false}};
+ let installedNow=false;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installedNow=false;setIK(0);offerInstall()});
+ addEventListener('appinstalled',()=>{deferredInstall=null;installedNow=true;setIK(1);offerInstall()});
+ function dlgBase(id,label){let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='setdlg';d.setAttribute('aria-label',label);document.body.append(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()})}return d}
+ function installHelp(){const d=dlgBase('instDlg','Install the app');
   const steps=isIOS?['Tap the <b>Share</b> button <span aria-hidden="true">(the square with an arrow, at the bottom or top of Safari)</span>.','Scroll down and tap <b>Add to Home Screen</b>.','Tap <b>Add</b> — Second LookFx appears on your home screen and opens full screen like an app.']
    :['Open your browser menu <span aria-hidden="true">(⋮ or ☰)</span>.','Tap <b>Install app</b> or <b>Add to Home screen</b>.','Confirm — Second LookFx appears with your other apps.'];
   d.innerHTML=`<div class="set-in"><div class="set-top"><h2>Install Second LookFx</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
    <p class="muted" style="margin:6px 0 12px">Get the app on your ${isIOS?'iPhone':'phone'} — free, opens full screen, with its own icon.${isIOS?' Use <b>Safari</b> for this.':''}</p>
    <ol class="inst-steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>
    <div class="set-foot"><span></span><button type="button" class="set-done" data-x>Got it</button></div></div>`;d.showModal()}
- async function doInstall(){if(deferredInstall){const e=deferredInstall;deferredInstall=null;try{await e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted'){window.__slMenu&&window.__slMenu.setInstall(null);return}}catch(err){}}installHelp()}
- function offerInstall(){if(standalone()||!window.__slMenu)return;window.__slMenu.setInstall((deferredInstall||isIOS||matchMedia('(pointer:coarse)').matches)?doInstall:null)}
+ function uninstallHelp(){const d=dlgBase('uninstDlg','Uninstall the app');const touch=isIOS||matchMedia('(pointer:coarse)').matches;
+  const steps=touch?['Press and hold the <b>Second LookFx</b> icon on your home screen.',isIOS?'Tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.':'Tap <b>Uninstall</b> or <b>Remove</b>.','Your account and trades are safe — sign in again any time on the website.']
+   :(standalone()?['Click the <b>⋮</b> menu at the top right of this app window.','Click <b>Uninstall Second LookFx</b> and confirm.','Your account and trades are safe — the website still works, and the Install button comes back.']
+   :['Open the <b>Second LookFx</b> app window (from your Start menu, dock or desktop).','Click the <b>⋮</b> menu at the top right and choose <b>Uninstall Second LookFx</b>.','Or in the browser, go to <b>chrome://apps</b> (or <b>edge://apps</b>), right-click Second LookFx and choose <b>Remove</b>.']);
+  d.innerHTML=`<div class="set-in"><div class="set-top"><h2>Uninstall Second LookFx</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
+   <p class="muted" style="margin:6px 0 12px">For your safety, websites can't remove apps themselves, so it takes two clicks:</p>
+   <ol class="inst-steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>
+   <div class="set-foot"><span></span><button type="button" class="set-done" data-x>Got it</button></div></div>`;d.showModal()}
+ async function doInstall(){if(deferredInstall){const e=deferredInstall;deferredInstall=null;try{await e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted'){installedNow=true;setIK(1);offerInstall();return}}catch(err){}}installHelp()}
+ async function isInstalled(){if(standalone()||installedNow)return true;if(deferredInstall)return false;
+  try{if(navigator.getInstalledRelatedApps){const r=await navigator.getInstalledRelatedApps();if(r&&r.length){setIK(1);return true}}}catch(e){}
+  return getIK()}
+ async function offerInstall(){if(!window.__slMenu)return;
+  if(await isInstalled()){window.__slMenu.setInstall(uninstallHelp,'Uninstall the app');return}
+  window.__slMenu.setInstall((deferredInstall||isIOS||matchMedia('(pointer:coarse)').matches)?doInstall:null)}
  document.addEventListener('DOMContentLoaded',()=>setTimeout(offerInstall,300));
+ setTimeout(offerInstall,3500);
  async function shareApp(){{const data={title:'Second LookFx',text:'Second LookFx: AI reviews of your forex trades against your own checklist, plus a lot size calculator and lessons.',url:location.origin+'/'};
    if(navigator.share){try{await navigator.share(data);}catch(e){}return;}
    try{await navigator.clipboard.writeText(data.url);toast('Link copied: '+data.url);}catch(e){window.prompt('Copy this link to share Second LookFx:',data.url);}}}
@@ -2047,7 +2064,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.79 · Glass buttons</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.80 · Install / uninstall</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -3539,7 +3556,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
   card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>'};
  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let acct=null,shareFn=null,installFn=null;
+ let acct=null,shareFn=null,installFn=null,installLbl='';
  const avatarHTML=()=>acct&&acct.signedIn?(acct.avatar?`<img class="slm-av" src="${esc(acct.avatar)}" alt="">`:`<span>${esc(acct.initial||'?')}</span>`):ICON.user;
  const host=document.getElementById('tright')||document.querySelector('.top .wrap');
  const box=document.createElement('div');box.id='slMenuBox';host.append(box);
@@ -3550,7 +3567,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
  function drawMenu(){const who=acct?(acct.signedIn?`<div class="slm-who"><span class="slm-btn" aria-hidden="true">${avatarHTML()}</span><div><b>${esc(acct.name||acct.email||'Your account')}</b><small>${esc(acct.name?acct.email||'':'Signed in')}</small></div></div>`
    :`<div class="slm-who"><span class="slm-btn" aria-hidden="true">${ICON.user}</span><div><b>Not signed in</b><small>Sign in to save to your account</small></div></div>`):'';
   pop.innerHTML=who+(acct?`<button type="button" class="slm-item" role="menuitem" data-a="acct">${acct.signedIn?ICON.card:ICON.user}${acct.signedIn?'Account &amp; plan':'Sign in or create account'}</button>`:'')
-   +`<button type="button" class="slm-item" role="menuitem" data-a="set">${ICON.cog}Settings</button>${installFn?`<button type="button" class="slm-item" role="menuitem" data-a="install">${ICON.phone}Install the app</button>`:''}<button type="button" class="slm-item" role="menuitem" data-a="share">${ICON.share}Share Second LookFx</button>`;
+   +`<button type="button" class="slm-item" role="menuitem" data-a="set">${ICON.cog}Settings</button>${installFn?`<button type="button" class="slm-item" role="menuitem" data-a="install">${ICON.phone}${installLbl||'Install the app'}</button>`:''}<button type="button" class="slm-item" role="menuitem" data-a="share">${ICON.share}Share Second LookFx</button>`;
   pop.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{closeMenu();const a=b.dataset.a;if(a==='acct')acct&&acct.open&&acct.open();else if(a==='set')openSettings();else if(a==='install')installFn&&installFn();else (shareFn||fallbackShare)()})}
  async function fallbackShare(){const data={title:'Second LookFx',text:'Second LookFx: AI reviews of your forex trades, a trade tracker, backtesting and lessons.',url:location.href.split('#')[0]};
   if(navigator.share){try{await navigator.share(data)}catch(e){}return}try{await navigator.clipboard.writeText(data.url);alert('Link copied')}catch(e){}}
@@ -3561,7 +3578,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){closeMenu();document.getElementById('slMenuBtn')?.focus()}});
  addEventListener('resize',()=>{if(!pop.hidden)place()});addEventListener('scroll',()=>{if(!pop.hidden)place()},{passive:true});
  // the website's account system plugs in here
- window.__slMenu={setAccount(a){acct=a;drawBtn();if(!pop.hidden)drawMenu()},setShare(f){shareFn=f},setInstall(f){installFn=f;if(!pop.hidden)drawMenu()},open:openMenu,settings:()=>openSettings()};
+ window.__slMenu={setAccount(a){acct=a;drawBtn();if(!pop.hidden)drawMenu()},setShare(f){shareFn=f},setInstall(f,lbl){installFn=f;installLbl=lbl||'';if(!pop.hidden)drawMenu()},open:openMenu,settings:()=>openSettings()};
  drawBtn();
 
  /* ---------- settings dialog ---------- */
