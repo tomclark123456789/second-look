@@ -649,6 +649,7 @@ textarea{min-height:84px;resize:vertical}
 .strat-chips button[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 .strat-notes{margin-top:12px}.strat-notes summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px}
 .strat-notes textarea{width:100%;margin:6px 0 4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
+.rawai{margin-top:10px}.rawai summary{cursor:pointer;color:var(--mute);font-size:14px}.rawai pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:320px;overflow:auto}
 .tickcheck{margin:12px 0;border-left:3px solid #A78BFA}.tickcheck b{display:block;margin-bottom:4px}
 .rv-strat small{display:block;margin-top:6px;font-size:13px;line-height:1.4}.rv-strat small a{color:inherit}
 .rsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--panel2)}
@@ -1971,7 +1972,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.65 · Link a checklist to a review</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.66 · More reliable review reading</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2106,7 +2107,7 @@ ${ctx.join('\n')}
 ${linkedTicks()}THE TRADER'S CHECKLIST (judge each rule in this order; if a rule names a timeframe and no screenshot shows that timeframe, answer "unclear"; ${stratId==='custom'?'judge each rule exactly as the trader wrote it':STRATS[stratId].gloss})
 ${rules.map((x,i)=>`${i+1}. ${x.tf&&!/^(Weekly|Daily|4H|4 hour|15\/30 min|Extra|Round|Minimum|Good session)/i.test(x.t)?x.tf+': ':''}${x.t}`).join('\n')}
 
-Return ONLY a JSON object, no other text:
+Return ONLY a JSON object — start your reply with { and end it with }, no other text before or after:
 {"headline": "one sentence under 14 words",
 "structure": "market structure on the higher and entry timeframes, 1-2 sentences",
 "aoi": "the area of interest and how price is reacting, 1-2 sentences",
@@ -2164,14 +2165,13 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return
  busy=true;$('#go').disabled=true;$('#empty').classList.add('hide');$('#out').classList.add('hide');$('#loading').classList.remove('hide');$('#stream').textContent='';
  try{const lim=await sample.limits?.().catch(()=>null);if(lim&&!lim.images)throw{message:'Image reviews aren’t available for your account here.'};
   const res=await sample(buildPrompt(),{images:imgs.map(m=>m.blob),modelTier:'complex',onText:({text})=>{$('#stream').textContent=text.length>40?'Writing your breakdown…':''}});
-  const m=res.text.match(/\{[\s\S]*\}/);if(!m)throw{message:'The review came back in an unexpected format. Try again.'};
-  const a=JSON.parse(m[0]);fixLevels(a);const rv={...a,mode,score:0,min:minScore,rules:rules.map(r=>({...r})),pair:$('#pair').value.trim().toUpperCase(),linked:linkedSlot()?`Trade ${linkedSlot().i+1} (${linkedSlot().pct}%)`:'',tf:$('#tf').value,dir:$('#dir').value,
+  const a=parseReview(res.text);if(!a)throw{message:'The AI’s reply couldn’t be read as a review. Try again — if it keeps happening, turn off “Mark up my chart” or use fewer screenshots.',raw:res.text};fixLevels(a);const rv={...a,mode,score:0,min:minScore,rules:rules.map(r=>({...r})),pair:$('#pair').value.trim().toUpperCase(),linked:linkedSlot()?`Trade ${linkedSlot().i+1} (${linkedSlot().pct}%)`:'',tf:$('#tf').value,dir:$('#dir').value,
    rr:rr(),outcome:mode==='closed'?$('#outcome').value:'',resR:mode==='closed'?num('#resR'):null,created:Date.now()};
   rv.score=score(a.checklist);
   $('#loading').classList.add('hide');const out=$('#out');out.classList.remove('hide');renderResult(rv,out);
   if($('#markup').checked){let mk=Array.isArray(a.marks)?a.marks:[];if(mode==='entry'&&!tradeVerdict(rv).ok)mk=mk.filter(m=>!m.suggested);await drawMarks(mk,out);}
   delete rv.marks;await saveReview(rv,out);
- }catch(err){showErr(err?.code==='rate_limited'?'Too many reviews in a short time — wait a minute and try again.':err?.code==='not_granted'?'AI review wasn’t allowed. Allow it when asked to use the reviewer.':(err?.message||'Something went wrong. Try again.'))}
+ }catch(err){if(err?.raw!==undefined){showErr(err.message,err.raw);return}showErr(err?.code==='rate_limited'?'Too many reviews in a short time — wait a minute and try again.':err?.code==='not_granted'?'AI review wasn’t allowed. Allow it when asked to use the reviewer.':(err?.message||'Something went wrong. Try again.'))}
  finally{busy=false;$('#go').disabled=false}});
 function fixLevels(a){const L=a&&a.suggested_levels;if(!L||typeof L!=='object')return;
  const n=v=>{const m=String(v??'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN},dp=v=>{const m=String(v??'').match(/\.(\d+)/);return m?m[1].length:0};
@@ -2206,7 +2206,19 @@ async function drawMarks(marks,out){const sec=document.createElement('div');sec.
  if(!any)box.innerHTML='<p class="muted small">The AI couldn\'t read the chart clearly enough to mark it up this time.</p>';
  sec.insertAdjacentHTML('beforeend','<div class="mkkey"><span style="--c:#F87171">Area of interest / stop</span><span style="--c:#FFFFFF">Structure</span><span style="--c:#FDE047">Pattern</span><span style="--c:#93C5FD">Entry</span><span style="--c:#4ADE80">Target</span></div>'+(marks.some(m=>m.suggested)?'<p class="small muted" style="margin:8px 0 0">Solid lines with shaded boxes are the AI\'s suggested stop loss and take profit (red = risk, green = reward). Dashed lines are your own levels.</p>':''));
  const v=out.querySelector('.verdict');(v?v.nextElementSibling:out.lastChild).before(sec);}
-function showErr(msg){$('#loading').classList.add('hide');$('#empty').classList.add('hide');const o=$('#out');o.classList.remove('hide');o.innerHTML=`<p class="err">${esc(msg)}</p>`}
+function showErr(msg,raw){$('#loading').classList.add('hide');$('#empty').classList.add('hide');const o=$('#out');o.classList.remove('hide');
+ o.innerHTML=`<p class="err">${esc(msg)}</p>`+(raw!=null?`<details class="rawai"><summary>Show what the AI replied</summary><pre>${esc(String(raw||'(empty reply)').slice(0,3000))}</pre></details>`:'')}
+/* read the AI's JSON even if it's wrapped in text or code fences, or cut off part-way (closes it at the last complete item) */
+function parseReview(text){text=String(text||'');const i=text.indexOf('{');if(i<0)return null;
+ const t=text.slice(i).replace(/```\s*$/,'');const end=t.lastIndexOf('}');
+ if(end>0){try{const o=JSON.parse(t.slice(0,end+1));if(o&&typeof o==='object')return o}catch(e){}}
+ // repair: walk the text, remember each point where an object/array closed, and try closing everything still open from there
+ const cuts=[];let st=[],inS=false,esc_=false;
+ for(let k=0;k<t.length;k++){const c=t[k];if(inS){if(esc_)esc_=false;else if(c==='\\')esc_=true;else if(c==='"')inS=false;continue}
+  if(c==='"')inS=true;else if(c==='{'||c==='[')st.push(c);else if(c==='}'||c===']'){st.pop();cuts.push([k,st.join('')]);if(!st.length)break}}
+ for(let n=cuts.length-1;n>=0&&n>=cuts.length-400;n--){const [k,open]=cuts[n];const close=[...open].reverse().map(c=>c==='{'?'}':']').join('');
+  try{const o=JSON.parse(t.slice(0,k+1)+close);if(o&&typeof o==='object'&&(o.checklist||o.headline||o.verdict)){o.truncated=true;return o}}catch(e){}}
+ return null}
 
 /* storage */
 const col=()=>db.collection('data/users/'+uid+'/lists/reviews');

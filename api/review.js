@@ -89,21 +89,26 @@ export default async function handler(req, res) {
   content.push({ type: 'text', text: prompt.slice(0, isReport ? 60000 : 20000) });
 
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-        max_tokens: isReport ? 6000 : 4096,
-        messages: [{ role: 'user', content }],
-      }),
-    });
-    const d = await r.json().catch(() => ({}));
+    const call = async (msgs) => {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: isReport ? 6000 : 8000, messages: msgs }),
+      });
+      return { r, d: await r.json().catch(() => ({})) };
+    };
+    let { r, d } = await call([{ role: 'user', content }]);
     if (!r.ok) {
       const msg = d?.error?.message || `AI request failed (${r.status})`;
       return res.status(r.status === 429 ? 429 : 502).json({ error: msg });
     }
-    const text = (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    let text = (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    // The app expects JSON. If the reply has none, ask once more for just the JSON (free — counts as one review).
+    if (!text.includes('{') && d.stop_reason !== 'refusal') {
+      const again = await call([{ role: 'user', content }, { role: 'assistant', content: text || '(no reply)' }, { role: 'user', content: 'Please reply again with ONLY the JSON object in the format asked for — start with { and end with }, no other text.' }]);
+      if (again.r.ok) { const t2 = (again.d.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); if (t2.includes('{')) { text = t2; d = again.d; } }
+    }
+    if (d.stop_reason === 'refusal' && !text.includes('{')) return res.status(422).json({ error: 'The AI couldn’t review these screenshots. Try different charts or remove anything that isn’t a price chart.' });
     let allowance = null;
     if (plan) {
       try { used = await usage(user, 1); } catch (e) { used += 1; }
