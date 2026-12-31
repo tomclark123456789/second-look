@@ -547,6 +547,7 @@ textarea{min-height:84px;resize:vertical}
 <label class="f closedonly hide">Outcome<select id="outcome"><option value="">—</option><option>Win</option><option>Loss</option><option>Breakeven</option><option>Closed early</option></select></label>
 <label class="f closedonly hide">Result in R<input type="number" step="any" id="resR" placeholder="e.g. 2 or -1"></label>
 <label class="f full rv-strat">Strategy you're using<select id="rvStrat"></select><small class="muted" id="rvStratHelp"></small></label>
+<label class="f full rv-strat">Link one of your checklists <span class="muted" style="font-weight:500">(optional)</span><select id="rvSlot"><option value="">Don't link a checklist</option></select><small class="muted" id="rvSlotHelp">The AI checks your own ticks against the charts and tells you where it disagrees.</small></label>
 <label class="f full">Why this trade? Your reasoning<textarea id="notes" placeholder="Daily and 4H bullish, re-test of the 4H zone, bullish engulfing on the 30m…"></textarea></label>
 </div>
 <div class="rr"><label for="rrIn" class="muted">Planned risk : reward<small id="tpHint" class="tp-hint"></small></label><b class="rrin">1 : <input type="number" id="rrIn" step="0.5" min="0.5" inputmode="decimal" value="2" aria-label="Planned reward for 1 risk"></b></div>
@@ -648,6 +649,7 @@ textarea{min-height:84px;resize:vertical}
 .strat-chips button[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 .strat-notes{margin-top:12px}.strat-notes summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px}
 .strat-notes textarea{width:100%;margin:6px 0 4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
+.tickcheck{margin:12px 0;border-left:3px solid #A78BFA}.tickcheck b{display:block;margin-bottom:4px}
 .rv-strat small{display:block;margin-top:6px;font-size:13px;line-height:1.4}.rv-strat small a{color:inherit}
 .rsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--panel2)}
 .rsec-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}
@@ -1969,7 +1971,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.64 · Pair list and auto take profit</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.65 · Link a checklist to a review</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2101,7 +2103,7 @@ Never give buy/sell signals or financial advice; describe what the chart shows a
 TRADE DETAILS
 ${ctx.join('\n')}
 
-THE TRADER'S CHECKLIST (judge each rule in this order; if a rule names a timeframe and no screenshot shows that timeframe, answer "unclear"; ${stratId==='custom'?'judge each rule exactly as the trader wrote it':STRATS[stratId].gloss})
+${linkedTicks()}THE TRADER'S CHECKLIST (judge each rule in this order; if a rule names a timeframe and no screenshot shows that timeframe, answer "unclear"; ${stratId==='custom'?'judge each rule exactly as the trader wrote it':STRATS[stratId].gloss})
 ${rules.map((x,i)=>`${i+1}. ${x.tf&&!/^(Weekly|Daily|4H|4 hour|15\/30 min|Extra|Round|Minimum|Good session)/i.test(x.t)?x.tf+': ':''}${x.t}`).join('\n')}
 
 Return ONLY a JSON object, no other text:
@@ -2113,7 +2115,8 @@ Return ONLY a JSON object, no other text:
 "checklist": [{"met": "yes" | "no" | "unclear", "note": "short reason"}] (exactly ${rules.length} items, same order),
 "good": ["2-4 specific things done well"],
 "improve": ["2-4 specific, actionable improvements"],
-"verdict": "1-2 sentences",
+"verdict": "1-2 sentences",${linkedSlot()?`
+"tick_check": "1-3 sentences: where their own checklist ticks agree or disagree with what the charts show, naming the rules (number and short name) you disagree on",`:''}
 "levels_read": ["prices or levels you read from the chart, e.g. '1.3000 round number'"],
 "confidence": "high" | "medium" | "low"${$('#markup').checked?`,
 "marks": [{"img": 1, "type": "zone" | "line" | "point" | "path", "kind": "aoi" | "structure" | "pattern" | "entry" | "stop" | "target", "label": "short text, e.g. HL, AOI, Neckline, Entry", "x1": 0-1, "x2": 0-1, "y1": 0-1, "y2": 0-1, "x": 0-1, "y": 0-1, "points": [[x, y], ...]}]`:''}}${$('#markup').checked?`
@@ -2147,7 +2150,7 @@ function renderResult(rv,el){const s=rv.score,miss=missingReq(rv.checklist,rv.ru
  <span class="pill ${s>=rv.min?'ok':'no'}">${s>=rv.min?'Meets':'Below'} your ${rv.min}% minimum</span>${miss.length?` <span class="pill no">Missing required: ${esc(miss.join(', '))}</span>`:''} <span class="pill">Confidence: ${esc(rv.confidence||'—')}</span></div></div>
  <div class="sec good"><h3>What's good</h3><ul>${(rv.good||[]).map(x=>`<li>${icG}<span>${esc(x)}</span></li>`).join('')}</ul></div>
  <div class="sec imp"><h3>To improve</h3><ul>${(rv.improve||[]).map(x=>`<li>${icI}<span>${esc(x)}</span></li>`).join('')}</ul></div>
- <div class="verdict"><b>Verdict</b>${esc(rv.verdict)}</div>${rv.mode==='entry'&&rv.suggested_levels&&!tradeVerdict(rv).ok?`<div class="sugg no"><div class="sugg-h"><b>No stop loss or take profit suggested</b><span class="pill no">Not worth taking yet</span></div><p>This setup isn’t worth taking because ${esc(tradeVerdict(rv).why.join(', and '))}. Wait for it to meet your checklist before planning a stop and target.</p></div>`:rv.suggested_levels&&typeof rv.suggested_levels==='object'?(()=>{const L=rv.suggested_levels,bad=L.valid===false;return `<div class="sugg ${bad?'no':''}"><div class="sugg-h"><b>Suggested stop loss &amp; take profit</b><span class="pill ${bad?'no':'ok'}">${bad?'Blocked before 1:2':'Risk 1 : Reward '+esc(String(L.rr||'').split(':')[1]||'2')}</span></div><div class="sugg-g"><span><small>Entry</small>${esc(L.entry||'—')}</span><span class="s"><small>Stop loss</small>${esc(L.sl||'—')}</span><span class="t"><small>Take profit</small>${esc(L.tp||'—')}</span></div>${L.adjusted?'<p class="small" style="color:var(--imp)">The AI\'s take profit was closer than 1:2, so it has been moved out to exactly risk 1 : reward 2.</p>':''}${L.why?`<p>${esc(L.why)}</p>`:''}<p class="small muted">A suggestion from the AI based on your rules — check the levels on your own chart before placing a trade.</p></div>`})():''}
+ ${rv.tick_check?`<div class="box tickcheck"><b>Your checklist vs the charts${rv.linked?` · ${esc(rv.linked)}`:''}</b>${esc(rv.tick_check)}</div>`:''}<div class="verdict"><b>Verdict</b>${esc(rv.verdict)}</div>${rv.mode==='entry'&&rv.suggested_levels&&!tradeVerdict(rv).ok?`<div class="sugg no"><div class="sugg-h"><b>No stop loss or take profit suggested</b><span class="pill no">Not worth taking yet</span></div><p>This setup isn’t worth taking because ${esc(tradeVerdict(rv).why.join(', and '))}. Wait for it to meet your checklist before planning a stop and target.</p></div>`:rv.suggested_levels&&typeof rv.suggested_levels==='object'?(()=>{const L=rv.suggested_levels,bad=L.valid===false;return `<div class="sugg ${bad?'no':''}"><div class="sugg-h"><b>Suggested stop loss &amp; take profit</b><span class="pill ${bad?'no':'ok'}">${bad?'Blocked before 1:2':'Risk 1 : Reward '+esc(String(L.rr||'').split(':')[1]||'2')}</span></div><div class="sugg-g"><span><small>Entry</small>${esc(L.entry||'—')}</span><span class="s"><small>Stop loss</small>${esc(L.sl||'—')}</span><span class="t"><small>Take profit</small>${esc(L.tp||'—')}</span></div>${L.adjusted?'<p class="small" style="color:var(--imp)">The AI\'s take profit was closer than 1:2, so it has been moved out to exactly risk 1 : reward 2.</p>':''}${L.why?`<p>${esc(L.why)}</p>`:''}<p class="small muted">A suggestion from the AI based on your rules — check the levels on your own chart before placing a trade.</p></div>`})():''}
  ${(()=>{const bx=[['Structure',rv.structure],['Area of interest',rv.aoi],['Confluences',rv.confluences],['Risk : reward',rv.risk_reward]].filter(([,v])=>v&&String(v).trim());   // skip any section the AI left out
   return bx.length?`<div class="details">${bx.map(([k,v])=>`<div class="box"><b>${k}</b>${esc(v)}</div>`).join('')}</div>`:''})()}
  <div class="sec"><h3>Checklist</h3><div class="cl">${cl}</div></div>
@@ -2162,7 +2165,7 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return
  try{const lim=await sample.limits?.().catch(()=>null);if(lim&&!lim.images)throw{message:'Image reviews aren’t available for your account here.'};
   const res=await sample(buildPrompt(),{images:imgs.map(m=>m.blob),modelTier:'complex',onText:({text})=>{$('#stream').textContent=text.length>40?'Writing your breakdown…':''}});
   const m=res.text.match(/\{[\s\S]*\}/);if(!m)throw{message:'The review came back in an unexpected format. Try again.'};
-  const a=JSON.parse(m[0]);fixLevels(a);const rv={...a,mode,score:0,min:minScore,rules:rules.map(r=>({...r})),pair:$('#pair').value.trim().toUpperCase(),tf:$('#tf').value,dir:$('#dir').value,
+  const a=JSON.parse(m[0]);fixLevels(a);const rv={...a,mode,score:0,min:minScore,rules:rules.map(r=>({...r})),pair:$('#pair').value.trim().toUpperCase(),linked:linkedSlot()?`Trade ${linkedSlot().i+1} (${linkedSlot().pct}%)`:'',tf:$('#tf').value,dir:$('#dir').value,
    rr:rr(),outcome:mode==='closed'?$('#outcome').value:'',resR:mode==='closed'?num('#resR'):null,created:Date.now()};
   rv.score=score(a.checklist);
   $('#loading').classList.add('hide');const out=$('#out');out.classList.remove('hide');renderResult(rv,out);
@@ -2267,6 +2270,7 @@ function drawStrat(){const ids=[...Object.keys(STRATS),'custom'];
 function setStrategy(id){if(id==='custom'){if(!custom)custom={name:'My checklist',rules:cloneRules(rules),minScore};rules=custom.rules;minScore=custom.minScore??minScore}
  else{rules=cloneRules(STRATS[id].rules);minScore=STRATS[id].min}
  stratId=id;drawStrat();drawRules();drawTrades();saveStrat()}
+$('#rvSlot').addEventListener('change',()=>{const L=linkedSlot();if(L){const p=$('#pair');if([...p.options].some(o=>o.value===L.sl.pair))p.value=L.sl.pair}rvSlotHelp()});
 $('#rvStrat').addEventListener('change',e=>{const v=e.target.value;const fresh=v==='custom'&&!custom;setStrategy(v);if(fresh)$('#rvStratHelp').insertAdjacentHTML('beforeend',' <b>New:</b> it starts as a copy of your last checklist — change it in My checklist.')});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-goedit]');if(!a)return;e.preventDefault();location.hash='#checklist';setTimeout(()=>document.getElementById('ruleEditor')?.scrollIntoView({behavior:'smooth',block:'start'}),80)});
 $('#stratChips').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b||b.dataset.st===stratId)return;setStrategy(b.dataset.st);$('#ruleMsg').textContent=''});
@@ -2300,6 +2304,18 @@ const TPAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EU
 {const M7=TPAIRS.slice(0,7),o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
  $('#tPair').innerHTML=`<optgroup label="Major 7">${M7.map(o).join('')}</optgroup><optgroup label="Other pairs">${TPAIRS.slice(7).map(o).join('')}</optgroup>`;}
 const ruleId=(r,i)=>r.id||('i'+i);
+/* link a My checklist trade to a review: its ticks go to the AI to compare with the charts */
+function linkedSlot(){const v=$('#rvSlot')?.value;if(v===''||v==null)return null;const i=+v,sl=slots[i];if(!sl)return null;return {i,sl,pct:slotScore(sl).pct}}
+function linkedTicks(){const L=linkedSlot();if(!L)return '';
+ const lines=rules.map((r,i)=>{const v=L.sl.ticks[ruleId(r,i)];return `${i+1}. ${r.choice?(v?'ticked: '+v:'not ticked'):(v===true?'ticked':'not ticked')}`});
+ return `THE TRADER'S OWN TICKS (their Trade ${L.i+1} checklist for ${L.sl.pair.slice(0,3)}/${L.sl.pair.slice(3)}, scored ${L.pct}% by them — same numbering as the checklist below; judge each rule yourself from the charts, then fill "tick_check")\n${lines.join('\n')}\n\n`}
+function drawRvSlots(){const sel=$('#rvSlot');if(!sel)return;const cur=sel.value;
+ sel.innerHTML='<option value="">Don\'t link a checklist</option>'+slots.map((sl,i)=>{const lk=i>=FREE_SLOTS&&proLocked('slot'),any=Object.values(sl.ticks).some(Boolean);return lk?'':`<option value="${i}">Trade ${i+1} · ${sl.pair.slice(0,3)}/${sl.pair.slice(3)} · ${any?slotScore(sl).pct+'%':'not started'}</option>`}).join('');
+ if([...sel.options].some(o=>o.value===cur))sel.value=cur;rvSlotHelp()}
+function rvSlotHelp(){const h=$('#rvSlotHelp'),L=linkedSlot();if(!h)return;
+ if(!L){h.textContent='The AI checks your own ticks against the charts and tells you where it disagrees.';return}
+ const n=rules.filter((r,i)=>{const v=L.sl.ticks[ruleId(r,i)];return r.choice?!!v:v===true}).length;
+ h.innerHTML=`You ticked ${n} of ${rules.length} rules (${L.pct}%). The AI will check them against your charts. <a href="#checklist">Open checklist</a>`}
 function slotScore(sl){let got=0;const miss=[];rules.forEach((r,i)=>{const v=sl.ticks[ruleId(r,i)];const met=r.choice?r.choice.includes(v):v===true;if(met)got+=(+r.w||0);else if(r.req)miss.push(r.t)});return {pct:Math.round(got),miss};}
 let saveT=null;function saveTrades(){try{localStorage.setItem(TK,JSON.stringify({slots,slot}))}catch(e){}
  clearTimeout(saveT);saveT=setTimeout(()=>{if(db&&uid)db.collection('data/users/'+uid).doc('trades').set({slots,slot}).catch(()=>{})},600);}
@@ -2308,7 +2324,7 @@ function decoratePairs(){const lk=false;   // every pair is free on the checklis
  document.querySelectorAll('#tPair option').forEach(o=>{const b=o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=!MAIN7.includes(o.value)&&lk?b+'  🔒 Pro':b})}
 function drawTrades(){const fmt=p=>p.slice(0,3)+'/'+p.slice(3);
  $('#tslots').innerHTML=slots.map((sl,i)=>{const sc=slotScore(sl),any=Object.values(sl.ticks).some(Boolean);return `<button type="button" role="tab" class="tslot ${i===slot?'on':''}" aria-selected="${i===slot}" data-slot="${i}"><b>Trade ${i+1} · ${fmt(sl.pair)}${i>=FREE_SLOTS&&proLocked('slot')?' '+PLOCK:''}</b><span>${i>=FREE_SLOTS&&proLocked('slot')?'Pro':any?sc.pct+'%':'Not started'}</span></button>`}).join('');
- decoratePairs();
+ decoratePairs();drawRvSlots();
  const sl=slots[slot];$('#tPair').value=sl.pair;{const t=$('#treset1t');if(t)t.textContent='Reset Trade '+(slot+1);}const sc=slotScore(sl),ok=sc.pct>=minScore&&!sc.miss.length;
  $('#tscore').className='tscore '+(ok?'ok':'no');
  $('#tscore').innerHTML=`<b>${sc.pct}%</b><span><strong>${ok?'Meets your checklist':'Not ready yet'}</strong><small>${sc.miss.length?'Required not met: '+esc(sc.miss.join(', ')):`Minimum ${minScore}%`}</small></span>`;
