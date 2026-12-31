@@ -115,7 +115,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
  window.slTZDetected=det;
  window.slTZ=()=>{const z=S.tz&&S.tz!=='auto'?S.tz:det;return okTZ(z)?z:'Europe/London'};
  window.slTZAbbr=(d=new Date())=>{const z=slTZ();const get=loc=>{try{return new Intl.DateTimeFormat(loc,{timeZone:z,timeZoneName:'short'}).formatToParts(d).find(x=>x.type==='timeZoneName')?.value||''}catch(e){return ''}};
-  let a=get('en-GB');if(/^GMT[+-]/.test(a)){const b=get('en-US');a=b&&!/^GMT[+-]/.test(b)?b:z.split('/').pop().replace(/_/g,' ')}return a};   // e.g. GMT, BST, EST — or the city name
+  let a=get('en-GB');if(z==='Europe/London'){const off=new Date(d.toLocaleString('en-US',{timeZone:z}))-new Date(d.toLocaleString('en-US',{timeZone:'UTC'}));return off>0?'BST':'GMT'}if(/^(GMT|UTC)([+-]|$)/.test(a)&&a!=='GMT'){const b=get('en-US');a=b&&!/^GMT[+-]/.test(b)?b:z.split('/').pop().replace(/_/g,' ')}return a};   // e.g. GMT, BST, EST — or the city name
  window.slTime=(d=new Date())=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:slTZ(),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}catch(e){return ''}};
  window.slDay=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:slTZ(),year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
  slApplyTheme()})();
@@ -474,7 +474,8 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
 .top{border-bottom:1px solid var(--line);background:var(--panel)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:14px}
 .tleft{display:flex;align-items:center;gap:8px;flex:none}.tleft .brand{margin-right:8px}
-@media(min-width:1001px){.tleft{flex-basis:100%}.top nav{order:2}.top .spill{order:3;margin-left:auto}}
+@media(min-width:1001px){.tleft{flex-basis:100%}.top nav{order:2}}
+.tleft .spill{margin-left:6px}
 @media(max-width:1000px){.top nav{order:2;flex-basis:100%}}
 @media(min-width:701px) and (max-width:1100px){.top .spill span{display:none}.top nav a{padding:10px 11px}}
 @media(max-width:600px){.top .wrap{gap:8px}.tleft{gap:6px}.tleft .brand{margin-right:2px;gap:8px}.top .spill{padding:6px 10px}}
@@ -1968,7 +1969,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.62 · Review fixes from testing</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.63 · Clock next to profile</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -3394,6 +3395,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
  const avatarHTML=()=>acct&&acct.signedIn?(acct.avatar?`<img class="slm-av" src="${esc(acct.avatar)}" alt="">`:`<span>${esc(acct.initial||'?')}</span>`):ICON.user;
  const host=document.getElementById('tright')||document.querySelector('.top .wrap');
  const box=document.createElement('div');box.id='slMenuBox';host.append(box);
+ {const sp=document.getElementById('spill');if(sp)box.after(sp)}   // live session clock sits right next to the profile button
  const pop=document.createElement('div');pop.className='slm-pop';pop.id='slMenu';pop.hidden=true;pop.setAttribute('role','menu');document.body.append(pop);
  function drawBtn(){box.innerHTML=`<button type="button" class="slm-btn" id="slMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="slMenu" title="Account, settings and share" aria-label="${acct&&acct.signedIn?'Account, settings and share — signed in as '+esc(acct.name||acct.email||''):'Account, settings and share'}">${avatarHTML()}<span class="slm-cog" aria-hidden="true">${ICON.cog}</span></button>`;
   box.firstChild.onclick=e=>{e.stopPropagation();pop.hidden?openMenu():closeMenu()}}
