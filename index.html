@@ -651,6 +651,11 @@ textarea{min-height:84px;resize:vertical}
 .strat-notes{margin-top:12px}.strat-notes summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px}
 .strat-notes textarea{width:100%;margin:6px 0 4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
 .rawai{margin-top:10px}.rawai summary{cursor:pointer;color:var(--mute);font-size:14px}.rawai pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:320px;overflow:auto}
+.corrt{display:grid;gap:6px;margin:0 0 6px}.corrh,.corrr{display:grid;grid-template-columns:minmax(110px,1.2fr) 1fr 1.2fr;gap:4px 10px;align-items:baseline}
+.corrh{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;padding:0 12px}
+.corrr{background:var(--panel2);border-radius:10px;padding:10px 12px}.corrr small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.corrr .cy{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}.corrr .cb{color:var(--good);font-weight:700}
+.mkfull{margin-left:auto;margin-right:14px;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
 .corrl{margin:0 0 12px;padding-left:22px;list-style:disc}.corrl li{margin:6px 0;display:list-item}.corr-ok{color:var(--good);font-weight:600;margin:0}
 .tickcheck{margin:12px 0;border-left:3px solid #A78BFA}.tickcheck b{display:block;margin-bottom:4px}
 .rv-strat small{display:block;margin-top:6px;font-size:13px;line-height:1.4}.rv-strat small a{color:inherit}
@@ -1974,7 +1979,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.67 · Chart corrections</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.68 · Clearer corrections</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2123,12 +2128,12 @@ Return ONLY a JSON object — start your reply with { and end it with }, no othe
 "levels_read": ["prices or levels you read from the chart, e.g. '1.3000 round number'"],
 "confidence": "high" | "medium" | "low"${$('#markup').checked?`,
 "marks": [{"img": 1, "type": "zone" | "line" | "point" | "path", "kind": "aoi" | "structure" | "pattern" | "entry" | "stop" | "target", "label": "short text, e.g. HL, AOI, Neckline, Entry", "x1": 0-1, "x2": 0-1, "y1": 0-1, "y2": 0-1, "x": 0-1, "y": 0-1, "y_from": 0-1, "points": [[x, y], ...]}],
-"corrections": ["one short sentence per change you marked"]`:''}}${$('#markup').checked?`
+"corrections": [{"what": "Stop loss | Take profit | Entry | Area of interest | Structure | Pattern", "yours": "your current level/label, e.g. 1.4697 (or 'not drawn')", "better": "the suggested level/label, e.g. 1.4690", "why": "one short reason"}]`:''}}${$('#markup').checked?`
 
 CORRECTIONS ON THE CHART: the trader has usually drawn their own markup already (area of interest boxes, structure labels, a long/short position tool, lines). Do NOT redraw anything they have already drawn correctly. Fill "marks" ONLY with the changes you would make:
-- a better stop loss, take profit or entry: type "line", kind "stop" / "target" / "entry", "y" = where it should be, "y_from" = where the trader's current one is on the chart (leave out if they didn't draw one), x1 at the latest candles, x2 = 1, label e.g. "Better SL — below swing low".
-- an area of interest they missed or drew in the wrong place: type "zone" (y1 top, y2 bottom, x1 start, x2 end), label e.g. "Missed 4H AOI".
-- a structure label that is wrong or missing: type "point" at the wick tip, label e.g. "LH, not HL".
+- a better stop loss, take profit or entry: type "line", kind "stop" / "target" / "entry", "y" = where it should be, "y_from" = where the trader's current one is on the chart (leave out if they didn't draw one), x1 at the latest candles, x2 = 1, label exactly "Better SL", "Better TP" or "Better entry" (put the reason in "corrections", not the label).
+- an area of interest they missed or drew in the wrong place: type "zone" (y1 top, y2 bottom, x1 start, x2 end), label 3 words max, e.g. "Missed 4H AOI".
+- a structure label that is wrong or missing: type "point" at the wick tip, label 3 words max, e.g. "LH, not HL".
 - a pattern they missed: type "path" with 3–8 points along the swings.
 Most reviews need 0–3 marks in total, never more than 4 per screenshot. If their markup is already right, return "marks": [] and "corrections": [].
 "img" is the screenshot number (1 = first uploaded). Coordinates are fractions 0–1 of that screenshot's width (x) and height (y) from the top-left corner, measured against the candles inside the chart area (never on the price axis or toolbars).${mode==='entry'?`
@@ -2184,15 +2189,19 @@ function fixLevels(a){const L=a&&a.suggested_levels;if(!L||typeof L!=='object')r
  const want=rr()||2;if(Math.abs(rew-want*risk)>risk*.05){const d=Math.max(dp(L.entry),dp(L.sl),dp(L.tp));L.tp=(e+dir*want*risk).toFixed(d);rew=want*risk;L.adjusted=true;}
  L.rr='1:'+(rew/risk).toFixed(1).replace(/\.0$/,'');}
 const MKC={aoi:'#F87171',structure:'#FFFFFF',pattern:'#FDE047',entry:'#93C5FD',stop:'#F87171',target:'#4ADE80'};
-async function drawMarks(marks,out,corr){const sec=document.createElement('div');sec.className='sec';corr=(Array.isArray(corr)?corr:[]).filter(x=>String(x||'').trim());
- if(!marks.length){sec.innerHTML=`<h3>Suggested corrections</h3>${corr.length?`<ul class="corrl">${corr.map(c=>`<li>${esc(String(c))}</li>`).join('')}</ul>`:'<p class="corr-ok">✓ No changes — your markup looks right for this setup.</p>'}`;const v=out.querySelector('.verdict');(v?v.nextElementSibling:out.lastChild).before(sec);return}
- sec.innerHTML=`<h3>Suggested corrections</h3>${corr.length?`<ul class="corrl">${corr.map(c=>`<li>${esc(String(c))}</li>`).join('')}</ul>`:''}<p class="small muted" style="margin:-4px 0 10px">Grey dashed = yours, colour = the AI's suggestion. Treat it as a guide and check the levels. These images aren't saved to your journal.</p><div class="mkimgs"></div>`;
+function corrTable(corr){const rows=(Array.isArray(corr)?corr:[]).filter(Boolean);if(!rows.length)return '';
+ if(rows.every(r=>typeof r==='string'))return `<ul class="corrl">${rows.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`;
+ return `<div class="corrt" role="table" aria-label="Suggested corrections"><div class="corrh" role="row"><span role="columnheader">Change</span><span role="columnheader">Yours</span><span role="columnheader">Suggested</span></div>`
+  +rows.map(r=>typeof r==='string'?`<div class="corrr" role="row"><span role="cell" style="grid-column:1/-1">${esc(r)}</span></div>`:`<div class="corrr" role="row"><span role="cell"><b>${esc(r.what||'Change')}</b></span><span role="cell" class="cy">${esc(r.yours||'—')}</span><span role="cell" class="cb">→ ${esc(r.better||'—')}</span>${r.why?`<small role="cell">${esc(r.why)}</small>`:''}</div>`).join('')+'</div>'}
+async function drawMarks(marks,out,corr){const sec=document.createElement('div');sec.className='sec';
+ if(!marks.length){sec.innerHTML=`<h3>Suggested corrections</h3>${corrTable(corr)||'<p class="corr-ok">✓ No changes — your markup looks right for this setup.</p>'}`;const v=out.querySelector('.verdict');(v?v.nextElementSibling:out.lastChild).before(sec);return}
+ sec.innerHTML=`<h3>Suggested corrections</h3>${corrTable(corr)}<p class="small muted" style="margin:8px 0 10px">Zoomed in on the change — grey dashed = yours, colour = suggested. A guide only: check the levels yourself. Not saved to your journal.</p><div class="mkimgs"></div>`;
  const box=sec.querySelector('.mkimgs');let any=false;const cl=v=>Math.max(0,Math.min(1,+v||0));
  for(let i=0;i<imgs.length;i++){const ms=marks.filter(m=>(+m.img||1)===i+1);if(!ms.length)continue;any=true;
   const im=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=no;x.src=imgs[i].url});
   const W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(im,0,0);
   const lw=Math.max(2,W/420),fs=Math.max(13,Math.round(W/55));g.lineWidth=lw;g.font=`700 ${fs}px Inter,system-ui,sans-serif`;g.textBaseline='bottom';
-  const tag=(t,x,y,c)=>{if(!t)return;t=String(t).slice(0,28);const w=g.measureText(t).width+fs*.6,h=fs*1.35;x=Math.min(Math.max(0,x),W-w);y=Math.min(Math.max(h,y),H);g.fillStyle='rgba(20,22,26,.85)';g.fillRect(x,y-h,w,h);g.fillStyle=c;g.fillText(t,x+fs*.3,y-fs*.18);};
+  const tag=(t,x,y,c)=>{if(!t)return;t=String(t).slice(0,22);const w=g.measureText(t).width+fs*.6,h=fs*1.35;x=Math.min(Math.max(0,x),W-w);y=Math.min(Math.max(h,y),H);g.fillStyle='rgba(20,22,26,.85)';g.fillRect(x,y-h,w,h);g.fillStyle=c;g.fillText(t,x+fs*.3,y-fs*.18);};
   const sg=k=>ms.find(m=>m.suggested&&m.type==='line'&&m.kind===k);const sE=sg('entry'),sS=sg('stop'),sT=sg('target');
   if(sE&&sS&&sT){const yE=cl(sE.y??sE.y1),yS=cl(sS.y??sS.y1),yT=cl(sT.y??sT.y1),dS=Math.abs(yS-yE),dir=yS>yE?-1:1;
    {const R=rr()||2;if(dS>0&&Math.abs((yT-yE)*dir-R*dS)>dS*.05){sT.y=cl(yE+dir*R*dS);sT.y1=sT.y;sT.label=`TP (1:${R})`;}}}
@@ -2200,18 +2209,28 @@ async function drawMarks(marks,out,corr){const sec=document.createElement('div')
    if(sS){const ys=cl(sS.y??sS.y1)*H;g.fillStyle='rgba(248,113,113,.22)';g.fillRect(x1,Math.min(ye,ys),x2-x1,Math.abs(ys-ye));}
    if(sT){const yt=cl(sT.y??sT.y1)*H;g.fillStyle='rgba(74,222,128,.2)';g.fillRect(x1,Math.min(ye,yt),x2-x1,Math.abs(yt-ye));}}
   ms.forEach(m=>{const c=MKC[m.kind]||'#FDE047';g.strokeStyle=c;g.setLineDash([]);
-   if(m.type==='line'&&m.y_from!=null&&m.y_from!==''){const y=cl(m.y??m.y1)*H,yf=cl(m.y_from)*H,x1=cl(m.x1??.6)*W,x2=cl(m.x2??1)*W,ax=x1+(x2-x1)*.35;
-    g.strokeStyle='rgba(120,123,134,.95)';g.setLineDash([lw*3,lw*2.5]);g.beginPath();g.moveTo(x1,yf);g.lineTo(x2,yf);g.stroke();g.setLineDash([]);tag('Yours',x2-fs*4.5,yf+(y>yf?-lw:fs*1.5),'#C9CED6');
-    g.strokeStyle=c;g.lineWidth=lw*1.6;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();
-    if(Math.abs(y-yf)>fs*.8){const d=y>yf?1:-1;g.beginPath();g.moveTo(ax,yf+d*lw*2);g.lineTo(ax,y-d*lw*3);g.stroke();g.fillStyle=c;g.beginPath();g.moveTo(ax,y-d*lw);g.lineTo(ax-fs*.45,y-d*fs*.7);g.lineTo(ax+fs*.45,y-d*fs*.7);g.closePath();g.fill()}
-    g.lineWidth=lw;tag(m.label||'Better level',x1+lw,y+(y>yf?fs*1.5:-lw),c);return;}
+   if(m.type==='line'&&m.y_from!=null&&m.y_from!==''){const y=cl(m.y??m.y1)*H,yf=cl(m.y_from)*H,x1=Math.min(cl(m.x1??.6),.7)*W,x2=cl(m.x2??1)*W,down=y>yf,nm={stop:'SL',target:'TP',entry:'entry'}[m.kind]||'level';
+    g.fillStyle=c+'2E';g.fillRect(x1,Math.min(y,yf),x2-x1,Math.abs(y-yf));   // the move, shaded
+    g.strokeStyle='rgba(110,114,125,1)';g.setLineDash([lw*3,lw*2.5]);g.beginPath();g.moveTo(x1,yf);g.lineTo(x2,yf);g.stroke();g.setLineDash([]);
+    g.strokeStyle=c;g.lineWidth=lw*1.8;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.lineWidth=lw;
+    tag('Your '+nm,x1+lw,down?yf-lw:yf+fs*1.5,'#E5E7EB');tag(String(m.label||'').length<=14&&m.label?m.label:'Better '+nm,x1+lw,down?y+fs*1.5:y-lw,c);return;}
    if(m.type==='line'&&m.suggested){const y=cl(m.y??m.y1)*H,x1=cl(m.x1??.6)*W,x2=cl(m.x2??1)*W;g.lineWidth=lw*1.5;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.lineWidth=lw;tag(m.label,x1+lw,m.kind==='stop'&&sE&&cl(m.y??m.y1)>cl(sE.y??sE.y1)?y+fs*1.5:y-lw,c);return;}
    if(m.type==='zone'){const x1=cl(m.x1??0)*W,x2=cl(m.x2??1)*W,y1=cl(Math.min(m.y1,m.y2))*H,y2=cl(Math.max(m.y1,m.y2))*H;g.fillStyle=c+'33';g.fillRect(x1,y1,x2-x1,y2-y1);g.strokeRect(x1,y1,x2-x1,y2-y1);tag(m.label,x1+lw,y1-lw,c);}
    else if(m.type==='line'){const y=cl(m.y??m.y1)*H,x1=cl(m.x1??0)*W,x2=cl(m.x2??1)*W;g.setLineDash([lw*4,lw*3]);g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.setLineDash([]);tag(m.label,x2-g.measureText(String(m.label||'')).width-fs,y-lw,c);}
    else if(m.type==='point'){const x=cl(m.x)*W,y=cl(m.y)*H,r=fs*.75;g.beginPath();g.arc(x,y,r,0,7);g.stroke();tag(m.label,x+r,y-r,c);}
    else if(m.type==='path'&&Array.isArray(m.points)&&m.points.length>1){g.lineWidth=lw*1.4;g.beginPath();m.points.forEach((p,k)=>{const x=cl(p[0])*W,y=cl(p[1])*H;k?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.lineWidth=lw;const p0=m.points[0];tag(m.label,cl(p0[0])*W,cl(p0[1])*H-lw*2,c);}});
   const fig=document.createElement('figure');fig.className='mkfig';const url=cv.toDataURL('image/jpeg',.9);
-  fig.innerHTML=`<img src="${url}" alt="Screenshot ${i+1} marked up by the AI"><figcaption><span>Screenshot ${i+1}</span><button type="button" class="mkdl">Download</button></figcaption>`;
+  // zoom: box around everything the AI marked on this screenshot
+  let bx0=1,bx1=0,by0=1,by1=0;const add=(x,y)=>{x=cl(x);y=cl(y);bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);by0=Math.min(by0,y);by1=Math.max(by1,y)};
+  ms.forEach(m=>{if(m.type==='line'){add(Math.min(cl(m.x1??.6),.7),m.y??m.y1);add(m.x2??1,m.y??m.y1);if(m.y_from!=null&&m.y_from!=='')add(m.x2??1,m.y_from)}
+   else if(m.type==='zone'){add(m.x1??0,m.y1);add(m.x2??1,m.y2)}else if(m.type==='point'){add(m.x,m.y)}else if(m.type==='path'&&Array.isArray(m.points))m.points.forEach(q=>add(q[0],q[1]))});
+  let zoom=null;if(bx1>bx0||by1>by0){let zx0=bx0-.08,zx1=bx1+.04,zy0=by0-.12,zy1=by1+.12;const mw=.55,mh=.45;
+   if(zx1-zx0<mw){const c2=(zx0+zx1)/2;zx0=c2-mw/2;zx1=c2+mw/2}if(zy1-zy0<mh){const c2=(zy0+zy1)/2;zy0=c2-mh/2;zy1=c2+mh/2}
+   if(zx0<0){zx1-=zx0;zx0=0}if(zx1>1){zx0-=zx1-1;zx1=1}if(zy0<0){zy1-=zy0;zy0=0}if(zy1>1){zy0-=zy1-1;zy1=1}zx0=Math.max(0,zx0);zy0=Math.max(0,zy0);
+   if((zx1-zx0)<.9||(zy1-zy0)<.9){const zc=document.createElement('canvas'),sw=(zx1-zx0)*W,sh=(zy1-zy0)*H;zc.width=Math.round(sw*1.6);zc.height=Math.round(sh*1.6);
+    zc.getContext('2d').drawImage(cv,zx0*W,zy0*H,sw,sh,0,0,zc.width,zc.height);zoom=zc.toDataURL('image/jpeg',.9)}}
+  fig.innerHTML=`<img src="${zoom||url}" alt="Screenshot ${i+1} with the AI's suggested corrections"><figcaption><span>Screenshot ${i+1}${zoom?' · zoomed in':''}</span>${zoom?'<button type="button" class="mkfull">View full chart</button>':''}<button type="button" class="mkdl">Download</button></figcaption>`;
+  if(zoom){const fb=fig.querySelector('.mkfull'),im2=fig.querySelector('img');let full=false;fb.onclick=()=>{full=!full;im2.src=full?url:zoom;fb.textContent=full?'Zoom in':'View full chart';fig.querySelector('figcaption span').textContent=`Screenshot ${i+1}${full?'':' · zoomed in'}`}}
   const dl=fig.querySelector('.mkdl'),dapi=await claude.use('downloads').catch(()=>null);if(!dapi)dl.remove();
   else dl.onclick=async()=>{try{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));await dapi.save({filename:`second-look-markup-${i+1}.jpg`,data:blob});}catch(e){dl.textContent='Download cancelled';setTimeout(()=>dl.textContent='Download',2500);}};box.append(fig);}
  if(!any)box.innerHTML='<p class="muted small">The AI couldn\'t read the chart clearly enough to mark it up this time.</p>';
