@@ -545,11 +545,11 @@ textarea{min-height:84px;resize:vertical}
 <label class="f">Take profit (pips)<input type="number" step="any" min="0" id="tp" inputmode="decimal" placeholder="e.g. 40"></label>
 <label class="f closedonly hide">Outcome<select id="outcome"><option value="">—</option><option>Win</option><option>Loss</option><option>Breakeven</option><option>Closed early</option></select></label>
 <label class="f closedonly hide">Result in R<input type="number" step="any" id="resR" placeholder="e.g. 2 or -1"></label>
+<div class="f full rv-strat"><label for="rvStrat">Strategy you're using</label><select id="rvStrat"></select><small class="muted" id="rvStratHelp"></small></div>
 <label class="f full">Why this trade? Your reasoning<textarea id="notes" placeholder="Daily and 4H bullish, re-test of the 4H zone, bullish engulfing on the 30m…"></textarea></label>
 </div>
 <div class="rr"><label for="rrIn" class="muted">Planned risk : reward</label><b class="rrin">1 : <input type="number" id="rrIn" step="any" min="0" inputmode="decimal" placeholder="2" aria-label="Planned reward for 1 risk"></b></div>
 <label class="mk"><input type="checkbox" id="markup"><span><b>Mark up my chart</b><small>The AI draws the structure, areas of interest, pattern and levels on your screenshots. On potential entries it also suggests a stop loss and take profit. Leave off for the written analysis only.</small></span></label>
-<p class="small muted strat-line" id="stratLine"></p>
 <button class="go" id="go" type="submit">Analyse trade</button>
 <p class="muted small" id="aiNote" style="margin:10px 0 0">Screenshots are sent for this review only and are not saved. Only the written breakdown goes into your journal.</p>
 </form>
@@ -647,7 +647,7 @@ textarea{min-height:84px;resize:vertical}
 .strat-chips button[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 .strat-notes{margin-top:12px}.strat-notes summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px}
 .strat-notes textarea{width:100%;margin:6px 0 4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
-.strat-line{margin:10px 0 0}.strat-line a{color:inherit}
+.rv-strat small{display:block;margin-top:6px;font-size:13px;line-height:1.4}.rv-strat small a{color:inherit}
 .rsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--panel2)}
 .rsec-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .rsec-h input{flex:1;min-height:38px;background:transparent;border:1px dashed transparent;border-radius:8px;color:var(--ink);font:inherit;font-weight:800;font-size:13px;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px}
@@ -1968,7 +1968,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.60 · Strategies, indicators and Fib</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.61 · Strategy on Review a trade</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2255,16 +2255,21 @@ function drawStrat(){const ids=[...Object.keys(STRATS),'custom'];
  $('#stratName').textContent=stratName();
  $('#stratDesc').textContent=stratId==='custom'?'Your own rules. Edit the checklist at the bottom — add sections and bullet-point rules, set weights and mark the must-haves as Required.':STRATS[stratId].short;
  const n=$('#stratNotes');if(n&&document.activeElement!==n)n.value=stratNotes;if(stratNotes.trim())$('#stratNotesBox').open=true;
- const l=$('#stratLine');if(l)l.innerHTML=(stratId==='custom'?`Reviewing against <b>${esc(stratName())}</b>`:`Reviewing against your <b>${esc(stratName())}</b> checklist`)+` · <a href="#checklist">Change strategy</a>`;
+ {const sel=$('#rvStrat'),h=$('#rvStratHelp');if(sel){sel.innerHTML=Object.entries(STRATS).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('')+`<option value="custom">${custom?'Custom — '+esc(custom.name):'Custom (your own rules)'}</option>`;sel.value=stratId}
+  if(h){const n=rules.filter(r=>r.t.trim()).length;h.innerHTML=stratId==='custom'
+   ?`Checked against your custom checklist (${n} rule${n===1?'':'s'})${stratNotes.trim()?' and your extra rules':''}. <a href="#checklist" data-goedit>Edit your checklist &amp; rules</a>`
+   :`Checked against the ${esc(STRATS[stratId].name)} checklist (${n} rules). <a href="#checklist">See checklist</a>`}}
  $('#ruleEditorFor').textContent='· '+stratName()}
 function setStrategy(id){if(id==='custom'){if(!custom)custom={name:'My checklist',rules:cloneRules(rules),minScore};rules=custom.rules;minScore=custom.minScore??minScore}
  else{rules=cloneRules(STRATS[id].rules);minScore=STRATS[id].min}
  stratId=id;drawStrat();drawRules();drawTrades();saveStrat()}
+$('#rvStrat').addEventListener('change',e=>{const v=e.target.value;const fresh=v==='custom'&&!custom;setStrategy(v);if(fresh)$('#rvStratHelp').insertAdjacentHTML('beforeend',' <b>New:</b> it starts as a copy of your last checklist — change it in My checklist.')});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-goedit]');if(!a)return;e.preventDefault();location.hash='#checklist';setTimeout(()=>document.getElementById('ruleEditor')?.scrollIntoView({behavior:'smooth',block:'start'}),80)});
 $('#stratChips').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b||b.dataset.st===stratId)return;setStrategy(b.dataset.st);$('#ruleMsg').textContent=''});
 {const n=$('#stratNotes');
  n.addEventListener('focus',()=>{if(!n.value.trim())n.value='• '});
  n.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const a=n.selectionStart,b=n.selectionEnd;n.setRangeText('\n• ',a,b,'end');n.dispatchEvent(new Event('input'))}});
- n.addEventListener('input',()=>{stratNotes=/^\s*•?\s*$/.test(n.value)?'':n.value});n.addEventListener('blur',()=>{if(/^\s*•?\s*$/.test(n.value))n.value='';stratNotes=n.value;saveStrat()})}
+ n.addEventListener('input',()=>{stratNotes=/^\s*•?\s*$/.test(n.value)?'':n.value});n.addEventListener('change',drawStrat);n.addEventListener('blur',()=>{if(/^\s*•?\s*$/.test(n.value))n.value='';stratNotes=n.value;saveStrat()})}
 $('#stratEditLink').addEventListener('click',e=>{e.preventDefault();document.getElementById('ruleEditor').scrollIntoView({behavior:'smooth',block:'start'})});
 // saved on this device always, and to the account when signed in
 const stratDoc=()=>({v:16,rules:JSON.parse(JSON.stringify(rules)),minScore,strat:stratId,notes:stratNotes,custom:custom?JSON.parse(JSON.stringify({...custom,rules:stratId==='custom'?rules:custom.rules})):null});
