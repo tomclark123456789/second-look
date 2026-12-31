@@ -552,7 +552,7 @@ textarea{min-height:84px;resize:vertical}
 <label class="f full">Why this trade? Your reasoning<textarea id="notes" placeholder="Daily and 4H bullish, re-test of the 4H zone, bullish engulfing on the 30m…"></textarea></label>
 </div>
 <div class="rr"><label for="rrIn" class="muted">Planned risk : reward<small id="tpHint" class="tp-hint"></small></label><b class="rrin">1 : <input type="number" id="rrIn" step="0.5" min="0.5" inputmode="decimal" value="2" aria-label="Planned reward for 1 risk"></b></div>
-<label class="mk"><input type="checkbox" id="markup"><span><b>Mark up my chart</b><small>The AI draws the structure, areas of interest, pattern and levels on your screenshots. On potential entries it also suggests a stop loss and take profit. Leave off for the written analysis only.</small></span></label>
+<label class="mk"><input type="checkbox" id="markup"><span><b>Show corrections on my chart</b><small>The AI compares your charts with what you've drawn and only marks what it would change — a better stop or target, a missed area of interest, a wrong high/low label. If you haven't drawn a position, it suggests entry, stop and take profit.</small></span></label>
 <button class="go" id="go" type="submit">Analyse trade</button>
 <p class="muted small" id="aiNote" style="margin:10px 0 0">Screenshots are sent for this review only and are not saved. Only the written breakdown goes into your journal.</p>
 </form>
@@ -651,6 +651,7 @@ textarea{min-height:84px;resize:vertical}
 .strat-notes{margin-top:12px}.strat-notes summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px}
 .strat-notes textarea{width:100%;margin:6px 0 4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
 .rawai{margin-top:10px}.rawai summary{cursor:pointer;color:var(--mute);font-size:14px}.rawai pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:320px;overflow:auto}
+.corrl{margin:0 0 12px;padding-left:22px;list-style:disc}.corrl li{margin:6px 0;display:list-item}.corr-ok{color:var(--good);font-weight:600;margin:0}
 .tickcheck{margin:12px 0;border-left:3px solid #A78BFA}.tickcheck b{display:block;margin-bottom:4px}
 .rv-strat small{display:block;margin-top:6px;font-size:13px;line-height:1.4}.rv-strat small a{color:inherit}
 .rsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--panel2)}
@@ -1973,7 +1974,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.66 · More reliable review reading</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.67 · Chart corrections</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2121,20 +2122,22 @@ Return ONLY a JSON object — start your reply with { and end it with }, no othe
 "tick_check": "1-3 sentences: where their own checklist ticks agree or disagree with what the charts show, naming the rules (number and short name) you disagree on",`:''}
 "levels_read": ["prices or levels you read from the chart, e.g. '1.3000 round number'"],
 "confidence": "high" | "medium" | "low"${$('#markup').checked?`,
-"marks": [{"img": 1, "type": "zone" | "line" | "point" | "path", "kind": "aoi" | "structure" | "pattern" | "entry" | "stop" | "target", "label": "short text, e.g. HL, AOI, Neckline, Entry", "x1": 0-1, "x2": 0-1, "y1": 0-1, "y2": 0-1, "x": 0-1, "y": 0-1, "points": [[x, y], ...]}]`:''}}${$('#markup').checked?`
+"marks": [{"img": 1, "type": "zone" | "line" | "point" | "path", "kind": "aoi" | "structure" | "pattern" | "entry" | "stop" | "target", "label": "short text, e.g. HL, AOI, Neckline, Entry", "x1": 0-1, "x2": 0-1, "y1": 0-1, "y2": 0-1, "x": 0-1, "y": 0-1, "y_from": 0-1, "points": [[x, y], ...]}],
+"corrections": ["one short sentence per change you marked"]`:''}}${$('#markup').checked?`
 
-MARK-UP: also fill "marks" to draw on the screenshots. "img" is the screenshot number (1 = first uploaded). All coordinates are fractions of that screenshot's width (x) and height (y), measured from the top-left corner, 0 to 1. Measure against the candles you can actually see, inside the chart area only (never on the price axis or toolbars).
-- zone: an area of interest as a box — y1 top, y2 bottom, x1 where it starts, x2 where it ends (often 1 = right edge of the candles).
-- line: a horizontal level (entry, stop, target, neckline, round number) — y, plus x1 and x2.
-- point: a structure point (HH, HL, LH, LL) or a key candle — x, y at the wick tip.
-- path: the outline of a pattern (e.g. head and shoulders, double top) — 3 to 8 points along the swing highs/lows.
-Up to 10 marks per screenshot. Only mark what you can clearly see; skip a screenshot rather than guess.${mode==='entry'?`
+CORRECTIONS ON THE CHART: the trader has usually drawn their own markup already (area of interest boxes, structure labels, a long/short position tool, lines). Do NOT redraw anything they have already drawn correctly. Fill "marks" ONLY with the changes you would make:
+- a better stop loss, take profit or entry: type "line", kind "stop" / "target" / "entry", "y" = where it should be, "y_from" = where the trader's current one is on the chart (leave out if they didn't draw one), x1 at the latest candles, x2 = 1, label e.g. "Better SL — below swing low".
+- an area of interest they missed or drew in the wrong place: type "zone" (y1 top, y2 bottom, x1 start, x2 end), label e.g. "Missed 4H AOI".
+- a structure label that is wrong or missing: type "point" at the wick tip, label e.g. "LH, not HL".
+- a pattern they missed: type "path" with 3–8 points along the swings.
+Most reviews need 0–3 marks in total, never more than 4 per screenshot. If their markup is already right, return "marks": [] and "corrections": [].
+"img" is the screenshot number (1 = first uploaded). Coordinates are fractions 0–1 of that screenshot's width (x) and height (y) from the top-left corner, measured against the candles inside the chart area (never on the price axis or toolbars).${mode==='entry'?`
 
-POTENTIAL STOP LOSS AND TAKE PROFIT (this is a potential entry): suggest where a stop loss and take profit would go, using the trader's rules:
+STOP LOSS AND TAKE PROFIT (this is a potential entry): if the trader drew a position or gave a stop, judge it and only add a correction line (with "y_from") for a level you would move. If they drew no position and gave no stop, suggest where they would go, using the trader's rules:
 - Stop loss: just beyond the area of interest or the last swing wick — the price where, if reached, the trade idea is wrong.
 - Take profit: the trader's planned RISK 1 : REWARD ${rr()||2}. Risk = the distance from entry to the stop loss. The take profit must be on the opposite side of the entry from the stop, exactly ${rr()||2}× the risk distance away (e.g. long at 1.2700 with the stop at 1.2680 = 20 pips risk, so at 1:${rr()||2} the take profit is ${Math.round(20*(rr()||2))} pips away). Never put the take profit closer to the entry than the stop. If another area of interest blocks price before that point, still give the ${rr()||2}× level but set "valid": false and say what is in the way.
 - Entry: the close of the confirmation candle, or the area of interest if there is no confirmation yet.
-On the entry-timeframe screenshot (usually the last one) add three line marks with "suggested": true — kind "entry" label "Entry", kind "stop" label "Suggested SL", kind "target" label "Suggested TP" — with x1 at the latest candle and x2 = 1. The target line must be at least twice as far from the entry line as the stop line, on the opposite side. If the trader gave their own stop or take profit, also mark them as "Your SL" / "Your TP" without "suggested".
+Only when the trader drew no position: on the entry-timeframe screenshot (usually the last one) add three line marks with "suggested": true — kind "entry" label "Entry", kind "stop" label "Suggested SL", kind "target" label "Suggested TP" — with x1 at the latest candle and x2 = 1, the target the planned R:R multiple of the stop distance away on the opposite side.
 Also add to the JSON: "suggested_levels": {"entry": "price, or where on the chart", "sl": "...", "tp": "...", "rr": "risk first, then reward, e.g. 1:2.4 (never below 1:2)", "valid": true | false, "why": "one or two sentences on why these levels"}. Read prices off the price axis where you can; otherwise describe the level.`:''}`:''}`}
 
 const icG='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--good)"/></svg>';
@@ -2170,7 +2173,7 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return
    rr:rr(),outcome:mode==='closed'?$('#outcome').value:'',resR:mode==='closed'?num('#resR'):null,created:Date.now()};
   rv.score=score(a.checklist);
   $('#loading').classList.add('hide');const out=$('#out');out.classList.remove('hide');renderResult(rv,out);
-  if($('#markup').checked){let mk=Array.isArray(a.marks)?a.marks:[];if(mode==='entry'&&!tradeVerdict(rv).ok)mk=mk.filter(m=>!m.suggested);await drawMarks(mk,out);}
+  if($('#markup').checked){let mk=Array.isArray(a.marks)?a.marks:[];if(mode==='entry'&&!tradeVerdict(rv).ok)mk=mk.filter(m=>!m.suggested);await drawMarks(mk,out,a.corrections);}
   delete rv.marks;await saveReview(rv,out);
  }catch(err){if(err?.raw!==undefined){showErr(err.message,err.raw);return}showErr(err?.code==='rate_limited'?'Too many reviews in a short time — wait a minute and try again.':err?.code==='not_granted'?'AI review wasn’t allowed. Allow it when asked to use the reviewer.':(err?.message||'Something went wrong. Try again.'))}
  finally{busy=false;$('#go').disabled=false}});
@@ -2181,7 +2184,9 @@ function fixLevels(a){const L=a&&a.suggested_levels;if(!L||typeof L!=='object')r
  const want=rr()||2;if(Math.abs(rew-want*risk)>risk*.05){const d=Math.max(dp(L.entry),dp(L.sl),dp(L.tp));L.tp=(e+dir*want*risk).toFixed(d);rew=want*risk;L.adjusted=true;}
  L.rr='1:'+(rew/risk).toFixed(1).replace(/\.0$/,'');}
 const MKC={aoi:'#F87171',structure:'#FFFFFF',pattern:'#FDE047',entry:'#93C5FD',stop:'#F87171',target:'#4ADE80'};
-async function drawMarks(marks,out){const sec=document.createElement('div');sec.className='sec';sec.innerHTML='<h3>Your chart, marked up</h3><p class="small muted" style="margin:-4px 0 10px">Drawn by the AI from what it could read — treat it as a guide and check the levels. Marked-up charts are not saved to your journal.</p><div class="mkimgs"></div>';
+async function drawMarks(marks,out,corr){const sec=document.createElement('div');sec.className='sec';corr=(Array.isArray(corr)?corr:[]).filter(x=>String(x||'').trim());
+ if(!marks.length){sec.innerHTML=`<h3>Suggested corrections</h3>${corr.length?`<ul class="corrl">${corr.map(c=>`<li>${esc(String(c))}</li>`).join('')}</ul>`:'<p class="corr-ok">✓ No changes — your markup looks right for this setup.</p>'}`;const v=out.querySelector('.verdict');(v?v.nextElementSibling:out.lastChild).before(sec);return}
+ sec.innerHTML=`<h3>Suggested corrections</h3>${corr.length?`<ul class="corrl">${corr.map(c=>`<li>${esc(String(c))}</li>`).join('')}</ul>`:''}<p class="small muted" style="margin:-4px 0 10px">Grey dashed = yours, colour = the AI's suggestion. Treat it as a guide and check the levels. These images aren't saved to your journal.</p><div class="mkimgs"></div>`;
  const box=sec.querySelector('.mkimgs');let any=false;const cl=v=>Math.max(0,Math.min(1,+v||0));
  for(let i=0;i<imgs.length;i++){const ms=marks.filter(m=>(+m.img||1)===i+1);if(!ms.length)continue;any=true;
   const im=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=no;x.src=imgs[i].url});
@@ -2195,6 +2200,11 @@ async function drawMarks(marks,out){const sec=document.createElement('div');sec.
    if(sS){const ys=cl(sS.y??sS.y1)*H;g.fillStyle='rgba(248,113,113,.22)';g.fillRect(x1,Math.min(ye,ys),x2-x1,Math.abs(ys-ye));}
    if(sT){const yt=cl(sT.y??sT.y1)*H;g.fillStyle='rgba(74,222,128,.2)';g.fillRect(x1,Math.min(ye,yt),x2-x1,Math.abs(yt-ye));}}
   ms.forEach(m=>{const c=MKC[m.kind]||'#FDE047';g.strokeStyle=c;g.setLineDash([]);
+   if(m.type==='line'&&m.y_from!=null&&m.y_from!==''){const y=cl(m.y??m.y1)*H,yf=cl(m.y_from)*H,x1=cl(m.x1??.6)*W,x2=cl(m.x2??1)*W,ax=x1+(x2-x1)*.35;
+    g.strokeStyle='rgba(120,123,134,.95)';g.setLineDash([lw*3,lw*2.5]);g.beginPath();g.moveTo(x1,yf);g.lineTo(x2,yf);g.stroke();g.setLineDash([]);tag('Yours',x2-fs*4.5,yf+(y>yf?-lw:fs*1.5),'#C9CED6');
+    g.strokeStyle=c;g.lineWidth=lw*1.6;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();
+    if(Math.abs(y-yf)>fs*.8){const d=y>yf?1:-1;g.beginPath();g.moveTo(ax,yf+d*lw*2);g.lineTo(ax,y-d*lw*3);g.stroke();g.fillStyle=c;g.beginPath();g.moveTo(ax,y-d*lw);g.lineTo(ax-fs*.45,y-d*fs*.7);g.lineTo(ax+fs*.45,y-d*fs*.7);g.closePath();g.fill()}
+    g.lineWidth=lw;tag(m.label||'Better level',x1+lw,y+(y>yf?fs*1.5:-lw),c);return;}
    if(m.type==='line'&&m.suggested){const y=cl(m.y??m.y1)*H,x1=cl(m.x1??.6)*W,x2=cl(m.x2??1)*W;g.lineWidth=lw*1.5;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.lineWidth=lw;tag(m.label,x1+lw,m.kind==='stop'&&sE&&cl(m.y??m.y1)>cl(sE.y??sE.y1)?y+fs*1.5:y-lw,c);return;}
    if(m.type==='zone'){const x1=cl(m.x1??0)*W,x2=cl(m.x2??1)*W,y1=cl(Math.min(m.y1,m.y2))*H,y2=cl(Math.max(m.y1,m.y2))*H;g.fillStyle=c+'33';g.fillRect(x1,y1,x2-x1,y2-y1);g.strokeRect(x1,y1,x2-x1,y2-y1);tag(m.label,x1+lw,y1-lw,c);}
    else if(m.type==='line'){const y=cl(m.y??m.y1)*H,x1=cl(m.x1??0)*W,x2=cl(m.x2??1)*W;g.setLineDash([lw*4,lw*3]);g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.setLineDash([]);tag(m.label,x2-g.measureText(String(m.label||'')).width-fs,y-lw,c);}
