@@ -545,7 +545,7 @@ textarea{min-height:84px;resize:vertical}
 <label class="f">Take profit (pips)<input type="number" step="any" min="0" id="tp" inputmode="decimal" placeholder="e.g. 40"></label>
 <label class="f closedonly hide">Outcome<select id="outcome"><option value="">—</option><option>Win</option><option>Loss</option><option>Breakeven</option><option>Closed early</option></select></label>
 <label class="f closedonly hide">Result in R<input type="number" step="any" id="resR" placeholder="e.g. 2 or -1"></label>
-<div class="f full rv-strat"><label for="rvStrat">Strategy you're using</label><select id="rvStrat"></select><small class="muted" id="rvStratHelp"></small></div>
+<label class="f full rv-strat">Strategy you're using<select id="rvStrat"></select><small class="muted" id="rvStratHelp"></small></label>
 <label class="f full">Why this trade? Your reasoning<textarea id="notes" placeholder="Daily and 4H bullish, re-test of the 4H zone, bullish engulfing on the 30m…"></textarea></label>
 </div>
 <div class="rr"><label for="rrIn" class="muted">Planned risk : reward</label><b class="rrin">1 : <input type="number" id="rrIn" step="any" min="0" inputmode="decimal" placeholder="2" aria-label="Planned reward for 1 risk"></b></div>
@@ -1968,7 +1968,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.61 · Strategy on Review a trade</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.62 · Review fixes from testing</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2144,8 +2144,8 @@ function renderResult(rv,el){const s=rv.score,miss=missingReq(rv.checklist,rv.ru
  <div class="sec good"><h3>What's good</h3><ul>${(rv.good||[]).map(x=>`<li>${icG}<span>${esc(x)}</span></li>`).join('')}</ul></div>
  <div class="sec imp"><h3>To improve</h3><ul>${(rv.improve||[]).map(x=>`<li>${icI}<span>${esc(x)}</span></li>`).join('')}</ul></div>
  <div class="verdict"><b>Verdict</b>${esc(rv.verdict)}</div>${rv.mode==='entry'&&rv.suggested_levels&&!tradeVerdict(rv).ok?`<div class="sugg no"><div class="sugg-h"><b>No stop loss or take profit suggested</b><span class="pill no">Not worth taking yet</span></div><p>This setup isn’t worth taking because ${esc(tradeVerdict(rv).why.join(', and '))}. Wait for it to meet your checklist before planning a stop and target.</p></div>`:rv.suggested_levels&&typeof rv.suggested_levels==='object'?(()=>{const L=rv.suggested_levels,bad=L.valid===false;return `<div class="sugg ${bad?'no':''}"><div class="sugg-h"><b>Suggested stop loss &amp; take profit</b><span class="pill ${bad?'no':'ok'}">${bad?'Blocked before 1:2':'Risk 1 : Reward '+esc(String(L.rr||'').split(':')[1]||'2')}</span></div><div class="sugg-g"><span><small>Entry</small>${esc(L.entry||'—')}</span><span class="s"><small>Stop loss</small>${esc(L.sl||'—')}</span><span class="t"><small>Take profit</small>${esc(L.tp||'—')}</span></div>${L.adjusted?'<p class="small" style="color:var(--imp)">The AI\'s take profit was closer than 1:2, so it has been moved out to exactly risk 1 : reward 2.</p>':''}${L.why?`<p>${esc(L.why)}</p>`:''}<p class="small muted">A suggestion from the AI based on your rules — check the levels on your own chart before placing a trade.</p></div>`})():''}
- <div class="details"><div class="box"><b>Structure</b>${esc(rv.structure)}</div><div class="box"><b>Area of interest</b>${esc(rv.aoi)}</div>
- <div class="box"><b>Confluences</b>${esc(rv.confluences)}</div><div class="box"><b>Risk : reward</b>${esc(rv.risk_reward)}</div></div>
+ ${(()=>{const bx=[['Structure',rv.structure],['Area of interest',rv.aoi],['Confluences',rv.confluences],['Risk : reward',rv.risk_reward]].filter(([,v])=>v&&String(v).trim());   // skip any section the AI left out
+  return bx.length?`<div class="details">${bx.map(([k,v])=>`<div class="box"><b>${k}</b>${esc(v)}</div>`).join('')}</div>`:''})()}
  <div class="sec"><h3>Checklist</h3><div class="cl">${cl}</div></div>
  <div class="sec"><h3>Levels it read — check these</h3><div class="chips">${(rv.levels_read||[]).map(x=>`<span>${esc(x)}</span>`).join('')||'<span>None listed</span>'}</div></div>`}
 
