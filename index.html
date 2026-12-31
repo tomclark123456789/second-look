@@ -64,7 +64,13 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dc-dayb{display:flex;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 14px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
 .dc-more{width:100%;margin-top:4px}
 .dc-dayb span{flex:1}.dc-dayb i{font-style:normal;color:#C4B5FD;font-size:13px;font-weight:600}
-.rp-share{width:auto!important;padding:0 18px!important;margin:0!important;min-height:40px}
+.rp-card{display:flex;gap:14px;align-items:center;width:100%;text-align:left;margin:4px 0 16px;padding:12px;border-radius:14px;border:1px solid rgba(74,222,128,.45);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(139,92,246,.10));color:var(--ink);cursor:pointer;font:inherit}
+.rp-card:hover{border-color:#4ADE80}.rp-card:focus-visible{outline:2px solid #4ADE80;outline-offset:2px}
+.rp-thumb{flex:none;width:86px;aspect-ratio:1080/1350;border-radius:8px;overflow:hidden;background:#0F1218;box-shadow:0 4px 14px rgba(0,0,0,.35);transform:rotate(-3deg)}
+.rp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.rp-ct{display:flex;flex-direction:column;gap:3px;min-width:0}.rp-ck{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4ADE80}
+.rp-ct b{font-size:16px}.rp-ct small{color:var(--mute);font-size:13px;line-height:1.4}.rp-cgo{margin-top:4px;font-weight:700;color:#4ADE80;font-size:14px}
+@media print{.rp-card{display:none!important}}
 .shdlg{border:0;padding:0;background:transparent;max-width:min(520px,94vw);width:100%}.shdlg::backdrop{background:rgba(0,0,0,.65)}
 .sh-in{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--ink)}.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .sh-img img{width:100%;border-radius:12px;display:block;aspect-ratio:1080/1350;background:#0F1218}.sh-opt{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;color:var(--mute)}
@@ -1895,7 +1901,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.51 · Report wait note</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.52 · Share card preview</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2373,7 +2379,11 @@ const repLocked=()=>!!(window.slProLocked&&window.slProLocked('report'));
 const LIST=a=>Array.isArray(a)&&a.length?`<ul>${a.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ul>`:'';
 function reportHTML(r){const R=r.report||{};const sec=(h,b)=>b?`<section><h4>${h}</h4>${b}</section>`:'';
  return `<div class="rp"><div class="rp-top"><div><p class="rp-k">Monthly report · ${esc(r.month||'')}${r.mode==='bt'?' · backtest':''}</p><h3>${esc(R.headline||'Your month')}</h3></div>
-  <div class="rp-btns"><button type="button" class="go rp-share" id="tkRepShare">Share summary</button><button type="button" class="lbtn" id="tkRepPrint">Print / save PDF</button><button type="button" class="lbtn" id="tkRepGo">Regenerate</button></div></div>
+  <div class="rp-btns"><button type="button" class="lbtn" id="tkRepPrint">Print / save PDF</button><button type="button" class="lbtn" id="tkRepGo">Regenerate</button></div></div>
+  <button type="button" class="rp-card" id="tkRepShare" aria-label="Preview and share your summary card">
+   <span class="rp-thumb"><img alt="" id="tkRepThumb"></span>
+   <span class="rp-ct"><span class="rp-ck">Share card</span><b>Share your month as an image</b><small>A one-picture summary — headline, key stats, what went well and your focus. Your full report stays private.</small><span class="rp-cgo">Preview &amp; share →</span></span>
+  </button>
   ${R.overview?`<p class="rp-ov">${esc(R.overview)}</p>`:''}
   ${sec('The numbers',R.numbers?`<p>${esc(R.numbers)}</p>`:'')}
   ${sec('What went well',LIST(R.strengths))}${sec('Mistakes to fix',LIST(R.mistakes))}${sec('Patterns in your trading',LIST(R.patterns))}
@@ -2385,7 +2395,7 @@ async function renderReport(force){const el=$t('#tkRep');if(!el||repBusy)return;
  if(!force&&k===repFor&&el.dataset.k===k)return;repFor=k;el.dataset.k=k;
  const saved=await repGet(k).catch(()=>null);if(repFor!==k)return;
  const ended=b.me<=ukToday(),lock=repLocked();
- if(saved&&saved.report){el.innerHTML=reportHTML(saved);return}
+ if(saved&&saved.report){el.innerHTML=reportHTML(saved);repThumb(saved);return}
  el.innerHTML=ended?`<div class="rp-cta"><div><b>Monthly AI report</b><span>Analyses this month's trades, notes, checklist scores and screenshots, then gives you strengths, mistakes and a focus for next month.</span></div>
    <button type="button" class="go" id="tkRepGo">${lock?'🔒 ':''}Generate monthly report${lock?' · Pro':''}</button></div>`
   :`<div class="rp-cta wait"><div><b>Monthly AI report${lock?' · Pro':''}</b><span>Analyses this month's trades, notes, checklist scores and screenshots. Available from ${new Date(b.me+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'})}, the last day of the month.</span></div>
@@ -2426,7 +2436,7 @@ Reply with ONLY this JSON (no other text):
   const res=await sample(prompt,{images:blobs,modelTier:'complex',purpose:'report'});
   const m=(res.text||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('The report came back in an unexpected format. Try again.');
   const report=JSON.parse(m[0]),doc={report,month:b.name,mode:btMode?'bt':'live',at:Date.now(),trades:T.length,shots:blobs.length};
-  await repSet(k,doc).catch(()=>{});repBusy=false;el.dataset.k=k;el.innerHTML=reportHTML(doc);
+  await repSet(k,doc).catch(()=>{});repBusy=false;el.dataset.k=k;el.innerHTML=reportHTML(doc);repThumb(doc);
  }catch(e){repBusy=false;el.innerHTML=old;if(e&&e.code==='pro')return;el.insertAdjacentHTML('beforeend',`<p class="rp-err">${esc(e?.message||'Couldn’t write the report — try again.')}</p>`)}}
 document.addEventListener('click',e=>{if(e.target.closest('#tkRepGo')){generateReport(e.target.closest('#tkRepGo'))}
  if(e.target.closest('#tkRepPrint')){const w=window.open('','_blank');if(!w)return;w.document.write(`<!doctype html><title>Second LookFx monthly report</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 20px;color:#111}h3{font-size:24px;margin:4px 0 10px}h4{margin:18px 0 6px}.rp-k,.rp-foot{color:#666;font-size:13px}.rp-btns{display:none}.rp-rule{border:1px solid #ccc;border-radius:10px;padding:12px;margin-top:16px}.rp-rule b{display:block}</style>${$t('#tkRep').innerHTML}`);w.document.close();w.focus();w.print()}});
@@ -2465,9 +2475,11 @@ async function drawShareCard(doc,hide){const W=1080,H=1350,c=document.createElem
  x.fillStyle='rgba(255,255,255,.45)';x.font=`500 24px ${F}`;x.fillText(location.hostname&&!/claude|usercontent|localhost|^$/.test(location.hostname)?location.hostname:'Second LookFx',88,H-92);
  x.textAlign='right';x.fillText('Education only — not financial advice',W-88,H-92);x.textAlign='left';
  return c}
+/* small preview of the share card inside the report, so people see what they'll be sharing */
+async function repThumb(doc){try{const cv=await drawShareCard(doc,false),im=$t('#tkRepThumb');if(!im)return;const t=document.createElement('canvas');t.width=216;t.height=270;t.getContext('2d').drawImage(cv,0,0,216,270);im.src=t.toDataURL('image/jpeg',.85)}catch(e){}}
 let shareDlg=null;
 async function openShare(){const k=$t('#tkRep').dataset.k;const doc=await repGet(k).catch(()=>null);if(!doc||!doc.report)return;
- if(!shareDlg){shareDlg=document.createElement('dialog');shareDlg.className='shdlg';shareDlg.innerHTML=`<div class="sh-in"><div class="sh-top"><b>Share your monthly summary</b><button type="button" class="lbtn" data-x>Close</button></div>
+ if(!shareDlg){shareDlg=document.createElement('dialog');shareDlg.className='shdlg';shareDlg.innerHTML=`<div class="sh-in"><div class="sh-top"><b>Your share card</b><button type="button" class="lbtn" data-x>Close</button></div>
   <div class="sh-img"><img alt="Monthly report summary image" id="shImg"></div>
   <label class="sh-opt"><input type="checkbox" id="shHide"> Hide my numbers (win rate, R and account %)</label>
   <div class="sh-btns"><button type="button" class="go" id="shShare">Share</button><button type="button" class="lbtn" id="shSave">Save image</button></div><p class="sh-msg" id="shMsg" aria-live="polite"></p></div>`;document.body.append(shareDlg);
