@@ -86,6 +86,40 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:600px){#v-tracker .tkai i{display:none}#v-tracker .tkai{padding:1px 6px;top:2px;right:2px}}
 #v-tracker .tkrep.flash .rp,#v-tracker .tkrep.flash .rp-cta{animation:rpflash 1.4s ease}@keyframes rpflash{0%,60%{box-shadow:0 0 0 3px rgba(167,139,250,.7)}100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}}
 </style>
+<script>
+/* ---------- settings (theme, time zone, currency, risk) — applied before the page draws ---------- */
+(function(){const K='sl-settings';let S={};try{S=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){S={}}
+ const det=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/London'}catch(e){return 'Europe/London'}})();
+ const okTZ=z=>{try{new Intl.DateTimeFormat('en-GB',{timeZone:z});return true}catch(e){return false}};
+ window.SL_THEMES={
+  slate:   {name:'Slate',   bg:'#2B2E34',panel:'#35393F',panel2:'#40454D',line:'#50565F',ink:'#FFFFFF',mute:'#C9CED6',acc:'#15803D'},
+  midnight:{name:'Midnight',bg:'#0F141C',panel:'#161D28',panel2:'#1F2835',line:'#2C3747',ink:'#F3F6FA',mute:'#A9B4C4',acc:'#15803D'},
+  black:   {name:'OLED black',bg:'#000000',panel:'#111113',panel2:'#1C1C1F',line:'#2E2E33',ink:'#FFFFFF',mute:'#B4B4BB',acc:'#16A34A'},
+  ocean:   {name:'Ocean',   bg:'#0E1A2B',panel:'#14243A',panel2:'#1C3150',line:'#2A4468',ink:'#EAF2FF',mute:'#A7BBD6',acc:'#2563EB'},
+  violet:  {name:'Violet',  bg:'#17131F',panel:'#211B2D',panel2:'#2C243C',line:'#3E3454',ink:'#F5F3FF',mute:'#C4B9DE',acc:'#7C3AED'},
+  forest:  {name:'Forest',  bg:'#101A15',panel:'#16241D',panel2:'#1E3027',line:'#2C4438',ink:'#EEFBF3',mute:'#A8C5B4',acc:'#15803D'},
+  light:   {name:'Light',   bg:'#F2F4F7',panel:'#FFFFFF',panel2:'#E9EDF2',line:'#CBD2DC',ink:'#111827',mute:'#4B5563',acc:'#15803D',light:1}};
+ const hex=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return isNaN(n)?[0,0,0]:[n>>16&255,n>>8&255,n&255]};
+ const lum=h=>{const [r,g,b]=hex(h);return (r*.299+g*.587+b*.114)/255};
+ const shade=(h,k)=>'#'+hex(h).map(v=>Math.max(0,Math.min(255,Math.round(v*(1-k))))).map(v=>v.toString(16).padStart(2,'0')).join('');
+ window.slThemeVals=()=>{const base=SL_THEMES[S.theme]||SL_THEMES.slate;return S.theme==='custom'&&S.custom?{...SL_THEMES.slate,...S.custom,name:'Custom'}:base};
+ window.slApplyTheme=()=>{const t=slThemeVals(),r=document.documentElement.style,light=lum(t.bg)>.6;
+  r.setProperty('--bg',t.bg);r.setProperty('--panel',t.panel);r.setProperty('--panel2',t.panel2);r.setProperty('--line',t.line);r.setProperty('--ink',t.ink);r.setProperty('--mute',t.mute);
+  r.setProperty('--acc',t.acc);r.setProperty('--accH',shade(t.acc,.14));
+  r.setProperty('--good',light?'#15803D':'#4ADE80');r.setProperty('--acc2',light?'#15803D':'#4ADE80');r.setProperty('--bad',light?'#DC2626':'#F87171');r.setProperty('--imp',light?'#C2410C':'#FB923C');
+  r.setProperty('color-scheme',light?'light':'dark');document.documentElement.classList.toggle('sl-light',light);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.bg};
+ window.slSettings=()=>S;
+ window.slSaveSettings=o=>{S={...S,...o};try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}slApplyTheme();try{dispatchEvent(new Event('sl-settings'))}catch(e){}};
+ window.slResetSettings=()=>{S={};try{localStorage.removeItem(K)}catch(e){}slApplyTheme();try{dispatchEvent(new Event('sl-settings'))}catch(e){}};
+ window.slTZDetected=det;
+ window.slTZ=()=>{const z=S.tz&&S.tz!=='auto'?S.tz:det;return okTZ(z)?z:'Europe/London'};
+ window.slTZAbbr=(d=new Date())=>{const z=slTZ();const get=loc=>{try{return new Intl.DateTimeFormat(loc,{timeZone:z,timeZoneName:'short'}).formatToParts(d).find(x=>x.type==='timeZoneName')?.value||''}catch(e){return ''}};
+  let a=get('en-GB');if(/^GMT[+-]/.test(a)){const b=get('en-US');a=b&&!/^GMT[+-]/.test(b)?b:z.split('/').pop().replace(/_/g,' ')}return a};   // e.g. GMT, BST, EST — or the city name
+ window.slTime=(d=new Date())=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:slTZ(),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}catch(e){return ''}};
+ window.slDay=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:slTZ(),year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ slApplyTheme()})();
+</script>
 </head>
 <body>
 <script>
@@ -275,6 +309,8 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
  function drawAccount(){
   if(!sb)return;const wrap=document.querySelector('.top .wrap');if(!wrap)return;
   if(!document.getElementById('acctCss')){const st=document.createElement('style');st.id='acctCss';st.textContent=css;document.head.append(st);}
+  // the app's combined profile + settings button (top bar) shows the account
+  if(window.__slMenu){window.__slMenu.setAccount(session?{signedIn:true,name:profile.name||'',email:session.user.email||'',avatar:profile.avatar||'',initial:initial(),open:()=>{openAuth('account');loadPlan();}}:{signedIn:false,open:()=>openAuth('signin')});return;}
   let box=document.getElementById('acct');if(!box){box=document.createElement('div');box.id='acct';box.className='acct';(document.getElementById('tright')||wrap).append(box);}
   if(session){const who=esc(profile.name||session.user.email||'Account');box.innerHTML=`<button type="button" class="in" id="acctBtn" title="Signed in as ${who}" aria-label="Account: signed in as ${who}">${profile.avatar?`<img src="${esc(profile.avatar)}" alt="">`:esc(initial())}</button>`;}
   else box.innerHTML='<button type="button" id="acctBtn" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>';
@@ -337,6 +373,7 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
  /* ---------- share button ---------- */
  function drawShare(){const wrap=document.querySelector('.top .wrap');if(!wrap||document.getElementById('shareBtn'))return;
   if(!document.getElementById('acctCss')){const st=document.createElement('style');st.id='acctCss';st.textContent=css;document.head.append(st);}
+  if(window.__slMenu){window.__slMenu.setShare(shareApp);return;}   // share lives in the profile + settings menu
   let box=document.getElementById('acct');if(!box){box=document.createElement('div');box.id='acct';box.className='acct';(document.getElementById('tright')||wrap).append(box);}
   const b=document.createElement('button');b.type='button';b.id='shareBtn';b.className='shr';b.title='Share Second LookFx';b.setAttribute('aria-label','Share Second LookFx');
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
@@ -655,7 +692,7 @@ textarea{min-height:84px;resize:vertical}
 #v-tracker .tkwk:last-child{border-bottom:0}
 #v-tracker .tkday{grid-row:1/-1;border-right:1px solid var(--line);padding:4px 6px;font-size:13px}
 #v-tracker .tkday:nth-child(7){border-right:0}
-#v-tracker .tkday.out{background:#30343A;color:#8B929C}
+#v-tracker .tkday.out{background:var(--panel2);color:var(--mute);opacity:.75}
 #v-tracker .tkday.now span{background:var(--good);color:#14301F;border-radius:99px;padding:1px 7px;font-weight:600}
 #v-tracker .tkbar{min-height:24px;height:24px;padding:0 8px;border:0;border-radius:6px;margin:0 3px;font-size:12px;font-weight:600;color:#fff;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1;cursor:pointer}
 #v-tracker .tkbar.win{background:#15803D}#v-tracker .tkbar.loss{background:#DC2626}
@@ -1013,7 +1050,7 @@ body.btfs-on{overflow:hidden}
 .lcard h3{font-size:17px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .lcard h3 .pg{font-family:Inter;font-size:11px;color:var(--good);font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .lcard ul{margin:0;padding-left:18px}.lcard li{margin:3px 0}
-.lcard li b{color:#fff}
+.lcard li b{color:var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--panel2);color:var(--mute)}
 .chip.bu{background:rgba(74,222,128,.16);color:var(--good)}.chip.be{background:rgba(248,113,113,.16);color:var(--bad)}.chip.co{background:rgba(96,165,250,.18);color:#93C5FD}.chip.in{background:rgba(250,204,21,.16);color:#FDE047}
@@ -1026,7 +1063,7 @@ body.btfs-on{overflow:hidden}
 .ptbl{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
 .ptbl th,.ptbl td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
 .ptbl thead th{background:var(--panel2);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-.ptbl tbody th{font-weight:700;white-space:nowrap;color:#fff}.ptbl tbody tr:last-child>*{border-bottom:0}
+.ptbl tbody th{font-weight:700;white-space:nowrap;color:var(--ink)}.ptbl tbody tr:last-child>*{border-bottom:0}
 .ptbl td:nth-child(4){white-space:nowrap}
 .tip{font-size:14px;border:1px dashed #93C5FD;background:rgba(96,165,250,.08);border-radius:10px;padding:8px 10px;color:#DBEAFE}
 .tip::before{content:"Good to know";display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#93C5FD;margin-bottom:2px}
@@ -1085,7 +1122,7 @@ body.btfs-on{overflow:hidden}
 .xp-tools{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .xlabs,.xact{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .xlab{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700}
-.xlab small{font-weight:500;color:var(--mute);margin-left:4px}.xlab[aria-pressed=true]{background:#fff;color:#14161A;border-color:#fff}.xlab[aria-pressed=true] small{color:#50565F}
+.xlab small{font-weight:500;color:var(--mute);margin-left:4px}.xlab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.xlab[aria-pressed=true] small{color:#50565F}
 .xact .btn2:disabled,.xact .lbtn:disabled{opacity:.45;cursor:default}
 .lreset{margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600}
 .lreset:disabled{opacity:.45;cursor:default}.lreset.armed{background:var(--red);border-color:var(--red);color:#fff}
@@ -1544,9 +1581,10 @@ function clockState(){const n=ukNow(),t=n.d*1440+n.h*60+n.m,mm=n.h*60+n.m;
 const pill=document.createElement('a');pill.href='#learn';pill.className='spill';pill.id='spill';
 document.querySelector('.top .tleft').after(pill);
 pill.addEventListener('click',e=>{e.preventDefault();location.hash='#learn';setTimeout(()=>window.__slGo&&window.__slGo('sessions'),0);});
+addEventListener('sl-settings',()=>{try{drawClock()}catch(e){}});
 function drawClock(){const c=clockState();
- pill.className='spill '+c.tone;pill.innerHTML=`<i></i><b>${c.n.txt} UK</b><span>${c.open?c.head.split(' — ')[0]:'Market closed'}</span>`;
- pill.setAttribute('aria-label',`UK time ${c.n.txt}. ${c.head}`);
+ pill.className='spill '+c.tone;pill.innerHTML=`<i></i><b>${slTime()} ${slTZAbbr()}</b><span>${c.open?c.head.split(' — ')[0]:'Market closed'}</span>`;
+ pill.setAttribute('aria-label',`Your time ${slTime()} ${slTZAbbr()}. ${c.head}`);
  const el=document.getElementById('sclock');if(!el)return;
  const x=m=>((m-22*60+1440)%1440)/1440*100;
  const bars=c.list.map((s,i)=>{const a=x(s.a*60),b=x(s.b*60)||100;return `<div class="sc-row"><span class="sc-n">${s.n}</span><div class="sc-track"><div class="sc-bar ${s.on?'on':''} ${i>1?'main':''}" style="left:${a}%;width:${(b>a?b:100)-a}%"></div><div class="sc-now" style="left:${x(c.mm)}%"></div></div><span class="sc-st ${s.on?'on':''}">${s.on?'Open · closes in '+dur(s.k):(c.open||s.k?'Opens in '+dur(s.k):'Closed')}</span></div>`}).join('');
@@ -1688,7 +1726,7 @@ document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target
 
 /* ---------- Daily challenge: same set for everyone each day ---------- */
 {const DQ={easy:['basics','candles','sessions','risk','tools','aoi'],hard:['structure','topdown','cpat','chart','entry','psych','mindset'],expert:['fvg','counter']};
- const ukDay=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ const ukDay=(d=new Date())=>slDay(d);   // your time zone (Settings)
  const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  function todaysSet(day){const r=rng(+day.replace(/-/g,'')),pick=(lvl,n)=>{const all=[];DQ[lvl].forEach(sec=>QZ[sec].forEach((q,i)=>all.push({sec,i,lvl})));const out=[];while(out.length<n&&all.length)out.push(all.splice(Math.floor(r()*all.length),1)[0]);return out};
   return [...pick('easy',3),...pick('hard',2),...pick('expert',1)].map(x=>{const q=QZ[x.sec][x.i],ord=q[1].map((_,k)=>k);for(let k=ord.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[ord[k],ord[j]]=[ord[j],ord[k]]}
@@ -1906,7 +1944,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.55 · Time frames stay in sync</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.56 · Settings</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2378,7 +2416,7 @@ revTa.addEventListener('blur',()=>{if(revTimer){clearTimeout(revTimer);revTimer=
 
 /* ---------- Monthly AI report (Pro) ---------- */
 let repFor='',repBusy=false;
-const ukToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const ukToday=()=>slDay();   // your time zone (Settings)
 function monthBounds(){const y=view.getFullYear(),m=view.getMonth();return {y,m,ms:iso(new Date(y,m,1)),me:iso(new Date(y,m+1,0)),name:view.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}}
 const repLocked=()=>!!(window.slProLocked&&window.slProLocked('report'));
 const LIST=a=>Array.isArray(a)&&a.length?`<ul>${a.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ul>`:'';
@@ -2552,7 +2590,7 @@ function openTrade(id,day){
  $t('#tkTitle').textContent=t?`${pairLabel(t.pair)} ${t.dir==='buy'?'buy':'sell'}`:'New trade';
  const ps=F('pair');ps.querySelectorAll('.extra').forEach(o=>o.remove());if(t?.pair&&![...ps.options].some(o=>o.value===t.pair)){const o=new Option(pairLabel(t.pair),t.pair);o.className='extra';ps.add(o)}
  if(t?.pair&&![...ps.options].some(x=>x.value===t.pair))ps.add(new Option(pairLabel(t.pair),t.pair));ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||day||today();
- F('risk').value=t?.risk??1.5;F('rk').value=t?.rk??1;F('cl').value=t?.cl??'';{const sel=F('clfrom'),sc=window.__clScores?window.__clScores():[];sel.innerHTML='<option value="">Choose a checklist…</option>'+sc.map(x=>`<option value="${x.pct}">Trade ${x.i+1} · ${pairLabel(x.pair)} — ${x.any?x.pct+'%':'not started'}</option>`).join('');sel.value=''}F('rr').value=t?.rr??2;syncRR();F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
+ F('risk').value=t?.risk??(+(window.slSettings?.().risk)||1.5);F('rk').value=t?.rk??1;F('cl').value=t?.cl??'';{const sel=F('clfrom'),sc=window.__clScores?window.__clScores():[];sel.innerHTML='<option value="">Choose a checklist…</option>'+sc.map(x=>`<option value="${x.pct}">Trade ${x.i+1} · ${pairLabel(x.pair)} — ${x.any?x.pct+'%':'not started'}</option>`).join('');sel.value=''}F('rr').value=t?.rr??2;syncRR();F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
  const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
  $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
  $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;
@@ -2631,7 +2669,7 @@ const pipOf=p=>/JPY/.test(p)?0.01:0.0001;
 const dp=p=>/JPY/.test(p)?3:5;
 const fmtP=v=>S.pair?v.toFixed(dp(S.pair)):v.toFixed(5);
 const pl=p=>p?p.slice(0,3)+'/'+p.slice(3):'';
-const fmtD=(t,withTime=true)=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/London'})+(withTime?' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}):'')};
+const fmtD=(t,withTime=true)=>{const d=new Date(t),z=slTZ();return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:z})+(withTime?' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:z}):'')};
 
 /* ----- data ----- */
 async function fetchTF(tf){
@@ -2762,6 +2800,9 @@ function drawTrendBox(){const st=structure(),pw=plotW();const col=st.trend==='Bu
 const ukHm=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hour12:false}),sessC=new Map();
 function sessOf(t){let v=sessC.get(t);if(v!==undefined)return v;if(sessC.size>20000)sessC.clear();const [h,m]=ukHm.format(new Date(t)).split(':').map(Number),x=(h%24)+m/60;
  v=(x>=22||x<7?1:0)|(x<9?2:0)|(x>=8&&x<17?4:0)|(x>=13&&x<22?8:0);sessC.set(t,v);return v}
+// a UK clock hour today, shown in your time zone (sessions are defined in UK hours)
+const ukRange=(a,b)=>{const now=new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
+ const off=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-Math.floor(now.getTime()/6e4)*6e4,at=h=>slTime(new Date(Date.UTC(+p.year,+p.month-1,+p.day,h)-off));return at(a)+'–'+at(b)};
 const SESS=[[1,'Sydney','#00897B','syd'],[2,'Tokyo','#D81B60','tok'],[4,'London','#2962FF','lon'],[8,'New York','#E65100','ny']];
 function drawSessions(a,b){if(!['M1','M5','M15','M30','H1','H2','H4'].includes(S.tf))return;const ph=plotH(),half=view.sp/2;
  ctx.font='600 10px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
@@ -2789,7 +2830,7 @@ function render(){
  // time axis
  ctx.textAlign='center';const every=Math.max(1,Math.ceil(110/view.sp));const a=Math.max(0,Math.floor(iOfX(0))),b=Math.min(R.length-1,Math.ceil(iOfX(pw)));
  for(let i=a;i<=b;i++){if(i%every)continue;const x=Math.round(xOfI(i))+.5;ctx.strokeStyle=GRID;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,ph);ctx.stroke();
-  const d=new Date(R[i].t);ctx.fillStyle=AX;ctx.fillText(S.tf==='D'||S.tf==='W'?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/London'}):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/London'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}),x,ph+AXH/2)}
+  const d=new Date(R[i].t);ctx.fillStyle=AX;ctx.fillText(S.tf==='D'||S.tf==='W'?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:slTZ()}):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:slTZ()})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:slTZ()}),x,ph+AXH/2)}
  // candles
  const bw=Math.max(1,view.sp*.7);
  ctx.save();ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();
@@ -2901,8 +2942,9 @@ function evalPositions(prev){
 }
 
 /* ----- replay controls ----- */
+window.__btRender=()=>{try{setInfo();if(S.ready)render()}catch(e){}};
 function setInfo(){const n=$b('#btInfo');if(!S.ready){n.innerHTML='<small>Press Random to start</small>';return}
- n.innerHTML=`${pl(S.pair)} <small>${fmtD(S.cursor)} UK${S.demo?' · demo prices':''}</small>`}
+ n.innerHTML=`${pl(S.pair)} <small>${fmtD(S.cursor)} ${slTZAbbr(new Date(S.cursor))}${S.demo?' · demo prices':''}</small>`}
 function step(){if(!S.ready)return false;const a=S.data[S.tf],dur=TFS[S.tf].dur;const i=bs(a,S.cursor-1);let nxt=i>=0&&a[i].t+dur>S.cursor?a[i]:a[i+1];
  if(!nxt){if(!S.demo&&!(S.lowEnd||{})[S.tf]){extendLow(S.tf);msg('Loading…','Fetching more candles',true);return true}stop();msg('End of the loaded history','Press Random for a new chart.',true);return false}
  if(a.length-bs(a,nxt.t)<Math.min(400,Math.ceil(TFS[S.tf].after/3)))extendLow(S.tf);
@@ -2967,8 +3009,8 @@ const emaLab=()=>{$b('#btEmaLab').textContent='EMA '+opt.emaN+(opt.ema2?' / '+op
   <div class="row"><label for="bsUp">Bullish</label><input type="color" id="bsUp" value="${opt.up}"></div>
   <div class="row"><label for="bsDn">Bearish</label><input type="color" id="bsDn" value="${opt.dn}"></div>
   <div class="row"><label for="bsWk">Wick &amp; border</label><label style="flex:none;font-size:13px"><input type="checkbox" id="bsWkA" ${opt.wick==='auto'?'checked':''}> Match candle</label><input type="color" id="bsWk" value="${opt.wick==='auto'?'#131722':opt.wick}" ${opt.wick==='auto'?'disabled':''}></div>
-  <h4>Sessions <span style="text-transform:none;letter-spacing:0">(UK time)</span></h4>
-  ${SESS.map(x=>`<div class="row"><label><input type="checkbox" data-ss="${x[3]}" ${ck(x[3])}> <span class="sw" style="background:${x[2]}"></span>${x[1]}</label><small style="margin:0">${{syd:'22:00–07:00',tok:'00:00–09:00',lon:'08:00–17:00',ny:'13:00–22:00'}[x[3]]}</small></div>`).join('')}
+  <h4>Sessions <span style="text-transform:none;letter-spacing:0">(your time, ${slTZAbbr()})</span></h4>
+  ${SESS.map(x=>`<div class="row"><label><input type="checkbox" data-ss="${x[3]}" ${ck(x[3])}> <span class="sw" style="background:${x[2]}"></span>${x[1]}</label><small style="margin:0">${{syd:ukRange(22,7),tok:ukRange(0,9),lon:ukRange(8,17),ny:ukRange(13,22)}[x[3]]}</small></div>`).join('')}
   <small>Shown on the 1m to 4H charts.</small>
   <div class="row" style="margin-top:12px"><button type="button" class="btb" id="bsReset">Reset to default</button><span style="flex:1"></span><button type="button" class="btb go" id="bsDone">Done</button></div>`;
   const ch=()=>{saveOpt();applyCols();emaLab();syncOpt();render()},num=(v,d)=>{v=Math.round(+v);return v>=2&&v<=400?v:d};
@@ -3126,5 +3168,117 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
 }
 </script>
 
+<style>
+/* light themes: dark logo strokes */
+.sl-light .logo [stroke="#FFFFFF"]{stroke:#111827}
+/* ---------- profile + settings menu ---------- */
+#slMenuBox{position:relative;display:flex;align-items:center;margin-left:6px}
+.slm-btn{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;font:700 16px/1 Inter,system-ui,sans-serif;flex:none}
+.slm-btn:hover{border-color:var(--mute)}.slm-btn>svg{width:22px;height:22px}
+.slm-btn .slm-av{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.slm-cog{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;background:var(--panel);border:2px solid var(--bg);display:grid;place-items:center;color:var(--ink)}
+.slm-cog svg{width:12px;height:12px}
+.slm-pop{position:fixed;z-index:2200;width:270px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.slm-who{display:flex;gap:10px;align-items:center;padding:10px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.slm-who .slm-btn{width:38px;height:38px;cursor:default}.slm-who b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}.slm-who small{color:var(--mute);font-size:12px}
+.slm-item{display:flex;gap:12px;align-items:center;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.slm-item:hover,.slm-item:focus-visible{background:var(--panel2)}.slm-item svg{width:20px;height:20px;flex:none;color:var(--mute)}
+/* ---------- settings dialog ---------- */
+.setdlg{width:min(600px,calc(100vw - 20px));max-height:calc(100vh - 24px);padding:0;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink)}
+.setdlg::backdrop{background:rgba(0,0,0,.55)}
+.set-in{padding:20px 22px 22px;overflow:auto;max-height:calc(100vh - 26px)}
+.set-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.set-top h2{margin:0;font-size:24px}
+.set-x{width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:24px;cursor:pointer}
+.set-sec{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.set-sec h3{margin:0 0 4px;font-size:16px}.set-sec>p{margin:0 0 12px;color:var(--mute);font-size:13px}
+.set-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+.set-th{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;border:1.5px solid var(--line);cursor:pointer;font:inherit;font-size:13px;font-weight:700;text-align:left}
+.set-th[aria-checked="true"]{outline:2px solid var(--acc);outline-offset:1px}
+.set-th .sw{display:flex;gap:4px}.set-th .sw i{width:18px;height:18px;border-radius:5px;border:1px solid rgba(127,127,127,.35)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 0}
+.set-row label,.set-row>span{font-size:15px}.set-row small{display:block;color:var(--mute);font-size:12px}
+.set-row select,.set-row input[type=number]{min-height:40px;max-width:60%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}
+.set-row input[type=number]{width:90px}
+.set-row input[type=color]{width:44px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.set-cust summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px;margin-top:8px}
+.set-cust .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.set-foot{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.set-foot button{min-height:44px;padding:0 18px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
+.set-reset{background:none;border:1px solid var(--line);color:var(--ink)}.set-done{background:var(--acc);border:0;color:#fff}
+.set-now{color:var(--mute);font-size:13px}
+@media (max-width:520px){.set-cust .set-grid{grid-template-columns:1fr}}
+</style>
+<script>
+/* ---------- profile + settings menu, and the settings dialog ---------- */
+(function(){
+ const ICON={cog:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>'};
+ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let acct=null,shareFn=null;
+ const avatarHTML=()=>acct&&acct.signedIn?(acct.avatar?`<img class="slm-av" src="${esc(acct.avatar)}" alt="">`:`<span>${esc(acct.initial||'?')}</span>`):ICON.user;
+ const host=document.getElementById('tright')||document.querySelector('.top .wrap');
+ const box=document.createElement('div');box.id='slMenuBox';host.append(box);
+ const pop=document.createElement('div');pop.className='slm-pop';pop.id='slMenu';pop.hidden=true;pop.setAttribute('role','menu');document.body.append(pop);
+ function drawBtn(){box.innerHTML=`<button type="button" class="slm-btn" id="slMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="slMenu" title="Account, settings and share" aria-label="${acct&&acct.signedIn?'Account, settings and share — signed in as '+esc(acct.name||acct.email||''):'Account, settings and share'}">${avatarHTML()}<span class="slm-cog" aria-hidden="true">${ICON.cog}</span></button>`;
+  box.firstChild.onclick=e=>{e.stopPropagation();pop.hidden?openMenu():closeMenu()}}
+ function drawMenu(){const who=acct?(acct.signedIn?`<div class="slm-who"><span class="slm-btn" aria-hidden="true">${avatarHTML()}</span><div><b>${esc(acct.name||acct.email||'Your account')}</b><small>${esc(acct.name?acct.email||'':'Signed in')}</small></div></div>`
+   :`<div class="slm-who"><span class="slm-btn" aria-hidden="true">${ICON.user}</span><div><b>Not signed in</b><small>Sign in to save to your account</small></div></div>`):'';
+  pop.innerHTML=who+(acct?`<button type="button" class="slm-item" role="menuitem" data-a="acct">${acct.signedIn?ICON.card:ICON.user}${acct.signedIn?'Account &amp; plan':'Sign in or create account'}</button>`:'')
+   +`<button type="button" class="slm-item" role="menuitem" data-a="set">${ICON.cog}Settings</button><button type="button" class="slm-item" role="menuitem" data-a="share">${ICON.share}Share Second LookFx</button>`;
+  pop.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{closeMenu();const a=b.dataset.a;if(a==='acct')acct&&acct.open&&acct.open();else if(a==='set')openSettings();else (shareFn||fallbackShare)()})}
+ async function fallbackShare(){const data={title:'Second LookFx',text:'Second LookFx: AI reviews of your forex trades, a trade tracker, backtesting and lessons.',url:location.href.split('#')[0]};
+  if(navigator.share){try{await navigator.share(data)}catch(e){}return}try{await navigator.clipboard.writeText(data.url);alert('Link copied')}catch(e){}}
+ function place(){const b=document.getElementById('slMenuBtn');if(!b)return;const r=b.getBoundingClientRect(),w=pop.offsetWidth;pop.style.top=(r.bottom+8)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px'}
+ function openMenu(){drawMenu();pop.hidden=false;place();document.getElementById('slMenuBtn').setAttribute('aria-expanded','true');pop.querySelector('.slm-item')?.focus()}
+ function closeMenu(){if(pop.hidden)return;pop.hidden=true;document.getElementById('slMenuBtn')?.setAttribute('aria-expanded','false')}
+ document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!box.contains(e.target))closeMenu()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){closeMenu();document.getElementById('slMenuBtn')?.focus()}});
+ addEventListener('resize',()=>{if(!pop.hidden)place()});addEventListener('scroll',()=>{if(!pop.hidden)place()},{passive:true});
+ // the website's account system plugs in here
+ window.__slMenu={setAccount(a){acct=a;drawBtn();if(!pop.hidden)drawMenu()},setShare(f){shareFn=f},open:openMenu,settings:()=>openSettings()};
+ drawBtn();
+
+ /* ---------- settings dialog ---------- */
+ const CCY=['GBP','USD','EUR','AUD','CAD','CHF','JPY','NZD'];
+ let dlg=null;
+ const zones=()=>{try{return Intl.supportedValuesOf('timeZone')}catch(e){return ['Europe/London','Europe/Dublin','Europe/Paris','Europe/Berlin','Europe/Madrid','Europe/Amsterdam','Africa/Lagos','Africa/Johannesburg','Asia/Dubai','Asia/Kolkata','Asia/Singapore','Asia/Hong_Kong','Asia/Tokyo','Australia/Sydney','Pacific/Auckland','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Toronto','America/Sao_Paulo']}};
+ const zoneLabel=z=>z.replace(/_/g,' ').replace('/',' — ');
+ function build(){const S=slSettings(),cur=S.theme||'slate',t=slThemeVals(),tz=S.tz||'auto';
+  const th=Object.entries(SL_THEMES).map(([k,v])=>`<button type="button" class="set-th" role="radio" aria-checked="${cur===k}" data-th="${k}" style="background:${v.panel};color:${v.ink};border-color:${v.line}"><span class="sw"><i style="background:${v.bg}"></i><i style="background:${v.panel2}"></i><i style="background:${v.acc}"></i></span>${esc(v.name)}</button>`).join('')
+   +`<button type="button" class="set-th" role="radio" aria-checked="${cur==='custom'}" data-th="custom" style="background:${t.panel};color:${t.ink};border-color:${t.line};border-style:dashed"><span class="sw"><i style="background:${t.bg}"></i><i style="background:${t.panel2}"></i><i style="background:${t.acc}"></i></span>Custom</button>`;
+  const col=(k,l)=>`<div class="set-row"><label for="sc-${k}">${l}</label><input type="color" id="sc-${k}" data-c="${k}" value="${t[k]}"></div>`;
+  const zl=zones();
+  dlg.querySelector('.set-in').innerHTML=`<div class="set-top"><h2>Settings</h2><button type="button" class="set-x" data-x aria-label="Close settings">×</button></div>
+  <div class="set-sec" style="border-top:0;margin-top:6px;padding-top:6px"><h3>Colour theme</h3><p>Pick a preset, or customise every colour yourself.</p>
+   <div class="set-themes" role="radiogroup" aria-label="Colour theme">${th}</div>
+   <details class="set-cust"${cur==='custom'?' open':''}><summary>🎨 Customise colours</summary><p class="set-now" style="margin:2px 0 8px">Changing any colour switches to your Custom theme.</p>
+    <div class="set-grid">${col('bg','Background')}${col('panel','Cards')}${col('panel2','Inputs &amp; highlights')}${col('line','Borders')}${col('ink','Text')}${col('mute','Secondary text')}${col('acc','Buttons / accent')}</div></details></div>
+  <div class="set-sec"><h3>Time &amp; region</h3><p>Used for the clock, dates in Backtest, the daily challenge reset, the monthly report day and session times.</p>
+   <div class="set-row"><label for="setTz">Time zone<small class="set-now" id="setNow"></small></label><select id="setTz"><option value="auto">Automatic (${esc(zoneLabel(slTZDetected))})</option>${zl.map(z=>`<option value="${esc(z)}"${z===tz?' selected':''}>${esc(zoneLabel(z))}</option>`).join('')}</select></div>
+   <div class="set-row"><label for="setCcy">Account currency<small>Used by the lot size calculator</small></label><select id="setCcy">${CCY.map(c=>`<option${(S.ccy||'GBP')===c?' selected':''}>${c}</option>`).join('')}</select></div></div>
+  <div class="set-sec"><h3>Trading defaults</h3>
+   <div class="set-row"><label for="setRisk">Risk per trade (%)<small>Starting value for the lot size calculator and new Tracker trades</small></label><input type="number" id="setRisk" min="0.1" max="10" step="0.1" inputmode="decimal" value="${S.risk||1.5}"></div></div>
+  <div class="set-foot"><button type="button" class="set-reset" id="setReset">Reset to defaults</button><button type="button" class="set-done" data-x>Done</button></div>`;
+  if(tz==='auto')dlg.querySelector('#setTz').value='auto';
+  const now=()=>{const n=dlg.querySelector('#setNow');if(n)n.textContent=`Now ${slTime()} ${slTZAbbr()}`};now();
+  dlg.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==='custom'){slSaveSettings({theme:'custom',custom:slSettings().custom||{...slThemeVals()}});}else slSaveSettings({theme:k});build();dlg.querySelector(`[data-th="${k}"]`)?.focus()});
+  dlg.querySelectorAll('[data-c]').forEach(inp=>inp.oninput=()=>{const c={...slThemeVals(),...(slSettings().theme==='custom'?slSettings().custom:{})};c[inp.dataset.c]=inp.value;delete c.name;delete c.light;slSaveSettings({theme:'custom',custom:c});
+   dlg.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.th==='custom')))});
+  dlg.querySelector('.set-cust').ontoggle=()=>{};
+  dlg.querySelector('#setTz').onchange=e=>{slSaveSettings({tz:e.target.value});now()};
+  dlg.querySelector('#setCcy').onchange=e=>{slSaveSettings({ccy:e.target.value});const a=document.getElementById('lAcc');if(a){a.value=e.target.value;a.dispatchEvent(new Event('change'))}};
+  dlg.querySelector('#setRisk').onchange=e=>{let v=Math.round(parseFloat(e.target.value)*10)/10;if(!(v>0&&v<=10))v=1.5;e.target.value=v;slSaveSettings({risk:v});const r=document.getElementById('lRisk');if(r){r.value=v;r.dispatchEvent(new Event('change'))}};
+  dlg.querySelector('#setReset').onclick=()=>{if(!confirm('Reset theme, time zone, currency and risk to the defaults?'))return;slResetSettings();build()};
+  dlg.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>dlg.close())}
+ function openSettings(){if(!dlg){dlg=document.createElement('dialog');dlg.className='setdlg';dlg.setAttribute('aria-label','Settings');dlg.innerHTML='<div class="set-in"></div>';document.body.append(dlg);
+   dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})}
+  build();dlg.showModal()}
+ // first visit: lot size calculator starts from your settings
+ try{if(!localStorage.getItem('tr-lots-v2')){const S=slSettings(),a=document.getElementById('lAcc'),r=document.getElementById('lRisk');if(a&&S.ccy){a.value=S.ccy;a.dispatchEvent(new Event('change'))}if(r&&S.risk){r.value=S.risk;r.dispatchEvent(new Event('change'))}}}catch(e){}
+ // time zone changed: redraw what shows times
+ addEventListener('sl-settings',()=>{try{window.__btRender&&window.__btRender()}catch(e){}});
+})();
+</script>
 </body>
 </html>
