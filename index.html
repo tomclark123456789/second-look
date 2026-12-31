@@ -119,6 +119,9 @@ html.sl-glass .lsf-chip{background:rgba(167,139,250,.32);color:#E2D9FF}
 html.sl-glass .lside a.on{background:linear-gradient(180deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.1) 48%,rgba(255,255,255,0) 52%),linear-gradient(180deg,#189A4A,#0F6630);text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
 html.sl-glass .strat-chips button:not([aria-checked="true"]),html.sl-glass .tchoice button:not([aria-pressed=true]),html.sl-glass .tslot:not(.on),html.sl-glass .modes button:not([aria-pressed=true]),html.sl-glass .pr-mode button:not([aria-pressed=true]){background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 10px rgba(255,255,255,.04)}
 html.sl-glass .strat-chips button:not([aria-checked="true"]):hover,html.sl-glass .tchoice button:not([aria-pressed=true]):hover,html.sl-glass .tslot:not(.on):hover{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06))}
+html.sl-glass .red,html.sl-glass .del,html.sl-glass .rule button,html.sl-glass #tkDlg .tksl,html.sl-glass .pr-mode button[data-mode=hard][aria-pressed=true],html.sl-glass .lreset.armed,html.sl-glass .treset .btn2.arm{background:linear-gradient(180deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 52%),linear-gradient(180deg,#E23B3B,#A51D1D)!important;border-color:transparent!important;color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 3px 8px rgba(0,0,0,.3),0 0 14px rgba(239,68,68,.18),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.18)}
+html.sl-glass .pr-mode button[data-mode=expert][aria-pressed=true]{background:linear-gradient(180deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 52%),linear-gradient(180deg,#8B5CF6,#5B21B6);border-color:transparent;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 3px 8px rgba(0,0,0,.3),0 0 14px rgba(139,92,246,.2),inset 0 1px 0 rgba(255,255,255,.4)}
+html.sl-glass .red:hover,html.sl-glass .del:hover,html.sl-glass .rule button:hover{filter:brightness(1.1)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html.sl-glass .card,html.sl-glass .stat,html.sl-glass .top{background:#24272D}}
 </style>
 <script>
@@ -2066,7 +2069,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.83 · Edge uninstall steps</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.84 · Glass red buttons</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
