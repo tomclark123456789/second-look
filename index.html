@@ -436,8 +436,9 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
    <div class="set-foot"><span></span><button type="button" class="set-done" data-x>Got it</button></div></div>`;d.showModal()}
  function uninstallHelp(){const d=dlgBase('uninstDlg','Uninstall the app');const touch=isIOS||matchMedia('(pointer:coarse)').matches;
   const steps=touch?['Press and hold the <b>Second LookFx</b> icon on your home screen.',isIOS?'Tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.':'Tap <b>Uninstall</b> or <b>Remove</b>.','Your account and trades are safe — sign in again any time on the website.']
-   :(standalone()?['Click the <b>⋮</b> menu at the top right of this app window.','Click <b>Uninstall Second LookFx</b> and confirm.','Your account and trades are safe — the website still works, and the Install button comes back.']
-   :['Open the <b>Second LookFx</b> app window (from your Start menu, dock or desktop).','Click the <b>⋮</b> menu at the top right and choose <b>Uninstall Second LookFx</b>.','Or in the browser, go to <b>chrome://apps</b> (or <b>edge://apps</b>), right-click Second LookFx and choose <b>Remove</b>.','Not installed yet? Click the <b>install icon</b> at the right of the address bar to add it.']);
+   :(/Edg\//.test(navigator.userAgent)?['In the app window, click the <b>⋯</b> menu at the top right and choose <b>App settings</b>.','Click <b>Uninstall</b> and confirm.','Or: open the Windows <b>Start</b> menu, right-click <b>Second LookFx</b> and choose <b>Uninstall</b>.']
+   :['In the app window, click the <b>⋮</b> menu at the top right.','Choose <b>Uninstall Second LookFx</b> and confirm.','Or: open the Windows <b>Start</b> menu, right-click <b>Second LookFx</b> and choose <b>Uninstall</b>.'])
+   .concat(standalone()?['Your account and trades are safe, and the website still works.']:['Not installed yet? Click the <b>install icon</b> at the right of the address bar to add it.']);
   d.innerHTML=`<div class="set-in"><div class="set-top"><h2>Uninstall Second LookFx</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
    <p class="muted" style="margin:6px 0 12px">For your safety, websites can't remove apps themselves, so it takes two clicks:</p>
    <ol class="inst-steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>
@@ -2065,7 +2066,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.82 · Uninstall fix</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.83 · Edge uninstall steps</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
