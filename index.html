@@ -86,12 +86,33 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:600px){#v-tracker .tkai i{display:none}#v-tracker .tkai{padding:1px 6px;top:2px;right:2px}}
 #v-tracker .tkrep.flash .rp,#v-tracker .tkrep.flash .rp-cta{animation:rpflash 1.4s ease}@keyframes rpflash{0%,60%{box-shadow:0 0 0 3px rgba(167,139,250,.7)}100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}}
 </style>
+<style>
+/* ---------- Glass theme (default): grey-black patch background, frosted cards, glossy green buttons ---------- */
+html.sl-glass{background:#111317}
+html.sl-glass body{background:transparent}
+html.sl-glass body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(60vmax 45vmax at 88% 8%,#4A4F58 0,rgba(74,79,88,0) 70%),
+ radial-gradient(38vmax 30vmax at 6% 38%,#2E3238 0,rgba(46,50,56,0) 70%),
+ radial-gradient(30vmax 26vmax at 68% 56%,#555A63 0,rgba(85,90,99,0) 70%),
+ radial-gradient(55vmax 45vmax at 10% 82%,#3A3E45 0,rgba(58,62,69,0) 70%),
+ radial-gradient(40vmax 32vmax at 92% 96%,#262A30 0,rgba(38,42,48,0) 70%),#111317}
+html.sl-glass .top{background:rgba(24,26,31,.62);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom-color:rgba(255,255,255,.12)}
+html.sl-glass .card,html.sl-glass .stat,html.sl-glass .sh-in,html.sl-glass .je,html.sl-glass #v-backtest .btbar,html.sl-glass #v-tracker .tkreview,html.sl-glass #v-tracker .tkcal{background:rgba(36,39,45,.74);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.3)}
+html.sl-glass .modes,html.sl-glass #v-tracker .tkmode{background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+html.sl-glass .spill{background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 14px rgba(0,0,0,.3)}
+html.sl-glass .spill span{color:#E5E7EB}
+html.sl-glass .go,html.sl-glass .big,html.sl-glass .modes button[aria-pressed=true],html.sl-glass #tkDlg .tkpri,html.sl-glass #v-backtest .btb.go,html.sl-glass .lbtn.nxt,html.sl-glass .set-done,html.sl-glass #v-tracker .tkmode button[aria-pressed=true],html.sl-glass .pr-mode button[aria-pressed=true]{background:linear-gradient(180deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.1) 48%,rgba(255,255,255,0) 52%),linear-gradient(180deg,#189A4A,#0F6630);color:#fff;border-color:rgba(255,255,255,.3);text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 6px 16px rgba(21,128,61,.45),inset 0 -2px 0 rgba(0,0,0,.15)}
+html.sl-glass .go:hover,html.sl-glass .big:hover,html.sl-glass .lbtn.nxt:hover,html.sl-glass .set-done:hover,html.sl-glass #v-backtest .btb.go:hover{filter:brightness(1.1)}
+html.sl-glass .go:disabled,html.sl-glass .big:disabled{filter:saturate(.4);box-shadow:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html.sl-glass .card,html.sl-glass .stat,html.sl-glass .top{background:#24272D}}
+</style>
 <script>
 /* ---------- settings (theme, time zone, currency, risk) — applied before the page draws ---------- */
 (function(){const K='sl-settings';let S={};try{S=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){S={}}
  const det=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/London'}catch(e){return 'Europe/London'}})();
  const okTZ=z=>{try{new Intl.DateTimeFormat('en-GB',{timeZone:z});return true}catch(e){return false}};
  window.SL_THEMES={
+  glass:   {name:'Glass',   bg:'#111317',panel:'#24272D',panel2:'#30343B',line:'#3E434B',ink:'#FFFFFF',mute:'#C9CED6',acc:'#15803D',glass:1},
   slate:   {name:'Slate',   bg:'#2B2E34',panel:'#35393F',panel2:'#40454D',line:'#50565F',ink:'#FFFFFF',mute:'#C9CED6',acc:'#15803D'},
   midnight:{name:'Midnight',bg:'#0F141C',panel:'#161D28',panel2:'#1F2835',line:'#2C3747',ink:'#F3F6FA',mute:'#A9B4C4',acc:'#15803D'},
   black:   {name:'OLED black',bg:'#000000',panel:'#111113',panel2:'#1C1C1F',line:'#2E2E33',ink:'#FFFFFF',mute:'#B4B4BB',acc:'#16A34A'},
@@ -102,12 +123,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
  const hex=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return isNaN(n)?[0,0,0]:[n>>16&255,n>>8&255,n&255]};
  const lum=h=>{const [r,g,b]=hex(h);return (r*.299+g*.587+b*.114)/255};
  const shade=(h,k)=>'#'+hex(h).map(v=>Math.max(0,Math.min(255,Math.round(v*(1-k))))).map(v=>v.toString(16).padStart(2,'0')).join('');
- window.slThemeVals=()=>{const base=SL_THEMES[S.theme]||SL_THEMES.slate;return S.theme==='custom'&&S.custom?{...SL_THEMES.slate,...S.custom,name:'Custom'}:base};
+ window.slThemeVals=()=>{const base=SL_THEMES[S.theme]||SL_THEMES.glass;return S.theme==='custom'&&S.custom?{...SL_THEMES.slate,...S.custom,name:'Custom'}:base};
  window.slApplyTheme=()=>{const t=slThemeVals(),r=document.documentElement.style,light=lum(t.bg)>.6;
   r.setProperty('--bg',t.bg);r.setProperty('--panel',t.panel);r.setProperty('--panel2',t.panel2);r.setProperty('--line',t.line);r.setProperty('--ink',t.ink);r.setProperty('--mute',t.mute);
   r.setProperty('--acc',t.acc);r.setProperty('--accH',shade(t.acc,.14));
   r.setProperty('--good',light?'#15803D':'#4ADE80');r.setProperty('--acc2',light?'#15803D':'#4ADE80');r.setProperty('--bad',light?'#DC2626':'#F87171');r.setProperty('--imp',light?'#C2410C':'#FB923C');
-  r.setProperty('color-scheme',light?'light':'dark');document.documentElement.classList.toggle('sl-light',light);
+  r.setProperty('color-scheme',light?'light':'dark');document.documentElement.classList.toggle('sl-light',light);document.documentElement.classList.toggle('sl-glass',!!t.glass);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.bg};
  window.slSettings=()=>S;
  window.slSaveSettings=o=>{S={...S,...o};try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}slApplyTheme();try{dispatchEvent(new Event('sl-settings'))}catch(e){}};
@@ -2011,7 +2032,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.73 · Logo wicks</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.74 · Glass look</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -3549,7 +3570,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
  let dlg=null;
  const zones=()=>{try{return Intl.supportedValuesOf('timeZone')}catch(e){return ['Europe/London','Europe/Dublin','Europe/Paris','Europe/Berlin','Europe/Madrid','Europe/Amsterdam','Africa/Lagos','Africa/Johannesburg','Asia/Dubai','Asia/Kolkata','Asia/Singapore','Asia/Hong_Kong','Asia/Tokyo','Australia/Sydney','Pacific/Auckland','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Toronto','America/Sao_Paulo']}};
  const zoneLabel=z=>z.replace(/_/g,' ').replace('/',' — ');
- function build(){const S=slSettings(),cur=S.theme||'slate',t=slThemeVals(),tz=S.tz||'auto';
+ function build(){const S=slSettings(),cur=S.theme||'glass',t=slThemeVals(),tz=S.tz||'auto';
   const th=Object.entries(SL_THEMES).map(([k,v])=>`<button type="button" class="set-th" role="radio" aria-checked="${cur===k}" data-th="${k}" style="background:${v.panel};color:${v.ink};border-color:${v.line}"><span class="sw"><i style="background:${v.bg}"></i><i style="background:${v.panel2}"></i><i style="background:${v.acc}"></i></span>${esc(v.name)}</button>`).join('')
    +`<button type="button" class="set-th" role="radio" aria-checked="${cur==='custom'}" data-th="custom" style="background:${t.panel};color:${t.ink};border-color:${t.line};border-style:dashed"><span class="sw"><i style="background:${t.bg}"></i><i style="background:${t.panel2}"></i><i style="background:${t.acc}"></i></span>Custom</button>`;
   const col=(k,l)=>`<div class="set-row"><label for="sc-${k}">${l}</label><input type="color" id="sc-${k}" data-c="${k}" value="${t[k]}"></div>`;
