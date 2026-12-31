@@ -84,7 +84,7 @@
   "related_applications": [
     {
       "platform": "webapp",
-      "url": "/manifest.json"
+      "url": "https://www.secondlookfx.com/manifest.json"
     }
   ]
 }
