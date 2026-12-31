@@ -1906,7 +1906,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.54 · Example card on report button</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.55 · Time frames stay in sync</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2609,7 +2609,8 @@ const PAIRS7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
 const PAIRS_ALL=[...PAIRS7,'EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000},M5:{lab:'5m',dur:3e5,before:300,after:4000},M1:{lab:'1m',dur:6e4,before:300,after:3000}};
 const FINE=['M1','M5','M15','M30','H1','H2','H4','D','W'];
-const LOWTF=['M1','M5'];   // fetched around the replay cursor (short windows), extended as you step
+const LOWTF=['M1','M5'];   // short windows: positions only use them while they cover the cursor
+// Every time frame is loaded around the replay cursor and topped up ahead as you step, so switching time frames always lands on the same moment
 let UP='#2962FF',DN='#F23645',WICK='#131722';const GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
@@ -2635,18 +2636,21 @@ const fmtD=(t,withTime=true)=>{const d=new Date(t);return d.toLocaleDateString('
 /* ----- data ----- */
 async function fetchTF(tf){
  if(S.demo)return;
- const t=TFS[tf],pair=S.pair,T=S.T,A=LOWTF.includes(tf)?S.cursor:T;
+ const t=TFS[tf],pair=S.pair,T=S.T,A=S.cursor;
  const g=async q=>{const r=await fetch('/api/candles?'+new URLSearchParams({pair,tf,...q}));const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Price feed error');e.code=d.code;throw e}return d.candles||[]};
  const [a,b]=await Promise.all([g({to:A,count:t.before}),g({from:A,count:t.after})]);
- const m=new Map();[...(S.data[tf]||[]),...a,...b].forEach(c=>m.set(c.t,c));
- if(S.pair===pair&&S.T===T)S.data[tf]=[...m.values()].sort((x,y)=>x.t-y.t);
+ // join with what's already loaded only if the two windows touch; otherwise start fresh around the cursor (no hidden time gaps on the chart)
+ const nw=[...a,...b],old=S.data[tf]||[],d=t.dur;
+ const touch=old.length&&nw.length&&old[old.length-1].t+d>=nw[0].t-d&&old[0].t<=nw[nw.length-1].t+d;
+ const m=new Map();[...(touch?old:[]),...nw].forEach(c=>m.set(c.t,c));
+ if(S.pair===pair&&S.T===T){S.data[tf]=[...m.values()].sort((x,y)=>x.t-y.t);if(S.lowEnd)delete S.lowEnd[tf]}
 }
 /* does this time frame's loaded data reach the replay cursor? */
 const covers=(k,from=S.cursor)=>{const f=S.data[k];return !!(f&&f.length&&f[0].t<=from&&f[f.length-1].t+TFS[k].dur>=S.cursor)};
-/* 1m / 5m: load more candles ahead of the cursor in the background as you step */
-function extendLow(tf){if(S.demo||!LOWTF.includes(tf)||S.loading[tf]||!S.data[tf])return;const f=S.data[tf],t=TFS[tf],pair=S.pair,T=S.T,from=f[f.length-1].t;
+/* load more candles ahead of the cursor in the background as you step (any time frame) */
+function extendLow(tf){if(S.demo||S.loading[tf]||!S.data[tf])return;const f=S.data[tf],t=TFS[tf],pair=S.pair,T=S.T,from=f[f.length-1].t;
  S.loading[tf]=fetch('/api/candles?'+new URLSearchParams({pair,tf,from,count:t.after})).then(r=>r.ok?r.json():{}).then(d=>{if(S.pair!==pair||S.T!==T)return;if(!(d.candles||[]).some(c=>c.t>from))(S.lowEnd=S.lowEnd||{})[tf]=true;const m=new Map();[...S.data[tf],...(d.candles||[])].forEach(c=>m.set(c.t,c));S.data[tf]=[...m.values()].sort((x,y)=>x.t-y.t)}).catch(()=>{}).finally(()=>{delete S.loading[tf]})}
-function load(tf){if(S.data[tf]&&(!LOWTF.includes(tf)||covers(tf)))return Promise.resolve();if(!S.loading[tf])S.loading[tf]=fetchTF(tf).finally(()=>{delete S.loading[tf]});return S.loading[tf]}
+function load(tf){if(S.data[tf]&&covers(tf))return Promise.resolve();if(!S.loading[tf])S.loading[tf]=fetchTF(tf).finally(()=>{delete S.loading[tf]});return S.loading[tf]}
 /* demo: random walk on 15m, rolled up into the other time frames */
 function makeDemo(){
  const start=S.T-3*365*864e5,end=S.T+130*864e5,m15=[];let p={EURUSD:1.1,GBPUSD:1.27,USDJPY:142,USDCHF:.91,AUDUSD:.67,USDCAD:1.35,NZDUSD:.61,EURGBP:.86,EURJPY:156,GBPJPY:182,AUDJPY:96,CADJPY:106,CHFJPY:160,NZDJPY:88,EURAUD:1.64,EURCAD:1.48,EURCHF:.96,EURNZD:1.79,GBPAUD:1.9,GBPCAD:1.72,GBPCHF:1.12,GBPNZD:2.08,AUDCAD:.9,AUDCHF:.59,AUDNZD:1.09,CADCHF:.65,NZDCAD:.82,NZDCHF:.54}[S.pair]||(/JPY/.test(S.pair)?120:1);
@@ -2900,8 +2904,9 @@ function evalPositions(prev){
 function setInfo(){const n=$b('#btInfo');if(!S.ready){n.innerHTML='<small>Press Random to start</small>';return}
  n.innerHTML=`${pl(S.pair)} <small>${fmtD(S.cursor)} UK${S.demo?' · demo prices':''}</small>`}
 function step(){if(!S.ready)return false;const a=S.data[S.tf],dur=TFS[S.tf].dur;const i=bs(a,S.cursor-1);let nxt=i>=0&&a[i].t+dur>S.cursor?a[i]:a[i+1];
- if(!nxt){if(LOWTF.includes(S.tf)&&!S.demo&&!(S.lowEnd||{})[S.tf]){extendLow(S.tf);msg('Loading…','Fetching more candles',true);return true}stop();msg('End of the loaded history','Press Random for a new chart.',true);return false}
- if(LOWTF.includes(S.tf)&&a.length-bs(a,nxt.t)<400)extendLow(S.tf);
+ if(!nxt){if(!S.demo&&!(S.lowEnd||{})[S.tf]){extendLow(S.tf);msg('Loading…','Fetching more candles',true);return true}stop();msg('End of the loaded history','Press Random for a new chart.',true);return false}
+ if(a.length-bs(a,nxt.t)<Math.min(400,Math.ceil(TFS[S.tf].after/3)))extendLow(S.tf);
+ if(!S.demo&&S.tf!=='M15'&&TFS[S.tf].dur>9e5&&!covers('M15')&&!S.loading.M15)load('M15').catch(()=>{});   // keep 15m under the cursor so trades and the forming candle stay accurate
  const prev=S.cursor;S.cursor=nxt.t+dur;evalPositions(prev);setInfo();render();return true}
 function stop(){if(playT){clearInterval(playT);playT=null}const b=$b('#btPlay');b.textContent='Play';b.setAttribute('aria-pressed','false')}
 function msg(title,body,soft){const m=$b('#btMsg');if(!title){m.hidden=true;return}m.hidden=false;m.innerHTML=`<div><b>${title}</b>${body||''}</div>`;if(soft)setTimeout(()=>{if(m.innerHTML.includes(title))m.hidden=true},2500)}
@@ -2932,7 +2937,7 @@ async function randomStart(){
  }
 }
 async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tf)));view.off=8;view.auto=true;
- if(!S.ready)return;if(!S.data[tf]||(LOWTF.includes(tf)&&!covers(tf))){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
+ if(!S.ready)return;if(!S.data[tf]||!covers(tf)){msg('Loading…','');try{await load(tf)}catch(e){msg('Couldn’t load this time frame','Try another time frame.',true);return}msg(null)}render()}
 {const sp=$b('#btPair');const o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
  sp.innerHTML=`<optgroup label="Random"><option value="random">🎲 Random — major 7</option><option value="random-all">🎲 Random — all pairs</option></optgroup><optgroup label="Major 7">${PAIRS7.map(o).join('')}</optgroup><optgroup label="Other pairs">${PAIRS_ALL.slice(7).map(o).join('')}</optgroup>`;
  try{const v=localStorage.getItem('bt-pair');if(v&&[...sp.options].some(o=>o.value===v))sp.value=v}catch(e){}
