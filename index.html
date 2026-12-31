@@ -515,6 +515,7 @@ nav a[aria-current=page]{background:var(--panel2);color:var(--ink)}
 label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--mute)}
 input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:16px}
 textarea{min-height:84px;resize:vertical}
+.rr label small{display:block;font-size:12px;margin-top:2px;color:var(--mute)}
 .rr .rrin{display:flex;align-items:center;gap:6px;font-family:inherit;color:var(--ink)}.rr .rrin input{width:72px;text-align:right;font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .rr{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--panel2);margin-top:12px;font-size:14px}
 .rr b{font-family:'Space Grotesk';font-size:20px}
@@ -538,18 +539,17 @@ textarea{min-height:84px;resize:vertical}
 <div class="muted small">Up to 4 — weekly, daily, 4H and your entry timeframe</div></label>
 <div class="thumbs" id="thumbs"></div>
 <div class="fields">
-<label class="f">Pair<input type="text" id="pair" placeholder="GBPUSD" autocomplete="off"></label>
+<label class="f">Pair<select id="pair"></select></label>
 <label class="f">Entry timeframe<select id="tf"><option>5m</option><option>15m</option><option selected>30m</option><option>1h</option><option>2h</option><option>4h</option><option>Daily</option></select></label>
 <label class="f">Direction<select id="dir"><option>Long</option><option>Short</option></select></label>
 <label class="f">Entry price<input type="number" step="any" id="entry" inputmode="decimal" placeholder="e.g. 1.08450"></label>
 <label class="f">Stop loss (pips)<input type="number" step="any" min="0" id="stop" inputmode="decimal" placeholder="e.g. 20"></label>
-<label class="f">Take profit (pips)<input type="number" step="any" min="0" id="tp" inputmode="decimal" placeholder="e.g. 40"></label>
 <label class="f closedonly hide">Outcome<select id="outcome"><option value="">—</option><option>Win</option><option>Loss</option><option>Breakeven</option><option>Closed early</option></select></label>
 <label class="f closedonly hide">Result in R<input type="number" step="any" id="resR" placeholder="e.g. 2 or -1"></label>
 <label class="f full rv-strat">Strategy you're using<select id="rvStrat"></select><small class="muted" id="rvStratHelp"></small></label>
 <label class="f full">Why this trade? Your reasoning<textarea id="notes" placeholder="Daily and 4H bullish, re-test of the 4H zone, bullish engulfing on the 30m…"></textarea></label>
 </div>
-<div class="rr"><label for="rrIn" class="muted">Planned risk : reward</label><b class="rrin">1 : <input type="number" id="rrIn" step="any" min="0" inputmode="decimal" placeholder="2" aria-label="Planned reward for 1 risk"></b></div>
+<div class="rr"><label for="rrIn" class="muted">Planned risk : reward<small id="tpHint" class="tp-hint"></small></label><b class="rrin">1 : <input type="number" id="rrIn" step="0.5" min="0.5" inputmode="decimal" value="2" aria-label="Planned reward for 1 risk"></b></div>
 <label class="mk"><input type="checkbox" id="markup"><span><b>Mark up my chart</b><small>The AI draws the structure, areas of interest, pattern and levels on your screenshots. On potential entries it also suggests a stop loss and take profit. Leave off for the written analysis only.</small></span></label>
 <button class="go" id="go" type="submit">Analyse trade</button>
 <p class="muted small" id="aiNote" style="margin:10px 0 0">Screenshots are sent for this review only and are not saved. Only the written breakdown goes into your journal.</p>
@@ -1969,7 +1969,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.63 · Clock next to profile</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.64 · Pair list and auto take profit</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2070,12 +2070,15 @@ document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];
 
 /* R:R */
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null};
-// planned R:R — typed in, or worked out from the stop loss and take profit in pips (typing your own number takes priority)
-function rrCalc(){const s=num('#stop'),t=num('#tp');if(s==null||t==null||!(s>0)||!(t>0))return null;return t/s}
-let rrManual=false;
-function rr(){const v=parseFloat($('#rrIn').value);return v>0?v:rrCalc()}
-$('#rrIn').addEventListener('input',()=>{rrManual=$('#rrIn').value!==''});
-['#stop','#tp'].forEach(id=>$(id).addEventListener('input',()=>{if(rrManual)return;const r=rrCalc();$('#rrIn').value=r?String(Math.round(r*100)/100):''}));
+// planned R:R (default 1:2) — the take profit is worked out from it: stop loss pips × R
+function rr(){const v=parseFloat($('#rrIn').value);return v>0?v:null}
+const tpPips=()=>{const s=num('#stop'),r=rr();return s>0&&r?Math.round(s*r*10)/10:null};
+const tpHint=()=>{const t=tpPips(),h=$('#tpHint');if(h)h.textContent=t?`Take profit ≈ ${t} pips (${num('#stop')} × ${rr()})`:'Add your stop loss to see the take profit'};
+['#stop','#rrIn'].forEach(id=>$(id).addEventListener('input',tpHint));tpHint();
+// pair list: the major 7 first, then the rest
+{const MAJ=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'],OTH=['EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
+ const o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
+ $('#pair').innerHTML=`<option value="">Choose a pair…</option><optgroup label="Major 7">${MAJ.map(o).join('')}</optgroup><optgroup label="Other pairs">${OTH.map(o).join('')}</optgroup>`}
 
 /* scoring */
 function score(cl,rs=rules){let got=0;rs.forEach((r,i)=>{const c=cl?.[i];if(c&&String(c.met).toLowerCase()==='yes')got+=(+r.w||0)});return Math.round(got)}
@@ -2085,7 +2088,7 @@ const grade=s=>s>=90?'A':s>=80?'B':s>=65?'C':'D';
 /* analyse */
 function buildPrompt(){const r=rr();
  const ctx=[`Stage: ${MODES[mode]}`,`Pair: ${$('#pair').value||'not given'}`,`Entry timeframe: ${$('#tf').value}`,`Direction: ${$('#dir').value}`,
- `Entry price: ${$('#entry').value||'not given'}`,`Stop loss: ${$('#stop').value?$('#stop').value+' pips from entry':'not given'}`,`Take profit: ${$('#tp').value?$('#tp').value+' pips from entry':'not given'}`,`Planned R:R: ${r?'1:'+r.toFixed(2):'unknown'}`];
+ `Entry price: ${$('#entry').value||'not given'}`,`Stop loss: ${$('#stop').value?$('#stop').value+' pips from entry':'not given'}`,`Take profit: ${tpPips()?tpPips()+' pips from entry (stop × planned R:R)':'not given'}`,`Planned R:R: ${r?'1:'+r.toFixed(2):'unknown'}`];
  if(mode==='closed')ctx.push(`Outcome: ${$('#outcome').value||'not given'}`,`Result: ${$('#resR').value||'not given'} R`);
  ctx.push(`Trader's reasoning: ${$('#notes').value||'none given'}`);
  const focus={entry:'Judge whether this potential entry meets their rules, the main risks, and what confirmation they could wait for.',
@@ -2124,7 +2127,7 @@ Up to 10 marks per screenshot. Only mark what you can clearly see; skip a screen
 
 POTENTIAL STOP LOSS AND TAKE PROFIT (this is a potential entry): suggest where a stop loss and take profit would go, using the trader's rules:
 - Stop loss: just beyond the area of interest or the last swing wick — the price where, if reached, the trade idea is wrong.
-- Take profit: RISK 1 : REWARD 2 minimum. Risk = the distance from entry to the stop loss. The take profit must be on the opposite side of the entry from the stop, and at least TWICE the risk distance away (e.g. long at 1.2700 with the stop at 1.2680 = 20 pips risk, so the take profit is at least 1.2740 = 40 pips reward). Never put the take profit closer to the entry than the stop. Aim for the next opposing area of interest or structure level beyond that 2× point. If another area of interest blocks price before 2× the risk, still give the 2× level but set "valid": false and say what is in the way.
+- Take profit: the trader's planned RISK 1 : REWARD ${rr()||2}. Risk = the distance from entry to the stop loss. The take profit must be on the opposite side of the entry from the stop, exactly ${rr()||2}× the risk distance away (e.g. long at 1.2700 with the stop at 1.2680 = 20 pips risk, so at 1:${rr()||2} the take profit is ${Math.round(20*(rr()||2))} pips away). Never put the take profit closer to the entry than the stop. If another area of interest blocks price before that point, still give the ${rr()||2}× level but set "valid": false and say what is in the way.
 - Entry: the close of the confirmation candle, or the area of interest if there is no confirmation yet.
 On the entry-timeframe screenshot (usually the last one) add three line marks with "suggested": true — kind "entry" label "Entry", kind "stop" label "Suggested SL", kind "target" label "Suggested TP" — with x1 at the latest candle and x2 = 1. The target line must be at least twice as far from the entry line as the stop line, on the opposite side. If the trader gave their own stop or take profit, also mark them as "Your SL" / "Your TP" without "suggested".
 Also add to the JSON: "suggested_levels": {"entry": "price, or where on the chart", "sl": "...", "tp": "...", "rr": "risk first, then reward, e.g. 1:2.4 (never below 1:2)", "valid": true | false, "why": "one or two sentences on why these levels"}. Read prices off the price axis where you can; otherwise describe the level.`:''}`:''}`}
@@ -2171,7 +2174,7 @@ function fixLevels(a){const L=a&&a.suggested_levels;if(!L||typeof L!=='object')r
  const n=v=>{const m=String(v??'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN},dp=v=>{const m=String(v??'').match(/\.(\d+)/);return m?m[1].length:0};
  const e=n(L.entry),sl=n(L.sl),tp=n(L.tp);if(!(e>0&&sl>0&&tp>0)||e===sl)return;
  const risk=Math.abs(e-sl),dir=e>sl?1:-1;let rew=(tp-e)*dir;
- if(rew<2*risk-1e-9){const d=Math.max(dp(L.entry),dp(L.sl),dp(L.tp));L.tp=(e+dir*2*risk).toFixed(d);rew=2*risk;L.adjusted=true;}
+ const want=rr()||2;if(Math.abs(rew-want*risk)>risk*.05){const d=Math.max(dp(L.entry),dp(L.sl),dp(L.tp));L.tp=(e+dir*want*risk).toFixed(d);rew=want*risk;L.adjusted=true;}
  L.rr='1:'+(rew/risk).toFixed(1).replace(/\.0$/,'');}
 const MKC={aoi:'#F87171',structure:'#FFFFFF',pattern:'#FDE047',entry:'#93C5FD',stop:'#F87171',target:'#4ADE80'};
 async function drawMarks(marks,out){const sec=document.createElement('div');sec.className='sec';sec.innerHTML='<h3>Your chart, marked up</h3><p class="small muted" style="margin:-4px 0 10px">Drawn by the AI from what it could read — treat it as a guide and check the levels. Marked-up charts are not saved to your journal.</p><div class="mkimgs"></div>';
@@ -2183,7 +2186,7 @@ async function drawMarks(marks,out){const sec=document.createElement('div');sec.
   const tag=(t,x,y,c)=>{if(!t)return;t=String(t).slice(0,28);const w=g.measureText(t).width+fs*.6,h=fs*1.35;x=Math.min(Math.max(0,x),W-w);y=Math.min(Math.max(h,y),H);g.fillStyle='rgba(20,22,26,.85)';g.fillRect(x,y-h,w,h);g.fillStyle=c;g.fillText(t,x+fs*.3,y-fs*.18);};
   const sg=k=>ms.find(m=>m.suggested&&m.type==='line'&&m.kind===k);const sE=sg('entry'),sS=sg('stop'),sT=sg('target');
   if(sE&&sS&&sT){const yE=cl(sE.y??sE.y1),yS=cl(sS.y??sS.y1),yT=cl(sT.y??sT.y1),dS=Math.abs(yS-yE),dir=yS>yE?-1:1;
-   if(dS>0&&((yT-yE)*dir<2*dS-1e-6)){sT.y=cl(yE+dir*2*dS);sT.y1=sT.y;sT.label='TP (1:2)';}}
+   {const R=rr()||2;if(dS>0&&Math.abs((yT-yE)*dir-R*dS)>dS*.05){sT.y=cl(yE+dir*R*dS);sT.y1=sT.y;sT.label=`TP (1:${R})`;}}}
   if(sE&&(sS||sT)){const ye=cl(sE.y??sE.y1)*H,x1=cl(sE.x1??.6)*W,x2=cl(sE.x2??1)*W;
    if(sS){const ys=cl(sS.y??sS.y1)*H;g.fillStyle='rgba(248,113,113,.22)';g.fillRect(x1,Math.min(ye,ys),x2-x1,Math.abs(ys-ye));}
    if(sT){const yt=cl(sT.y??sT.y1)*H;g.fillStyle='rgba(74,222,128,.2)';g.fillRect(x1,Math.min(ye,yt),x2-x1,Math.abs(yt-ye));}}
