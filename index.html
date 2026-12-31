@@ -1944,7 +1944,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.56 · Settings</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.57 · Searchable settings</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2590,7 +2590,7 @@ function openTrade(id,day){
  $t('#tkTitle').textContent=t?`${pairLabel(t.pair)} ${t.dir==='buy'?'buy':'sell'}`:'New trade';
  const ps=F('pair');ps.querySelectorAll('.extra').forEach(o=>o.remove());if(t?.pair&&![...ps.options].some(o=>o.value===t.pair)){const o=new Option(pairLabel(t.pair),t.pair);o.className='extra';ps.add(o)}
  if(t?.pair&&![...ps.options].some(x=>x.value===t.pair))ps.add(new Option(pairLabel(t.pair),t.pair));ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||day||today();
- F('risk').value=t?.risk??(+(window.slSettings?.().risk)||1.5);F('rk').value=t?.rk??1;F('cl').value=t?.cl??'';{const sel=F('clfrom'),sc=window.__clScores?window.__clScores():[];sel.innerHTML='<option value="">Choose a checklist…</option>'+sc.map(x=>`<option value="${x.pct}">Trade ${x.i+1} · ${pairLabel(x.pair)} — ${x.any?x.pct+'%':'not started'}</option>`).join('');sel.value=''}F('rr').value=t?.rr??2;syncRR();F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
+ F('risk').value=t?.risk??1.5;F('rk').value=t?.rk??1;F('cl').value=t?.cl??'';{const sel=F('clfrom'),sc=window.__clScores?window.__clScores():[];sel.innerHTML='<option value="">Choose a checklist…</option>'+sc.map(x=>`<option value="${x.pct}">Trade ${x.i+1} · ${pairLabel(x.pair)} — ${x.any?x.pct+'%':'not started'}</option>`).join('');sel.value=''}F('rr').value=t?.rr??2;syncRR();F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
  const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
  $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
  $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;
@@ -3201,10 +3201,20 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
 .set-row input[type=color]{width:44px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
 .set-cust summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px;margin-top:8px}
 .set-cust .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-.set-foot{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.set-foot{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap;position:relative;z-index:1}
 .set-foot button{min-height:44px;padding:0 18px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
 .set-reset{background:none;border:1px solid var(--line);color:var(--ink)}.set-done{background:var(--acc);border:0;color:#fff}
 .set-now{color:var(--mute);font-size:13px}
+.set-pick{position:relative;width:min(300px,60%)}
+.set-pv{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:6px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.set-pv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set-pv[aria-expanded="true"]{border-color:var(--acc)}
+.set-pl{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:max(100%,280px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.set-pl input{width:100%;min-height:40px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;margin-bottom:6px}
+.set-pl ul{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto}
+.set-pl li{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:38px;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.set-pl li small{color:var(--mute);font-size:12px;white-space:nowrap}
+.set-pl li:hover,.set-pl li:focus{background:var(--panel2);outline:none}.set-pl li[aria-selected="true"]{color:var(--acc2,#4ADE80);font-weight:700}
+.set-pl li.none{color:var(--mute);cursor:default}
 @media (max-width:520px){.set-cust .set-grid{grid-template-columns:1fr}}
 </style>
 <script>
@@ -3241,6 +3251,22 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
 
  /* ---------- settings dialog ---------- */
  const CCY=['GBP','USD','EUR','AUD','CAD','CHF','JPY','NZD'];
+ const CCYN={GBP:'British pound',USD:'US dollar',EUR:'Euro',AUD:'Australian dollar',CAD:'Canadian dollar',CHF:'Swiss franc',JPY:'Japanese yen',NZD:'New Zealand dollar'};
+ // searchable dropdown: a button showing the choice, opening a search box and a short list
+ function picker(el,labelId,ph,items,value,onPick){let cur=value;const lab=v=>(items.find(i=>i.v===v)||items[0]).l;
+  el.innerHTML=`<button type="button" class="set-pv" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${labelId}"><span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+   <div class="set-pl" hidden><input type="search" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><ul role="listbox" aria-labelledby="${labelId}"></ul></div>`;
+  const btn=el.querySelector('.set-pv'),pl=el.querySelector('.set-pl'),inp=pl.querySelector('input'),ul=pl.querySelector('ul');
+  const show=()=>{btn.querySelector('span').textContent=lab(cur)};show();
+  const list=()=>{const q=inp.value.trim().toLowerCase().replace(/\s+/g,' ');const hit=items.filter(i=>!q||(i.l+' '+i.v+' '+(i.s||'')).toLowerCase().replace(/_/g,' ').includes(q)).slice(0,150);
+   ul.innerHTML=hit.length?hit.map(i=>`<li role="option" tabindex="-1" data-v="${esc(i.v)}" aria-selected="${i.v===cur}"><span>${esc(i.l)}</span>${i.s?`<small>${esc(i.s)}</small>`:''}</li>`).join(''):'<li class="none">No matches</li>';
+   ul.querySelectorAll('[data-v]').forEach(li=>li.onclick=()=>pick(li.dataset.v))};
+  const open=()=>{dlg.querySelectorAll('.set-pl').forEach(o=>{if(o!==pl){o.hidden=true;o.previousElementSibling.setAttribute('aria-expanded','false')}});pl.hidden=false;btn.setAttribute('aria-expanded','true');inp.value='';list();inp.focus({preventScroll:true});ul.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'});pl.scrollIntoView({block:'nearest'})};
+  const close=()=>{pl.hidden=true;btn.setAttribute('aria-expanded','false')};
+  const pick=v=>{cur=v;show();close();btn.focus();onPick(v)};
+  btn.onclick=()=>pl.hidden?open():close();inp.oninput=list;
+  inp.onkeydown=e=>{const opts=[...ul.querySelectorAll('[data-v]')];if(e.key==='Enter'){e.preventDefault();if(opts[0])pick(opts[0].dataset.v)}else if(e.key==='ArrowDown'){e.preventDefault();opts[0]?.focus()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();btn.focus()}};
+  ul.onkeydown=e=>{const opts=[...ul.querySelectorAll('[data-v]')],i=opts.indexOf(document.activeElement);if(e.key==='ArrowDown'){e.preventDefault();opts[Math.min(opts.length-1,i+1)]?.focus()}else if(e.key==='ArrowUp'){e.preventDefault();i<=0?inp.focus():opts[i-1].focus()}else if(e.key==='Enter'&&i>=0){e.preventDefault();pick(opts[i].dataset.v)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();btn.focus()}}}
  let dlg=null;
  const zones=()=>{try{return Intl.supportedValuesOf('timeZone')}catch(e){return ['Europe/London','Europe/Dublin','Europe/Paris','Europe/Berlin','Europe/Madrid','Europe/Amsterdam','Africa/Lagos','Africa/Johannesburg','Asia/Dubai','Asia/Kolkata','Asia/Singapore','Asia/Hong_Kong','Asia/Tokyo','Australia/Sydney','Pacific/Auckland','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Toronto','America/Sao_Paulo']}};
  const zoneLabel=z=>z.replace(/_/g,' ').replace('/',' — ');
@@ -3255,27 +3281,25 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
    <details class="set-cust"${cur==='custom'?' open':''}><summary>🎨 Customise colours</summary><p class="set-now" style="margin:2px 0 8px">Changing any colour switches to your Custom theme.</p>
     <div class="set-grid">${col('bg','Background')}${col('panel','Cards')}${col('panel2','Inputs &amp; highlights')}${col('line','Borders')}${col('ink','Text')}${col('mute','Secondary text')}${col('acc','Buttons / accent')}</div></details></div>
   <div class="set-sec"><h3>Time &amp; region</h3><p>Used for the clock, dates in Backtest, the daily challenge reset, the monthly report day and session times.</p>
-   <div class="set-row"><label for="setTz">Time zone<small class="set-now" id="setNow"></small></label><select id="setTz"><option value="auto">Automatic (${esc(zoneLabel(slTZDetected))})</option>${zl.map(z=>`<option value="${esc(z)}"${z===tz?' selected':''}>${esc(zoneLabel(z))}</option>`).join('')}</select></div>
-   <div class="set-row"><label for="setCcy">Account currency<small>Used by the lot size calculator</small></label><select id="setCcy">${CCY.map(c=>`<option${(S.ccy||'GBP')===c?' selected':''}>${c}</option>`).join('')}</select></div></div>
-  <div class="set-sec"><h3>Trading defaults</h3>
-   <div class="set-row"><label for="setRisk">Risk per trade (%)<small>Starting value for the lot size calculator and new Tracker trades</small></label><input type="number" id="setRisk" min="0.1" max="10" step="0.1" inputmode="decimal" value="${S.risk||1.5}"></div></div>
+   <div class="set-row"><span id="setTzL">Time zone<small class="set-now" id="setNow"></small></span><div class="set-pick" id="setTz"></div></div>
+   <div class="set-row"><span id="setCcyL">Account currency<small>Used by the lot size calculator</small></span><div class="set-pick" id="setCcy"></div></div></div>
   <div class="set-foot"><button type="button" class="set-reset" id="setReset">Reset to defaults</button><button type="button" class="set-done" data-x>Done</button></div>`;
-  if(tz==='auto')dlg.querySelector('#setTz').value='auto';
   const now=()=>{const n=dlg.querySelector('#setNow');if(n)n.textContent=`Now ${slTime()} ${slTZAbbr()}`};now();
   dlg.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==='custom'){slSaveSettings({theme:'custom',custom:slSettings().custom||{...slThemeVals()}});}else slSaveSettings({theme:k});build();dlg.querySelector(`[data-th="${k}"]`)?.focus()});
   dlg.querySelectorAll('[data-c]').forEach(inp=>inp.oninput=()=>{const c={...slThemeVals(),...(slSettings().theme==='custom'?slSettings().custom:{})};c[inp.dataset.c]=inp.value;delete c.name;delete c.light;slSaveSettings({theme:'custom',custom:c});
    dlg.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.th==='custom')))});
   dlg.querySelector('.set-cust').ontoggle=()=>{};
-  dlg.querySelector('#setTz').onchange=e=>{slSaveSettings({tz:e.target.value});now()};
-  dlg.querySelector('#setCcy').onchange=e=>{slSaveSettings({ccy:e.target.value});const a=document.getElementById('lAcc');if(a){a.value=e.target.value;a.dispatchEvent(new Event('change'))}};
-  dlg.querySelector('#setRisk').onchange=e=>{let v=Math.round(parseFloat(e.target.value)*10)/10;if(!(v>0&&v<=10))v=1.5;e.target.value=v;slSaveSettings({risk:v});const r=document.getElementById('lRisk');if(r){r.value=v;r.dispatchEvent(new Event('change'))}};
-  dlg.querySelector('#setReset').onclick=()=>{if(!confirm('Reset theme, time zone, currency and risk to the defaults?'))return;slResetSettings();build()};
+  const off=z=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName')?.value||''}catch(e){return ''}};
+  picker(dlg.querySelector('#setTz'),'setTzL','Search city or region…',[{v:'auto',l:`Automatic (${zoneLabel(slTZDetected)})`,s:off(slTZDetected)},...zl.map(z=>({v:z,l:zoneLabel(z),s:off(z)}))],tz,v=>{slSaveSettings({tz:v});now()});
+  picker(dlg.querySelector('#setCcy'),'setCcyL','Search currency…',CCY.map(c=>({v:c,l:c,s:CCYN[c]||''})),S.ccy||'GBP',v=>{slSaveSettings({ccy:v});const a=document.getElementById('lAcc');if(a){a.value=v;a.dispatchEvent(new Event('change'))}});
+  dlg.querySelector('#setReset').onclick=()=>{if(!confirm('Reset theme, time zone and currency to the defaults?'))return;slResetSettings();build()};
   dlg.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>dlg.close())}
+
  function openSettings(){if(!dlg){dlg=document.createElement('dialog');dlg.className='setdlg';dlg.setAttribute('aria-label','Settings');dlg.innerHTML='<div class="set-in"></div>';document.body.append(dlg);
    dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})}
   build();dlg.showModal()}
  // first visit: lot size calculator starts from your settings
- try{if(!localStorage.getItem('tr-lots-v2')){const S=slSettings(),a=document.getElementById('lAcc'),r=document.getElementById('lRisk');if(a&&S.ccy){a.value=S.ccy;a.dispatchEvent(new Event('change'))}if(r&&S.risk){r.value=S.risk;r.dispatchEvent(new Event('change'))}}}catch(e){}
+ try{if(!localStorage.getItem('tr-lots-v2')){const S=slSettings(),a=document.getElementById('lAcc');if(a&&S.ccy){a.value=S.ccy;a.dispatchEvent(new Event('change'))}}}catch(e){}
  // time zone changed: redraw what shows times
  addEventListener('sl-settings',()=>{try{window.__btRender&&window.__btRender()}catch(e){}});
 })();
