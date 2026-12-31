@@ -1,9 +1,9 @@
 // Plans and payments (Stripe).
 //   GET  /api/billing?a=plan      → { enabled, plan, used, limit, price }
-//   POST /api/billing?a=checkout  → { url } Stripe Checkout for Second Look Pro
+//   POST /api/billing?a=checkout  → { url } Stripe Checkout for Second Look Pro (body { interval: 'month' | 'year' })
 //   POST /api/billing?a=portal    → { url } Stripe customer portal (cancel, change card, invoices)
 //   POST /api/billing?a=delete    → { ok } cancels any subscription, then deletes the account and all its data
-import { getUser, stripe, priceId, planFor, usage, activeSub, hadSub, TRIAL_DAYS, STRIPE_KEY, SB_URL, SB_KEY } from './_lib.js';
+import { getUser, stripe, priceId, yearlyPriceId, planFor, usage, activeSub, hadSub, TRIAL_DAYS, STRIPE_KEY, SB_URL, SB_KEY } from './_lib.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -44,14 +44,14 @@ export default async function handler(req, res) {
     if (a === 'plan') {
       const p = await planFor(user);
       const used = await usage(user).catch(() => 0);
-      let price = null;
-      try {
-        const pr = await stripe('prices/' + (await priceId()));
-        price = { amount: pr.unit_amount / 100, currency: pr.currency, interval: pr.recurring?.interval || 'month' };
-      } catch (e) { /* show without price */ }
+      const asPrice = pr => ({ amount: pr.unit_amount / 100, currency: pr.currency, interval: pr.recurring?.interval || 'month' });
+      let price = null, yearly = null, subPrice = null;
+      try { price = asPrice(await stripe('prices/' + (await priceId()))); } catch (e) { /* show without price */ }
+      try { const y = await yearlyPriceId(); if (y) yearly = asPrice(await stripe('prices/' + y)); } catch (e) { /* no yearly plan */ }
+      try { const sp = p.sub?.items?.data?.[0]?.price; if (sp?.unit_amount != null) subPrice = asPrice(sp); } catch (e) {}
       return res.status(200).json({
         enabled, plan: p.plan, owner: !!p.owner, used,
-        limit: p.limit === Infinity ? null : p.limit, price,
+        limit: p.limit === Infinity ? null : p.limit, price, yearly, subPrice,
         renews: p.sub?.current_period_end || p.sub?.items?.data?.[0]?.current_period_end || null,
         cancelling: !!p.sub?.cancel_at_period_end,
         trialing: p.sub?.status === 'trialing', trialEnd: p.sub?.trial_end || null,
@@ -65,13 +65,18 @@ export default async function handler(req, res) {
       if (p.plan === 'pro') return res.status(400).json({ error: 'You are already on Pro' });
       // 7-day free trial for first-time subscribers: the card is saved now (£0 today) and charged automatically when the trial ends
       const trial = TRIAL_DAYS() && !(await hadSub(user.id).catch(() => true)) ? TRIAL_DAYS() : 0;
+      let body = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+      const wantYear = (body?.interval || req.query?.interval) === 'year';
+      const yp = wantYear ? await yearlyPriceId() : null;
+      if (wantYear && !yp) return res.status(400).json({ error: 'The yearly plan is not available yet' });
       const sub = { metadata: { uid: user.id } };
       if (trial) { sub.trial_period_days = trial; sub.trial_settings = { end_behavior: { missing_payment_method: 'cancel' } }; }
       const s = await stripe('checkout/sessions', {
         method: 'POST',
         body: {
           mode: 'subscription',
-          line_items: { 0: { price: await priceId(), quantity: 1 } },
+          line_items: { 0: { price: yp || await priceId(), quantity: 1 } },
           customer_email: user.email,
           client_reference_id: user.id,
           subscription_data: sub,

@@ -44,6 +44,7 @@ Environment variables in Vercel:
 | `FREE_REVIEWS` | Optional. AI reviews a month on Free (default 3). |
 | `PRO_REVIEWS` | Optional. AI reviews a month on Pro (default 100). |
 | `UNLIMITED_EMAILS` | Optional. Comma-separated emails with no limit (the owner). |
+- `STRIPE_PRICE_YEARLY` (optional) — `price_…` for the yearly Pro plan. Not needed if the yearly price is added to the same Pro product in Stripe — it's found automatically.
 - `TRIAL_DAYS` (optional) — free trial length for first-time Pro subscribers. Default `7`; set `0` to switch trials off. The card is taken at checkout (£0 that day) and charged automatically when the trial ends.
 
 Run the "Stage 4" part of `supabase-setup.sql` once in Supabase → SQL Editor.

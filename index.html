@@ -131,21 +131,35 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
  const authH=()=>session?.access_token?{Authorization:'Bearer '+session.access_token}:{};
  async function loadPlan(){try{const d=await (await fetch('/api/billing?a=plan',{headers:authH()})).json();billingOn=!!(d&&d.enabled);plan=d&&d.enabled&&session?d:null;}catch(e){plan=null;}planChecked=true;applyGate();
   drawAccount();if(dlg?.open&&dlg.dataset.mode==='account')openAuth('account',dlg.dataset.note||'');return plan;}
- async function billing(a,btn){if(btn){btn.disabled=true;btn.textContent='Opening…';}
-  try{const r=await fetch('/api/billing?a='+a,{method:'POST',headers:authH()});const d=await r.json().catch(()=>({}));if(!r.ok||!d.url)throw new Error(d.error||'Could not open the payment page');location.href=d.url;}
-  catch(e){if(btn){btn.disabled=false;btn.textContent=a==='checkout'?'Upgrade to Pro':'Manage subscription';}const m=dlg?.querySelector('.msg');if(m){m.textContent=e.message;m.className='msg err';}}}
+ async function billing(a,btn,interval){const was=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Opening…';}
+  try{const r=await fetch('/api/billing?a='+a,{method:'POST',headers:{...authH(),'Content-Type':'application/json'},body:JSON.stringify(interval?{interval}:{})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.url)throw new Error(d.error||'Could not open the payment page');location.href=d.url;}
+  catch(e){if(btn){btn.disabled=false;btn.textContent=was||(a==='checkout'?'Upgrade to Pro':'Manage subscription');}const m=dlg?.querySelector('.msg');if(m){m.textContent=e.message;m.className='msg err';}}}
+ const gbp=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:(plan?.price?.currency||'gbp').toUpperCase()}).format(n);
  const money=p=>p?new Intl.NumberFormat('en-GB',{style:'currency',currency:p.currency.toUpperCase()}).format(p.amount)+'/'+p.interval:'';
+ // yearly saving vs paying monthly for 12 months, e.g. £9.89 × 12 − £99.89 = £18.79
+ const saving=()=>plan?.price&&plan?.yearly?Math.round((plan.price.amount*12-plan.yearly.amount)*100)/100:0;
+ let pick='year';   // which plan is selected in the picker
+ function pickerHTML(){if(!plan?.yearly)return '';const sv=saving(),pm=plan.yearly.amount/12;
+  return `<div class="plpick" role="radiogroup" aria-label="Choose a plan">
+   <button type="button" role="radio" class="plopt" data-int="month" aria-checked="${pick==='month'}"><b>Monthly</b><span class="plp">${money(plan.price)}</span><small>Billed every month</small></button>
+   <button type="button" role="radio" class="plopt" data-int="year" aria-checked="${pick==='year'}">${sv>0?`<em class="plsave">Save ${gbp(sv)}</em>`:''}<b>Yearly</b><span class="plp">${money(plan.yearly)}</span><small>Just ${gbp(pm)}/month${sv>0?` · save ${gbp(sv)} a year`:''}</small></button></div>`}
+ const chosen=()=>plan?.yearly&&pick==='year'?plan.yearly:plan?.price;
+ // buttons inside the account dialog: Monthly/Yearly picker and the checkout / portal buttons
+ function wirePick(root){root.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>billing(b.dataset.b,b,b.dataset.b==='checkout'&&plan?.yearly?pick:undefined));
+  root.querySelectorAll('.plopt').forEach(o=>o.onclick=()=>{pick=o.dataset.int;const pl=root.matches?.('.plan')?root:root.querySelector('.plan');if(!pl)return;
+   const tmp=document.createElement('div');tmp.innerHTML=planHTML();const n=tmp.firstElementChild;pl.replaceWith(n);wirePick(n);n.querySelector(`.plopt[data-int="${pick}"]`)?.focus()})}
  function planHTML(){if(!plan)return '';
   if(plan.owner)return `<div class="plan"><div class="ph"><span class="tag pro">Owner</span><b>Unlimited AI reviews</b></div></div>`;
   const left=Math.max(0,(plan.limit||0)-(plan.used||0)),pct=plan.limit?Math.min(100,(plan.used||0)/plan.limit*100):0;
   const bar=`<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${plan.limit}" aria-valuenow="${plan.used||0}" aria-label="AI reviews used this month"><i style="width:${pct}%;${left?"":"background:var(--bad)"}"></i></div>`;
   if(plan.plan==='pro'&&plan.trialing&&plan.trialEnd){const te=new Date(plan.trialEnd*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-   return `<div class="plan"><div class="ph"><span class="tag pro">Pro trial</span><b>${left} of ${plan.limit} AI reviews left this month</b></div>${bar}<p>${plan.cancelling?`Your trial ends ${te} and you won't be charged.`:`Free until ${te}, then ${plan.price?money(plan.price):'the Pro price'} — cancel before then and you won't be charged.`}</p><button type="button" class="go3" data-b="portal">Manage subscription</button></div>`;}
+   return `<div class="plan"><div class="ph"><span class="tag pro">Pro trial</span><b>${left} of ${plan.limit} AI reviews left this month</b></div>${bar}<p>${plan.cancelling?`Your trial ends ${te} and you won't be charged.`:`Free until ${te}, then ${(plan.subPrice||plan.price)?money(plan.subPrice||plan.price):'the Pro price'} — cancel before then and you won't be charged.`}</p><button type="button" class="go3" data-b="portal">Manage subscription</button></div>`;}
   if(plan.plan==='pro'){const rn=plan.renews?new Date(plan.renews*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
-   return `<div class="plan"><div class="ph"><span class="tag pro">Pro</span><b>${left} of ${plan.limit} AI reviews left this month</b></div>${bar}${rn?`<p>${plan.cancelling?'Ends':'Renews'} ${rn}.</p>`:''}<button type="button" class="go3" data-b="portal">Manage subscription</button></div>`;}
+   return `<div class="plan"><div class="ph"><span class="tag pro">Pro</span><b>${left} of ${plan.limit} AI reviews left this month</b></div>${bar}${rn?`<p>${plan.cancelling?'Ends':'Renews'} ${rn}${plan.subPrice&&!plan.cancelling?' · '+money(plan.subPrice):''}.</p>`:''}<button type="button" class="go3" data-b="portal">Manage subscription</button></div>`;}
   return `<div class="plan"><div class="ph"><span class="tag">Free</span><b>${left} of ${plan.limit} free AI reviews left this month</b></div>${bar}
-   ${plan.trialDays?`<p><b>Try Pro free for ${plan.trialDays} days.</b> £0 today — after ${plan.trialDays} days it's ${plan.price?money(plan.price):'the Pro price'} and renews automatically. Cancel any time before the trial ends and you won't be charged.</p><button type="button" class="go2 up" data-b="checkout">Start ${plan.trialDays}-day free trial</button>`
-    :`<p>Pro gives you ${plan.price?'up to 100 AI reviews a month for '+money(plan.price):'up to 100 AI reviews a month'}. Cancel any time.</p><button type="button" class="go2 up" data-b="checkout">Upgrade to Pro${plan.price?' · '+money(plan.price):''}</button>`}</div>`;}
+   ${pickerHTML()}
+   ${plan.trialDays?`<p class="pltxt"><b>Try Pro free for ${plan.trialDays} days.</b> £0 today — after ${plan.trialDays} days it's ${chosen()?money(chosen()):'the Pro price'} and renews automatically. Cancel any time before the trial ends and you won't be charged.</p><button type="button" class="go2 up" data-b="checkout">Start ${plan.trialDays}-day free trial</button>`
+    :`<p class="pltxt">Pro unlocks everything, plus up to 100 AI reviews a month${chosen()?' for '+money(chosen()):''}. Cancel any time.</p><button type="button" class="go2 up" data-b="checkout">Upgrade to Pro${chosen()?' · '+money(chosen()):''}</button>`}</div>`;}
 
  /* ---------- AI ---------- */
  async function ask(input,opts={}){
@@ -219,6 +233,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .adlg .lnk{border:0;background:none;color:var(--good);font-weight:600;padding:4px 0;min-height:32px;align-self:flex-start}
 .adlg .msg{font-size:14px;min-height:20px}.adlg .msg.err{color:var(--bad)}.adlg .msg.ok{color:var(--good)}
 .adlg .plan{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--panel2)}
+.adlg .plpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adlg .plopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.adlg .plopt[aria-checked="true"]{border-color:var(--good,#22c55e);box-shadow:0 0 0 1px var(--good,#22c55e) inset}
+.adlg .plopt b{font-size:14px}.adlg .plopt .plp{font-size:17px;font-weight:800}.adlg .plopt small{font-size:12px;color:var(--mute)}
+.adlg .plsave{position:absolute;top:-9px;right:8px;font-style:normal;font-size:11px;font-weight:800;background:var(--good,#22c55e);color:#0b1a10;padding:2px 8px;border-radius:999px}
 .adlg .ph{display:flex;align-items:center;gap:10px;font-size:15px}.adlg .tag{flex:none;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--line);color:var(--ink)}
 .adlg .tag.pro{background:var(--good);color:#0b1a10}.adlg .pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.adlg .pbar i{display:block;height:100%;background:var(--good)}
 .adlg .go3{min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);font-weight:700;font-size:15px}
@@ -262,9 +281,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
    :`<button type="button" class="pg-go" data-pg="signup">Create an account</button><button type="button" class="pg-alt" data-pg="signin">Sign in</button>`;
   return `<div class="pg-card"><p class="pg-k">${LOCK} Pro feature</p><h2>${name} is part of Pro</h2>
    <p>Pro unlocks unlimited Tracker trades, all 6 checklists, every pair and random pairs in Backtest and Expert mode in Spot the pattern — plus 100 AI trade reviews a month.</p>
-   <p class="pg-price">${plan&&plan.trialDays?`${plan.trialDays} days free, then ${priceTxt()} · cancel any time`:`${priceTxt()} · cancel any time`}</p><div class="pg-btns">${btns}</div>
+   <p class="pg-price">${plan&&plan.trialDays?`${plan.trialDays} days free, then ${priceTxt()}`:priceTxt()}${plan?.yearly&&saving()>0?` or ${money(plan.yearly)} (save ${gbp(saving())})`:''} · cancel any time</p><div class="pg-btns">${btns}</div>
    ${session?'':'<p class="pg-small">Already on Pro? Sign in to unlock.</p>'}</div>`}
- function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn)billing('checkout',btn);else openAuth('account','This is part of Pro — upgrade below.')}
+ function upgrade(btn){if(!session){openAuth('signin','Sign in or create an account, then upgrade to Pro.');return}if(btn&&!plan?.yearly)billing('checkout',btn);else openAuth('account',btn?'Choose monthly or yearly below.':'This is part of Pro — upgrade below.')}
  function applyGate(){const lock=locked();
   if(!document.getElementById('proCss')){const st=document.createElement('style');st.id='proCss';st.textContent=`
 .view.pro-locked>:not(.progate){display:none!important}
@@ -352,7 +371,7 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
   const ds=dlg.querySelector('#dlgShare');if(ds)ds.onclick=shareApp;
   dlg.dataset.mode=mode;dlg.dataset.note=note||'';
   dlg.querySelector('.x').onclick=()=>dlg.close();
-  dlg.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>billing(b.dataset.b,b));
+  wirePick(dlg);
   if(mode==='account'){const m=()=>dlg.querySelector('.msg'),tell=(t,ok)=>{const x=m();if(x){x.textContent=t;x.className='msg '+(ok?'ok':'err');}};
    const refresh=t=>{openAuth('account',dlg.dataset.note);tell(t,1);};
    const fi=dlg.querySelector('#pfFile');if(fi)fi.onchange=async()=>{const f=fi.files[0];if(!f)return;tell('Uploading photo…',1);

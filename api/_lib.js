@@ -2,7 +2,8 @@
 //
 // Plans (stage 4):
 //   STRIPE_SECRET_KEY  sk_test_… (sandbox) or sk_live_… — turns paid plans on
-//   STRIPE_PRICE       optional — price_… or prod_… for Second Look Pro
+//   STRIPE_PRICE       optional — price_… or prod_… for Second Look Pro (monthly)
+//   STRIPE_PRICE_YEARLY optional — price_… for the yearly plan; if not set, the yearly price on the same product is found automatically
 //   FREE_REVIEWS       optional — AI reviews a month on Free (default 3)
 //   PRO_REVIEWS        optional — AI reviews a month on Pro (default 100)
 //   UNLIMITED_EMAILS   optional — comma-separated emails with no limit (e.g. the owner)
@@ -48,6 +49,17 @@ export async function priceId() {
   const dp = prod.default_price;
   if (!dp) throw new Error('The Pro product has no price yet');
   return typeof dp === 'string' ? dp : dp.id;
+}
+
+// Yearly plan: STRIPE_PRICE_YEARLY, or the active yearly recurring price on the Pro product. null if there isn't one.
+export async function yearlyPriceId() {
+  const y = clean(process.env.STRIPE_PRICE_YEARLY);
+  if (y.startsWith('price_')) return y;
+  const m = await stripe('prices/' + (await priceId()));
+  const prod = typeof m.product === 'string' ? m.product : m.product?.id;
+  const d = await stripe('prices?active=true&type=recurring&limit=20&product=' + encodeURIComponent(prod));
+  const p = (d.data || []).find(x => x.recurring?.interval === 'year');
+  return p ? p.id : null;
 }
 
 // The user's active Pro subscription, if any.
