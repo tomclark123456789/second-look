@@ -1944,7 +1944,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.57 · Searchable settings</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.58 · Settings tweaks</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -3196,7 +3196,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
 .set-th .sw{display:flex;gap:4px}.set-th .sw i{width:18px;height:18px;border-radius:5px;border:1px solid rgba(127,127,127,.35)}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 0}
 .set-row label,.set-row>span{font-size:15px}.set-row small{display:block;color:var(--mute);font-size:12px}
-.set-row select,.set-row input[type=number]{min-height:40px;max-width:60%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}
+.set-row select,.set-row input[type=number]{min-height:42px;width:min(300px,60%);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}
 .set-row input[type=number]{width:90px}
 .set-row input[type=color]{width:44px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
 .set-cust summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px;margin-top:8px}
@@ -3282,7 +3282,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
     <div class="set-grid">${col('bg','Background')}${col('panel','Cards')}${col('panel2','Inputs &amp; highlights')}${col('line','Borders')}${col('ink','Text')}${col('mute','Secondary text')}${col('acc','Buttons / accent')}</div></details></div>
   <div class="set-sec"><h3>Time &amp; region</h3><p>Used for the clock, dates in Backtest, the daily challenge reset, the monthly report day and session times.</p>
    <div class="set-row"><span id="setTzL">Time zone<small class="set-now" id="setNow"></small></span><div class="set-pick" id="setTz"></div></div>
-   <div class="set-row"><span id="setCcyL">Account currency<small>Used by the lot size calculator</small></span><div class="set-pick" id="setCcy"></div></div></div>
+   <div class="set-row"><label for="setCcy">Account currency<small>Used by the lot size calculator</small></label><select id="setCcy">${CCY.map(c=>`<option value="${c}"${(S.ccy||'GBP')===c?' selected':''}>${c} — ${CCYN[c]}</option>`).join('')}</select></div></div>
   <div class="set-foot"><button type="button" class="set-reset" id="setReset">Reset to defaults</button><button type="button" class="set-done" data-x>Done</button></div>`;
   const now=()=>{const n=dlg.querySelector('#setNow');if(n)n.textContent=`Now ${slTime()} ${slTZAbbr()}`};now();
   dlg.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==='custom'){slSaveSettings({theme:'custom',custom:slSettings().custom||{...slThemeVals()}});}else slSaveSettings({theme:k});build();dlg.querySelector(`[data-th="${k}"]`)?.focus()});
@@ -3291,7 +3291,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
   dlg.querySelector('.set-cust').ontoggle=()=>{};
   const off=z=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName')?.value||''}catch(e){return ''}};
   picker(dlg.querySelector('#setTz'),'setTzL','Search city or region…',[{v:'auto',l:`Automatic (${zoneLabel(slTZDetected)})`,s:off(slTZDetected)},...zl.map(z=>({v:z,l:zoneLabel(z),s:off(z)}))],tz,v=>{slSaveSettings({tz:v});now()});
-  picker(dlg.querySelector('#setCcy'),'setCcyL','Search currency…',CCY.map(c=>({v:c,l:c,s:CCYN[c]||''})),S.ccy||'GBP',v=>{slSaveSettings({ccy:v});const a=document.getElementById('lAcc');if(a){a.value=v;a.dispatchEvent(new Event('change'))}});
+  dlg.querySelector('#setCcy').onchange=e=>{const v=e.target.value;slSaveSettings({ccy:v});const a=document.getElementById('lAcc');if(a){a.value=v;a.dispatchEvent(new Event('change'))}};
   dlg.querySelector('#setReset').onclick=()=>{if(!confirm('Reset theme, time zone and currency to the defaults?'))return;slResetSettings();build()};
   dlg.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>dlg.close())}
 
