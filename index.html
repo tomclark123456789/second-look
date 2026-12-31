@@ -722,7 +722,7 @@ textarea{min-height:84px;resize:vertical}
 #v-tracker .tkday.out{background:var(--panel2);color:var(--mute);opacity:.75}
 #v-tracker .tkday.now span{background:var(--good);color:#14301F;border-radius:99px;padding:1px 7px;font-weight:600}
 #v-tracker .tkbar{min-height:24px;height:24px;padding:0 8px;border:0;border-radius:6px;margin:0 3px;font-size:12px;font-weight:600;color:#fff;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1;cursor:pointer}
-#v-tracker .tkbar.win{background:#15803D}#v-tracker .tkbar.loss{background:#DC2626}
+#v-tracker .tkbar.win{background:#15803D}#v-tracker .tkbar.loss{background:#DC2626}#v-tracker .tkbar.be{background:#6B7280}
 #v-tracker .tkbar.open{background:repeating-linear-gradient(135deg,#6B7280 0 8px,#555b66 8px 16px)}
 #v-tracker .tkbar.cl{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
 #v-tracker .tkbar.cr{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
@@ -774,6 +774,7 @@ textarea{min-height:84px;resize:vertical}
 #tkDlg .tkclose p{margin:0;font-size:14px}
 #tkDlg button{min-height:44px;border-radius:10px;padding:0 16px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 #tkDlg .tktp{background:#15803D;border-color:#15803D;color:#fff}
+#tkDlg .tkbe,#tkDlg .tkman{background:var(--panel2);border-color:var(--line);color:var(--ink)}#tkDlg .tkmanrow{align-items:flex-end}
 #tkDlg .tksl{background:#DC2626;border-color:#DC2626;color:#fff}
 #tkDlg .tkpri{background:var(--acc);border-color:var(--acc);color:#fff}
 #tkDlg .tkacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
@@ -855,7 +856,7 @@ textarea{min-height:84px;resize:vertical}
  <div class="tkclose" id="tkCloseBox">
   <p id="tkState"></p>
   <label id="tkCdl">Day it hit TP or SL<input id="tk-close" type="date"></label>
-  <div class="tkrow" id="tkCbtns"><button type="button" class="tktp" id="tkTp">Hit TP — win</button><button type="button" class="tksl" id="tkSl">Hit SL — loss</button></div>
+  <div id="tkCbtns"><div class="tkrow"><button type="button" class="tktp" id="tkTp">Hit TP — win</button><button type="button" class="tksl" id="tkSl">Hit SL — loss</button></div><div class="tkrow"><button type="button" class="tkbe" id="tkBe">Breakeven — 0R</button><button type="button" class="tkman" id="tkMan" aria-expanded="false">Closed early…</button></div><div class="tkrow tkmanrow" id="tkManRow" hidden><label class="f" style="flex:1">Result in R <small class="muted">(e.g. 0.8 for a partial win, -0.5 for a small loss)</small><input type="number" step="0.1" id="tk-res" inputmode="decimal" placeholder="e.g. 0.8"></label><button type="button" class="tkpri" id="tkManGo">Save result</button></div></div>
   <fieldset class="tkpc"><legend>Notes after close</legend><div class="tkrow">
    <label><span class="tkp">Pros</span><textarea id="tk-post" rows="3" placeholder="• What went well"></textarea></label>
    <label><span class="tkc">Cons</span><textarea id="tk-pcon" rows="3" placeholder="• What to do differently"></textarea></label>
@@ -1070,6 +1071,9 @@ body.btfs-on{overflow:hidden}
 .lside{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);flex-wrap:nowrap;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .lside::-webkit-scrollbar{width:8px}.lside::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}.lside::-webkit-scrollbar-track{background:transparent}
 .lside a{flex:none;padding:9px 12px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lsf{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.4);font-size:14px}.lsf a{color:inherit}
+.lsf-chip{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:rgba(167,139,250,.22);color:#C4B5FD;font-size:10px;font-weight:800;letter-spacing:.04em;vertical-align:1px}
+.lside a.on .lsf-chip{background:rgba(255,255,255,.25);color:#fff}
 .lside a:hover{background:var(--panel2);color:var(--ink)}
 .lside a.on{background:var(--acc);color:#fff}
 .lside a span{font-size:12px;opacity:.75;font-weight:500}
@@ -1172,7 +1176,7 @@ body.btfs-on{overflow:hidden}
 <div class="dc card" id="dcBox"></div>
 </section>
 <section class="view wrap" id="v-learn">
-<div class="intro"><div><h1>Learn</h1><p class="muted" style="margin:6px 0 0">A complete guide to price-action forex trading — from reading candles to planning entries and managing risk.</p></div></div>
+<div class="intro"><div><h1>Learn</h1><p class="muted" style="margin:6px 0 0">A guide to price-action forex trading: the basics every strategy uses, plus how popular strategies like set &amp; forget, ICT and supply &amp; demand work.</p></div></div>
 <div class="lgrid">
 <nav class="lside" id="lside" aria-label="Learn topics"></nav>
 <div>
@@ -1307,7 +1311,7 @@ const S=[
  {t:'Reading the weekly and daily',b:['Find the general market structure on the weekly: the first HH, first HL, first LH and first LL.','After a new LL, look for a lower high to form before expecting price to continue down.','On the daily, a pullback against the trend gives the market the push to continue in the trend direction.','Knowing the direction on the higher time frames lets you look for a good entry on a lower one.']},
  {t:'Above or below the area',b:['When price is below the area, expect it to head down.','When price is above the area, expect it to head up.']}
 ]},
-{id:'topdown',n:'Top-down analysis',lead:'Do this before every trade.',c:[
+{id:'topdown',sf:1,n:'Top-down analysis',lead:'Do this before every trade.',c:[
  {t:'Top-down analysis',key:1,b:['Start with the overall trend.','Use the higher time frames to see the overall trend and the lower time frames for the exact entry.','Identify market structure (HH, HL, LH, LL).','Use the <b>weekly, daily and 4 hour</b> for analysis, and the 2h, 1h, 30m and 15m for entries.']},
  {t:'How far back to look',b:['<b>Weekly</b> — 5–6 years back to identify market structure and trend.','<b>Daily</b> — 1–2 years back.','<b>4 hour</b> — 6–12 months back.']},
  {t:'Time frames in sync',key:1,b:['You need 2 or more time frames in sync before you are interested in a trade (weekly + daily, or daily + 4 hour).','They have to be <b>next to each other</b>:','Weekly ↑ Daily ↑ 4H ↓ = ✓ (weekly and daily agree)','Weekly ↑ Daily ↓ 4H ↑ = ✗ (no two neighbours agree)']},
@@ -1382,7 +1386,7 @@ const S=[
  {t:'Bullish pennant',chips:[['co','Continuation']],b:['Price squeezes into a narrowing triangle after a strong move up.','Suggests the bullish trend will continue.'],d:zz({ln:[[70,14,150,56,W],[60,92,150,62,W]],p:[[6,104],[64,16],[84,80],[100,30],[116,72],[128,42],[140,64],[150,58],[194,8]],al:'Bullish pennant'})},
  {t:'Bearish pennant',chips:[['co','Continuation']],b:['Price squeezes into a narrowing triangle after a strong move down.','Suggests the bearish trend will continue.'],d:zz({ln:[[60,18,150,50,W],[70,96,150,56,W]],p:[[6,6],[64,94],[84,30],[100,80],[116,38],[128,66],[140,46],[150,54],[194,104]],al:'Bearish pennant'})}
 ]},
-{id:'entry',n:'Entries, SL & TP',lead:'When to enter, where to put the stop and where to take profit.',c:[
+{id:'entry',sf:1,n:'Entries, SL & TP',lead:'When to enter, where to put the stop and where to take profit.',c:[
  {t:'Trade on confirmation, not anticipation',key:1,wide:1,b:['Don\'t enter because you think a move is coming — wait for the market to confirm it.']},
  {t:'Wait for the 15/30 min to shift',key:1,b:['Price usually pulls back into your area of interest, so on the 15/30 min it will be moving <b>against</b> the higher time frames for a while.','Don\'t enter during that pullback. Wait for the 15/30 min to <b>shift</b> back in the direction of the higher time frames before you enter.','<b>Buying</b> — wait for the 15/30 min to stop making LH/LL, break above its last LH and start making HH/HL.','<b>Selling</b> — wait for it to stop making HH/HL, break below its last HL and start making LH/LL.','Then enter on your confirmation candle (for example an engulfing).'],d:cs([[10.6,10.8,9.8,10],[10,10.4,9.2,9.4],[9.4,9.8,8.8,9.6],[9.6,9.7,8.3,8.5],[8.5,9,8,8.8],[8.8,9.2,8.1,8.3],[8.3,9.4,8.2,9.2],[9.2,10.4,9,10.2]],{zone:[7.9,8.7],zc:G,al:'15/30 min pulls back into the area of interest, then shifts back up with the higher time frames',big:1}),tip:'If the 15/30 min never shifts back, there is no trade — even if the higher time frames look perfect.'},
  {t:'Entry points',key:1,b:['Bullish or bearish engulfing candles.','Look for a shift in structure from bearish to bullish (or bullish to bearish) through the HH/HL or LL/LH.','Wait for the re-test, then the engulfing candle.','Be patient and wait for the best trades.']},
@@ -1395,12 +1399,21 @@ const S=[
  {t:'Only trade when conditions are right',key:1,b:['A good time — e.g. the London session at 8:30am, not the Tokyo session.','A confirmation candle.','An area of interest.','A rejection or engulfing candle.','It goes with the market structure.','Wait for a good entry on the higher time frame — don\'t worry about missing the "perfect" entry on a lower one. They come and go often.','Monday to Wednesday — try not to trade Thursday and Friday.']},
  {t:'Holding positions',b:['A trade opened in the London session should only be held through Tokyo and Sydney if everything still looks good.','Don\'t hold trades over the weekend — the market can gap past your stop loss when it reopens.']}
 ]},
-{id:'counter',n:'Counter-trend trade (risky)',lead:'Trading against the higher time frame trend at a major level. Advanced and higher risk — only once you are consistent with trend trades.',c:[
+{id:'counter',sf:1,n:'Counter-trend trade (risky)',lead:'Trading against the higher time frame trend at a major level. Advanced and higher risk — only once you are consistent with trend trades.',c:[
  {t:'Why it is risky',key:1,b:['You are betting <b>against</b> the weekly/daily trend — the trend usually wins.','Many reversals fail and price carries on in the trend direction.','Use a smaller risk than usual, demand every step and never force it.'],tip:'If you are still learning, skip these entirely. Trend trades are the bread and butter; counter-trend trades are the exception.'},
  {t:'Before you start',b:['Look at the <b>weekly and daily only</b> for the trend.','Example: the trend is <b>bullish</b>, so the counter-trend trade is a <b>sell</b>.','The market structure must have been making clean retracements to keep going the way it is going (HL in an uptrend, LH in a downtrend).']},
  {t:'The four steps (bullish trend → sell)',key:1,wide:1,b:['<b>1. Level</b> — wait for price to hit a strong level of <b>resistance</b> (an AOI).','<b>2. Slowing</b> — wait for price to slow down at the level: dojis and bearish candles.','<b>3. Shift in structure</b> — go to the 4 hour and wait for structure to shift bearish (LH / LL). Then wait for the <b>daily</b> to confirm with a bearish candle that closes below the 4 hour LL.','<b>4. Entry</b> — wait for a retracement on the 4 hour, then a <b>bearish engulfing</b> candle, and enter.'],d:ctDemo(),tip:'For a bearish trend it is the mirror image: support, slowing with dojis and bullish candles, a shift to HH / HL, a daily close above the 4 hour HH, then a bullish engulfing after the retracement.'},
  {t:'Managing the trade',b:['Stop loss above the high of the level (or above the 4 hour LH) — measured on candle bodies, with a little room.','Still aim for at least risk 1 : reward 2.','If price closes back above the level, the reversal has failed — accept it and move on.']}
 ]},
+{id:'strats',n:'Other strategies',lead:'Every strategy uses the same building blocks — structure, levels, candles and risk. They differ in how they choose entries and manage the trade. Here is how the popular ones work.',c:[
+ {t:'Choosing a strategy',wide:1,key:1,b:['Pick <b>one</b> strategy and learn it properly before trying another.','Write its rules down — then set it in <b>My checklist</b> so your AI reviews, checklist scores and monthly report judge you against it.','Never switch rules in the middle of a trade.','Every strategy needs the basics in this guide: market structure, areas of interest, candlesticks and risk management.']},
+ {t:'Set & forget (top-down)',b:['Weekly, Daily and 4H trend, area of interest and a pattern.','Enter on a 15/30 min shift of structure with a candlestick confirmation.','1:2 minimum, then leave the trade alone until TP or SL.'],tip:'The sections marked <b>Set &amp; forget</b> in this guide teach this method in detail.'},
+ {t:'ICT / Smart money',b:['<b>Liquidity:</b> stops rest above old highs and below old lows (and equal highs/lows). Price often sweeps them before the real move.','<b>Premium and discount:</b> buy in the lower half of a range, sell in the upper half.','<b>Entry:</b> after a liquidity sweep and a market structure shift with a strong move (displacement), at the fair value gap or order block it left.','<b>Stop</b> beyond the swept high or low; <b>target</b> the next pool of liquidity.','<b>Timing:</b> London or New York open (the "killzones").'],tip:'Lots of new words — get comfortable with market structure and FVGs first.'},
+ {t:'Supply & demand',b:['Find <b>fresh</b> zones: areas price left fast with big candles and hasn\'t come back to.','The first return to the zone is the best — each touch weakens it.','Look for a rejection or engulfing candle, or a lower-timeframe break of structure, before entering.','<b>Stop</b> just beyond the zone; <b>target</b> before the next opposing zone.'],tip:'Zones in line with the higher-timeframe trend work best.'},
+ {t:'Trend + EMA',b:['Only buy when price is above a rising EMA, only sell below a falling one (common: 50 or 200).','Wait for a pullback into the EMA or a key level.','Enter on a rejection candle (pin bar or engulfing) off the EMA.','<b>Stop</b> beyond the pullback swing.'],tip:'Works well in clean trends, badly in sideways markets — skip choppy charts.'},
+ {t:'Breakout',b:['Mark a clear range, consolidation or key level that has been tested several times.','Wait for a strong candle to <b>close</b> through it — not just a wick.','Best during London or New York, when volume arrives.','Safer entry: wait for a retest of the broken level to hold.','<b>Stop</b> back inside the range.'],tip:'Many breakouts fail — the close and the retest filter out a lot of them.'},
+ {t:'Scalping',b:['Entries on the 1 to 5 minute chart, in the direction of the 15m / 1H bias.','Trade at key levels during the busiest hours only.','Tight stops and quick targets (often 1:1.5 to 1:2).','Avoid high-impact news and times when the spread is wide.'],tip:'Spread and fees matter much more on small targets. Not recommended for beginners.'},
+ {t:'Set yours',wide:1,d:'<p style="margin:0 0 6px">Choose your strategy — or write your own rules — in <a href="#checklist">My checklist</a>. Everything in the app then uses it.</p>'}]},
 {id:'risk',n:'Risk & lot size',lead:'Think in percentages, not pounds.',c:[
  {t:'Risk management',key:1,b:['Risk a percentage of your account, not a fixed £ amount.','Pick a percentage and stick to it.','A realistic monthly goal some traders aim for is 8–10% — a target, never a guarantee.']},
  {t:'How much to risk per trade',b:['<b>Conservative</b> — 0.5–1%. Good for lower time frames: less risk, more trades.','<b>Industry standard</b> — 1–2%. Pick one and keep it.','<b>Aggressive</b> — 3–5%. High risk: a short losing streak does serious damage.']},
@@ -1639,8 +1652,9 @@ const side=document.getElementById('lside'),body=document.getElementById('lbody'
 function card(c){const chips=c.chips?`<div class="chips">${c.chips.map(x=>`<span class="chip ${x[0]}">${x[1]}</span>`).join('')}</div>`:'';
  return `<article class="lcard ${c.wide?'wide':''} ${c.key?'key':''}"><h3><span>${c.t}</span>${c.key?'<span class="pg">Key rule</span>':''}</h3>${chips}${c.d||''}${c.b&&c.b.length?`<ul>${c.b.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${c.tip?`<div class="tip">${c.tip}</div>`:''}</article>`;}
 const secBody=s=>s.special==='glossary'?glossaryHTML():s.special==='practice'?practiceHTML():`<div class="lcards">${s.c.map(card).join('')}</div>${quizHTML(s.id)}`;
-body.innerHTML=`<div class="lprog" id="lprog"></div>`+S.map(s=>`<section class="lsec" id="l-${s.id}" data-sec="${s.id}"><h2>${s.n}</h2><p class="lead">${s.lead}</p>${secBody(s)}</section>`).join('')+'<p class="lempty hide" id="lnone">Nothing in the guide matches that.</p>';
-side.innerHTML=S.map((s,i)=>`<a href="#learn" data-go="${s.id}" class="${s.special?'sp':''}">${s.n}<span id="lb-${s.id}"></span></a>`).join('');
+body.innerHTML=`<div class="lprog" id="lprog"></div>`+S.map(s=>`<section class="lsec" id="l-${s.id}" data-sec="${s.id}"><h2>${s.n}</h2><p class="lead">${s.lead}</p>${s.sf?`<div class="lsf"><b>Set &amp; forget method</b> — this section teaches the top-down "set and forget" approach. Other strategies enter and manage trades differently: see <a href="#learn" data-go="strats">Other strategies</a>.</div>`:''}${secBody(s)}</section>`).join('')+'<p class="lempty hide" id="lnone">Nothing in the guide matches that.</p>';
+side.innerHTML=S.map((s,i)=>`<a href="#learn" data-go="${s.id}" class="${s.special?'sp':''}"><span class="lsn">${s.n}${s.sf?' <small class="lsf-chip" title="Set &amp; forget method">S&amp;F</small>':''}</span><span id="lb-${s.id}"></span></a>`).join('');
+body.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();const i=S.findIndex(x=>x.id===a.dataset.go);if(i>=0){show(i,true);try{document.getElementById('l-'+S[i].id).scrollIntoView({behavior:'smooth',block:'start'})}catch(err){}}});
 const secs=[...body.querySelectorAll('.lsec')],links=[...side.querySelectorAll('a')];
 body.insertAdjacentHTML('beforeend','<div class="lpager" id="lpager"><button type="button" class="lbtn" id="lprev"></button><span class="small muted" id="lpos"></span><button type="button" class="lbtn nxt" id="lnext"></button></div>');
 const pv=document.getElementById('lprev'),nx=document.getElementById('lnext'),pos=document.getElementById('lpos'),pager=document.getElementById('lpager');
@@ -1979,7 +1993,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.68 · Clearer corrections</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.69 · Welcome, outcomes, strategy-neutral Learn</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2315,6 +2329,8 @@ function setStrategy(id){if(id==='custom'){if(!custom)custom={name:'My checklist
 $('#rvSlot').addEventListener('change',()=>{const L=linkedSlot();if(L){const p=$('#pair');if([...p.options].some(o=>o.value===L.sl.pair))p.value=L.sl.pair}rvSlotHelp()});
 $('#rvStrat').addEventListener('change',e=>{const v=e.target.value;const fresh=v==='custom'&&!custom;setStrategy(v);if(fresh)$('#rvStratHelp').insertAdjacentHTML('beforeend',' <b>New:</b> it starts as a copy of your last checklist — change it in My checklist.')});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-goedit]');if(!a)return;e.preventDefault();location.hash='#checklist';setTimeout(()=>document.getElementById('ruleEditor')?.scrollIntoView({behavior:'smooth',block:'start'}),80)});
+window.slSetStrategy=id=>{if(id===stratId)return;if(STRATS[id]||id==='custom')setStrategy(id)};window.slGetStrategy=()=>stratId;
+window.slStratList=()=>Object.entries(STRATS).map(([k,v])=>({id:k,name:v.name,short:v.short}));
 $('#stratChips').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b||b.dataset.st===stratId)return;setStrategy(b.dataset.st);$('#ruleMsg').textContent=''});
 {const n=$('#stratNotes');
  n.addEventListener('focus',()=>{if(!n.value.trim())n.value='• '});
@@ -2457,7 +2473,12 @@ const nice=s=>s?parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'
 const days=(a,b)=>Math.round((parse(b)-parse(a))/864e5)+1;
 const endOf=t=>t.status==='open'?(t.entry>today()?t.entry:today()):t.close;
 const rkOf=t=>(+t.rk>0?+t.rk:1),ratioOf=t=>(+t.rr||0)/rkOf(t);
-const rOf=t=>t.status==='win'?Math.round(ratioOf(t)*100)/100:t.status==='loss'?-1:0;
+const rOf=t=>t.status==='win'?Math.round(ratioOf(t)*100)/100:t.status==='loss'?-1:t.status==='manual'?Math.round((+t.res||0)*100)/100:0;
+// outcome groups: closed early counts as a win/loss by its result, breakeven is neither
+const isWin=t=>t.status==='win'||(t.status==='manual'&&(+t.res||0)>0),isLoss=t=>t.status==='loss'||(t.status==='manual'&&(+t.res||0)<0);
+const outTxt=t=>t.status==='win'?'TP':t.status==='loss'?'SL':t.status==='be'?'BE':t.status==='manual'?'Closed early':'';
+const outCol=t=>isWin(t)?'#15803D':isLoss(t)?'#DC2626':'#6B7280';
+const outCls=t=>t.status==='manual'?((+t.res||0)>0?'win':(+t.res||0)<0?'loss':'be'):t.status;
 const rrText=t=>`1 : ${Math.round(ratioOf(t)*100)/100}`;
 const fmt=n=>(n>0?'+':'')+(Math.round(n*100)/100);
 const pairLabel=p=>p&&p.length===6?p.slice(0,3)+'/'+p.slice(3):p;
@@ -2511,10 +2532,10 @@ window.__tkRender=()=>render();
 function stats(){   // stats for the month shown on the calendar: a new month starts at zero, past months keep their figures
  const y=view.getFullYear(),m=view.getMonth(),ms=iso(new Date(y,m,1)),me=iso(new Date(y,m+1,0));
  const inM=t=>t.status!=='open'&&t.close>=ms&&t.close<=me;
- const w=mine().filter(t=>t.status==='win'&&inM(t)),l=mine().filter(t=>t.status==='loss'&&inM(t));
+ const w=mine().filter(t=>isWin(t)&&inM(t)),l=mine().filter(t=>isLoss(t)&&inM(t)),be=mine().filter(t=>inM(t)&&!isWin(t)&&!isLoss(t));
  const o=me<today()?mine().filter(t=>t.entry<=me&&(t.status==='open'||t.close>me)):mine().filter(t=>t.status==='open'&&t.entry<=me);
- const cl=[...w,...l],closed=cl.length,R=cl.reduce((s,t)=>s+rOf(t),0),pct=cl.reduce((s,t)=>s+rOf(t)*(+t.risk||0),0),wp=closed?Math.round(w.length/closed*100):0;
- const cells=[['Win %',closed?wp+'%':'–','g'],['Loss %',closed?(100-wp)+'%':'–','r'],['Wins',w.length,'g'],['Losses',l.length,'r'],['Running',o.length,''],
+ const cl=[...w,...l,...be],closed=cl.length,R=cl.reduce((s,t)=>s+rOf(t),0),pct=cl.reduce((s,t)=>s+rOf(t)*(+t.risk||0),0),wp=closed?Math.round(w.length/closed*100):0,lp=closed?Math.round(l.length/closed*100):0;
+ const cells=[['Win %',closed?wp+'%':'–','g'],['Loss %',closed?lp+'%':'–','r'],['Wins',w.length,'g'],['Losses',l.length,'r'],['Running',o.length,''],...(be.length?[['Breakeven',be.length,'']]:[]),
   ['Net R',closed?fmt(R)+'R':'–',R>0?'g':R<0?'r':''],['Account',closed?fmt(pct)+'%':'–',pct>0?'g':pct<0?'r':'']];
  $t('#tkStatHd').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+(btMode?' · backtest':'');
  {const fe=$t('#tkFree'),n=monthCount(y+'-'+String(m+1).padStart(2,'0'));fe.hidden=!tkLocked();
@@ -2536,8 +2557,8 @@ function cal(){stats();if(window.__revReady)loadReview();
   html+=`<div class="tkwk" style="grid-template-rows:26px ${lanes?`repeat(${lanes},24px) `:''}minmax(22px,auto)">`+
    ds.map((d,i)=>{const di=iso(d),ok=di<=td;return `<div class="tkday${d.getMonth()!==m?' out':''}${di===td?' now':''}${ok?' pick':''}" style="grid-column:${i+1}"${ok?` data-day="${di}" title="Log a trade on ${esc(nice(di))}"`:''}><span>${d.getDate()}</span>${d.getMonth()===m&&di===iso(new Date(y,m+1,0))?`<button type="button" class="tkai${ok?'':' soon'}" title="${ok?'Monthly AI report — open it below':'Monthly AI report unlocks today'}"><b>✦</b><i> AI report</i></button>`:''}</div>`}).join('')+
    segs.map(t=>{const e=endOf(t),s0=t.entry<a?a:t.entry,e0=e>b?b:e,c=days(a,s0),span=days(s0,e0);
-    const cls=t.status+(t.entry<a?' cl':'')+(e>b?' cr':'');
-    const lab=`${pairLabel(t.pair)} ${t.dir==='buy'?'▲':'▼'}${t.status==='win'?' +'+rOf(t)+'R':t.status==='loss'?' −1R':''}`;
+    const cls=outCls(t)+(t.entry<a?' cl':'')+(e>b?' cr':'');
+    const lab=`${pairLabel(t.pair)} ${t.dir==='buy'?'▲':'▼'}${t.status==='open'?'':' '+(rOf(t)>0?'+':rOf(t)<0?'−':'')+Math.abs(rOf(t))+'R'}`;
     return `<button type="button" class="tkbar ${cls}" data-tk="${esc(t.id)}" style="grid-column:${c}/span ${span};grid-row:${t._lane+2}" title="${esc(lab)}">${esc(lab)}</button>`}).join('')+`</div>`;
  }
  $t('#tkWeeks').innerHTML=html;
@@ -2547,7 +2568,7 @@ function lists(){
  $t('#tkOpen').innerHTML=o.length?o.map(t=>`<div class="tkot"><div><b>${esc(pairLabel(t.pair))} ${t.dir==='buy'?'Buy':'Sell'}</b><small>Entered ${esc(nice(t.entry))} · day ${t.entry>today()?0:days(t.entry,today())} · hands off until TP or SL${t.cl!=null&&t.cl!==''?' · checklist '+esc(t.cl)+'%':''}</small></div><button class="btn2" type="button" data-tk="${esc(t.id)}">Log result</button></div>`).join(''):'<p class="tkempty">No trades running.</p>';
  const h=mine().filter(t=>t.status!=='open').sort((a,b)=>b.close.localeCompare(a.close));
  $t('#tkHist').innerHTML=h.length?`<table class="tkstack"><thead><tr><th>Pair</th><th>Dir</th><th>Entered</th><th>Closed</th><th>Days</th><th>Result</th><th>R:R</th><th>R</th><th>Checklist</th><th>Setup</th></tr></thead><tbody>`+
-  h.map(t=>`<tr data-tk="${esc(t.id)}"><td data-l="Pair"><b>${esc(pairLabel(t.pair))}</b></td><td data-l="Direction">${t.dir==='buy'?'Buy':'Sell'}</td><td data-l="Entered">${esc(nice(t.entry))}</td><td data-l="Closed">${esc(nice(t.close))}</td><td data-l="Days">${days(t.entry,t.close)}</td><td data-l="Result"><span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'TP':'SL'}</span></td><td data-l="R:R">${esc(rrText(t))}</td><td data-l="R" class="${t.status==='win'?'g':'r'}">${esc(fmt(rOf(t)))}R</td><td data-l="Checklist">${t.cl!=null&&t.cl!==''?esc(t.cl)+'%':'–'}</td><td data-l="Setup">${esc(t.setup)}</td></tr>`).join('')+`</tbody></table>`
+  h.map(t=>`<tr data-tk="${esc(t.id)}"><td data-l="Pair"><b>${esc(pairLabel(t.pair))}</b></td><td data-l="Direction">${t.dir==='buy'?'Buy':'Sell'}</td><td data-l="Entered">${esc(nice(t.entry))}</td><td data-l="Closed">${esc(nice(t.close))}</td><td data-l="Days">${days(t.entry,t.close)}</td><td data-l="Result"><span class="tkbadge" style="background:${outCol(t)}">${outTxt(t)}</span></td><td data-l="R:R">${esc(rrText(t))}</td><td data-l="R" class="${rOf(t)>0?'g':rOf(t)<0?'r':''}">${esc(fmt(rOf(t)))}R</td><td data-l="Checklist">${t.cl!=null&&t.cl!==''?esc(t.cl)+'%':'–'}</td><td data-l="Setup">${esc(t.setup)}</td></tr>`).join('')+`</tbody></table>`
   :'<p class="tkempty">Closed trades show up here once they hit TP or SL.</p>';
 }
 const dlg=$t('#tkDlg'),F=k=>$t('#tk-'+k);let delArm=false;
@@ -2629,11 +2650,11 @@ async function generateReport(btn){if(repLocked()){window.slProGate&&window.slPr
  if(!T.length){el.insertAdjacentHTML('beforeend','<p class="rp-err">No trades in this month yet — log some trades first.</p>');return}
  repBusy=true;const old=el.innerHTML;el.innerHTML='<div class="rp-busy"><span class="spin"></span><div><b>Writing your monthly report…</b><span>Reading your trades, notes and screenshots. This can take up to 2 minutes.</span></div></div>';
  try{const sample=await window.__sampleP;if(!sample)throw new Error('The AI isn’t available here right now.');
-  const closed=T.filter(t=>t.status!=='open'&&t.close>=b.ms&&t.close<=b.me),w=closed.filter(t=>t.status==='win'),R=closed.reduce((s,t)=>s+rOf(t),0);
+  const closed=T.filter(t=>t.status!=='open'&&t.close>=b.ms&&t.close<=b.me),w=closed.filter(isWin),R=closed.reduce((s,t)=>s+rOf(t),0);
   const NAMES={entry:'15/30 min at entry',m15:'15/30 min after close',h4:'4 hour',d1:'Daily'},imgs=[];
   for(const t of T){if(imgs.length>=8)break;const sh=await getShots(t.id).catch(()=>({}));for(const key of ['entry','h4','m15','d1']){if(imgs.length>=8)break;if(sh&&sh[key])imgs.push({t,key,src:sh[key]})}}
   const blobs=(await Promise.all(imgs.map(x=>toSmall(x.src)))).filter(Boolean);
-  const line=(t,i)=>[`Trade ${i+1}: ${pairLabel(t.pair)} ${t.dir==='buy'?'BUY':'SELL'} · entered ${t.entry}${t.status!=='open'?` · closed ${t.close} · ${t.status==='win'?'hit TP':'hit SL'} (${fmt(rOf(t))}R)`:' · still running'} · planned R:R ${rrText(t)} · account risk ${t.risk||'?'}%${t.cl!=null&&t.cl!==''?` · checklist score at entry ${t.cl}%`:''}${t.setup?` · setup: ${t.setup}`:''}`,
+  const line=(t,i)=>[`Trade ${i+1}: ${pairLabel(t.pair)} ${t.dir==='buy'?'BUY':'SELL'} · entered ${t.entry}${t.status!=='open'?` · closed ${t.close} · ${t.status==='win'?'hit TP':t.status==='loss'?'hit SL':t.status==='be'?'closed at breakeven':'closed early by the trader'} (${fmt(rOf(t))}R)`:' · still running'} · planned R:R ${rrText(t)} · account risk ${t.risk||'?'}%${t.cl!=null&&t.cl!==''?` · checklist score at entry ${t.cl}%`:''}${t.setup?` · setup: ${t.setup}`:''}`,
    t.notes?`  Pros before entry:\n${t.notes}`:'',t.ncon?`  Cons before entry:\n${t.ncon}`:'',t.signal?`  Entry signal:\n${t.signal}`:'',t.post?`  Pros after close:\n${t.post}`:'',t.pcon?`  Cons after close:\n${t.pcon}`:''].filter(Boolean).join('\n');
   const review=cleanNotes(revTa.value||'');
   const prompt=`You are a supportive but honest forex trading coach. The trader's strategy: ${window.slStrategyText?slStrategyText():'their own checklist-based method'}.
@@ -2663,7 +2684,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#tkRepGo')){generateR
  if(e.target.closest('#tkRepPrint')){const w=window.open('','_blank');if(!w)return;w.document.write(`<!doctype html><title>Second LookFx monthly report</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 20px;color:#111}h3{font-size:24px;margin:4px 0 10px}h4{margin:18px 0 6px}.rp-k,.rp-foot{color:#666;font-size:13px}.rp-btns{display:none}.rp-rule{border:1px solid #ccc;border-radius:10px;padding:12px;margin-top:16px}.rp-rule b{display:block}</style>${$t('#tkRep').innerHTML}`);w.document.close();w.focus();w.print()}});
 
 /* ---------- Share card: a 1080×1350 summary image of the monthly report ---------- */
-function repStats(){const b=monthBounds(),cl=mine().filter(t=>t.status!=='open'&&t.close>=b.ms&&t.close<=b.me),w=cl.filter(t=>t.status==='win');
+function repStats(){const b=monthBounds(),cl=mine().filter(t=>t.status!=='open'&&t.close>=b.ms&&t.close<=b.me),w=cl.filter(isWin);
  return {n:cl.length,wins:w.length,wp:cl.length?Math.round(w.length/cl.length*100):0,R:cl.reduce((s,t)=>s+rOf(t),0),pct:cl.reduce((s,t)=>s+rOf(t)*(+t.risk||0),0)}}
 function logoImg(){return new Promise(ok=>{const sv=document.querySelector('.brand svg.logo');if(!sv)return ok(null);const c=sv.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width','112');c.setAttribute('height','112');
  const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(c.outerHTML)})}
@@ -2769,8 +2790,8 @@ function openTrade(id,day){
  const ps=F('pair');ps.querySelectorAll('.extra').forEach(o=>o.remove());if(t?.pair&&![...ps.options].some(o=>o.value===t.pair)){const o=new Option(pairLabel(t.pair),t.pair);o.className='extra';ps.add(o)}
  if(t?.pair&&![...ps.options].some(x=>x.value===t.pair))ps.add(new Option(pairLabel(t.pair),t.pair));ps.value=t?.pair||'EURUSD';F('dir').value=t?.dir||'buy';F('entry').value=t?.entry||day||today();
  F('risk').value=t?.risk??1.5;F('rk').value=t?.rk??1;F('cl').value=t?.cl??'';{const sel=F('clfrom'),sc=window.__clScores?window.__clScores():[];sel.innerHTML='<option value="">Choose a checklist…</option>'+sc.map(x=>`<option value="${x.pct}">Trade ${x.i+1} · ${pairLabel(x.pair)} — ${x.any?x.pct+'%':'not started'}</option>`).join('');sel.value=''}F('rr').value=t?.rr??2;syncRR();F('setup').value=t?.setup||'';F('notes').value=toBullets(t?.notes||'');F('ncon').value=toBullets(t?.ncon||'');F('signal').value=toBullets(t?.signal||'');F('post').value=toBullets(t?.post||'');F('pcon').value=toBullets(t?.pcon||'');F('close').value=t?.close||today();
- const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
- $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${t.status==='win'?'#15803D':'#DC2626'}">${t.status==='win'?'Hit TP':'Hit SL'}</span>`:'Only two ways out: it hits TP or it hits SL. No closing early.';
+ const closed=t&&t.status!=='open';$t('#tkCloseBox').hidden=!t;{const r=$t('#tkManRow');if(r){r.hidden=true;$t('#tk-res').value=t?.res??''}}$t('#tkCdl').hidden=$t('#tkCbtns').hidden=!!closed;
+ $t('#tkState').innerHTML=!t?'':closed?`Closed ${esc(nice(t.close))} — <span class="tkbadge" style="background:${outCol(t)}">${t.status==='win'?'Hit TP':t.status==='loss'?'Hit SL':t.status==='be'?'Breakeven':'Closed early'}</span> ${fmt(rOf(t))}R`:'How did it end? Hit TP, hit SL, breakeven, or closed early (enter the R you made).';
  $t('#tkDel').hidden=!t;$t('#tkDel').textContent='Delete';$t('#tkReopen').hidden=!closed;
  shots={};shotsDirty=false;$t('#tkShotMsg').textContent='';$t('#tkShotMsgE').textContent='';drawShots();if(t){const n=++shotLoad;$t('#tkShotMsg').textContent='Loading screenshots…';getShots(t.id).then(o=>{if(n!==shotLoad)return;shots=o||{};drawShots();$t('#tkShotMsg').textContent=''}).catch(()=>{if(n===shotLoad)$t('#tkShotMsg').textContent=''})}
  dlg.showModal();
@@ -2787,11 +2808,13 @@ async function commit(t){if(overLimit(t)){$t('#tkErr').textContent=`Free plan: $
  if(shotsDirty){try{await putShots(t.id,shots);shotsDirty=false}catch(e){$t('#tkErr').textContent='Trade saved, but the screenshots were too big to save. Try fewer or smaller pictures.';return}}
  dlg.close()}
 $t('#tkFrm').addEventListener('submit',e=>{e.preventDefault();const t=readForm();if(!t)return;if(t.status!=='open'&&t.close<t.entry){$t('#tkErr').textContent='Close day can’t be before the entry day.';return}commit(t)});
-function finish(status){const t=readForm();if(!t)return;const c=F('close').value;
- if(!c){$t('#tkErr').textContent='Pick the day it hit '+(status==='win'?'TP':'SL')+'.';return}
- if(c<t.entry){$t('#tkErr').textContent='That’s before the day you entered.';return}commit({...t,status,close:c})}
-$t('#tkTp').onclick=()=>finish('win');$t('#tkSl').onclick=()=>finish('loss');
-$t('#tkReopen').onclick=()=>{const t=readForm();if(t){const{close,...r}=t;commit({...r,status:'open',close:''})}};
+function finish(status,res){const t=readForm();if(!t)return;const c=F('close').value;
+ if(!c){$t('#tkErr').textContent='Pick the day it '+(status==='win'?'hit TP':status==='loss'?'hit SL':'closed')+'.';return}
+ if(c<t.entry){$t('#tkErr').textContent='That’s before the day you entered.';return}const o={...t,status,close:c};if(status==='manual')o.res=res;else delete o.res;commit(o)}
+$t('#tkTp').onclick=()=>finish('win');$t('#tkSl').onclick=()=>finish('loss');$t('#tkBe').onclick=()=>finish('be');
+$t('#tkMan').onclick=()=>{const r=$t('#tkManRow');r.hidden=!r.hidden;$t('#tkMan').setAttribute('aria-expanded',String(!r.hidden));if(!r.hidden)$t('#tk-res').focus()};
+$t('#tkManGo').onclick=()=>{const v=parseFloat($t('#tk-res').value);if(!isFinite(v)||v<-1.5||v>20){$t('#tkErr').textContent='Enter the result in R, e.g. 0.8 or -0.5.';return}finish('manual',Math.round(v*100)/100)};
+$t('#tkReopen').onclick=()=>{const t=readForm();if(t){const{close,res,...r}=t;commit({...r,status:'open',close:''})}};
 $t('#tkDel').onclick=async()=>{if(!delArm){delArm=true;$t('#tkDel').textContent='Tap again to delete';return}try{await drop(editing.id);dropShots(editing.id).catch(()=>{});dlg.close()}catch(e){$t('#tkErr').textContent='Couldn’t delete — try again.'}};
 $t('#tkCancel').onclick=()=>dlg.close();$t('#tkAdd').onclick=()=>openTrade(null);
 $t('#v-tracker').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b&&!dlg.contains(b))return openTrade(b.dataset.tk);const d=e.target.closest('[data-day]');if(d&&!dlg.contains(d))openTrade(null,d.dataset.day)});
@@ -3432,6 +3455,15 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
 .set-foot button{min-height:44px;padding:0 18px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
 .set-reset{background:none;border:1px solid var(--line);color:var(--ink)}.set-done{background:var(--acc);border:0;color:#fff}
 .set-now{color:var(--mute);font-size:13px}
+.set-link{border:0;background:none;color:var(--ink);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:6px 0}
+.wel .set-in{padding-top:14px}.wel .set-foot{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:12px 22px 18px;background:var(--panel);border-top:1px solid var(--line)}.wel h2{margin:2px 0 6px;font-size:24px}.wel-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2,#4ADE80)}
+.wel-skip{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;min-height:40px;padding:0 6px}
+.wel-dots{display:flex;gap:6px;margin:0 0 14px}.wel-dots i{width:28px;height:5px;border-radius:3px;background:var(--line)}.wel-dots i.on{background:var(--acc)}.wel-dots i.done{background:var(--acc2,#4ADE80);opacity:.6}
+.wel-strats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
+.wel-strats button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer}
+.wel-strats button small{color:var(--mute);font-size:12px;line-height:1.35}.wel-strats button[aria-checked="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.wel-tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:10px}
+.wel-tabs div{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;background:var(--panel2)}.wel-tabs span{font-size:20px;line-height:1.2}.wel-tabs p{margin:0;font-size:13px;color:var(--mute)}.wel-tabs b{display:block;color:var(--ink);font-size:14px}
 .set-pick{position:relative;width:min(300px,60%)}
 .set-pv{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:6px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;cursor:pointer;text-align:left}
 .set-pv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set-pv[aria-expanded="true"]{border-color:var(--acc)}
@@ -3489,7 +3521,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
   const list=()=>{const q=inp.value.trim().toLowerCase().replace(/\s+/g,' ');const hit=items.filter(i=>!q||(i.l+' '+i.v+' '+(i.s||'')).toLowerCase().replace(/_/g,' ').includes(q)).slice(0,150);
    ul.innerHTML=hit.length?hit.map(i=>`<li role="option" tabindex="-1" data-v="${esc(i.v)}" aria-selected="${i.v===cur}"><span>${esc(i.l)}</span>${i.s?`<small>${esc(i.s)}</small>`:''}</li>`).join(''):'<li class="none">No matches</li>';
    ul.querySelectorAll('[data-v]').forEach(li=>li.onclick=()=>pick(li.dataset.v))};
-  const open=()=>{dlg.querySelectorAll('.set-pl').forEach(o=>{if(o!==pl){o.hidden=true;o.previousElementSibling.setAttribute('aria-expanded','false')}});pl.hidden=false;btn.setAttribute('aria-expanded','true');inp.value='';list();inp.focus({preventScroll:true});ul.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'});pl.scrollIntoView({block:'nearest'})};
+  const open=()=>{(el.closest('dialog')||document).querySelectorAll('.set-pl').forEach(o=>{if(o!==pl){o.hidden=true;o.previousElementSibling.setAttribute('aria-expanded','false')}});pl.hidden=false;btn.setAttribute('aria-expanded','true');inp.value='';list();inp.focus({preventScroll:true});ul.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'});pl.scrollIntoView({block:'nearest'})};
   const close=()=>{pl.hidden=true;btn.setAttribute('aria-expanded','false')};
   const pick=v=>{cur=v;show();close();btn.focus();onPick(v)};
   btn.onclick=()=>pl.hidden?open():close();inp.oninput=list;
@@ -3511,6 +3543,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
   <div class="set-sec"><h3>Time &amp; region</h3><p>Used for the clock, dates in Backtest, the daily challenge reset, the monthly report day and session times.</p>
    <div class="set-row"><span id="setTzL">Time zone<small class="set-now" id="setNow"></small></span><div class="set-pick" id="setTz"></div></div>
    <div class="set-row"><label for="setCcy">Account currency<small>Used by the lot size calculator</small></label><select id="setCcy">${CCY.map(c=>`<option value="${c}"${(S.ccy||'GBP')===c?' selected':''}>${c} — ${CCYN[c]}</option>`).join('')}</select></div></div>
+  <p style="margin:16px 0 0"><button type="button" class="set-link" id="setWel">Show the welcome tour again</button></p>
   <div class="set-foot"><button type="button" class="set-reset" id="setReset">Reset to defaults</button><button type="button" class="set-done" data-x>Done</button></div>`;
   const now=()=>{const n=dlg.querySelector('#setNow');if(n)n.textContent=`Now ${slTime()} ${slTZAbbr()}`};now();
   dlg.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==='custom'){slSaveSettings({theme:'custom',custom:slSettings().custom||{...slThemeVals()}});}else slSaveSettings({theme:k});build();dlg.querySelector(`[data-th="${k}"]`)?.focus()});
@@ -3521,11 +3554,46 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
   picker(dlg.querySelector('#setTz'),'setTzL','Search city or region…',[{v:'auto',l:`Automatic (${zoneLabel(slTZDetected)})`,s:off(slTZDetected)},...zl.map(z=>({v:z,l:zoneLabel(z),s:off(z)}))],tz,v=>{slSaveSettings({tz:v});now()});
   dlg.querySelector('#setCcy').onchange=e=>{const v=e.target.value;slSaveSettings({ccy:v});const a=document.getElementById('lAcc');if(a){a.value=v;a.dispatchEvent(new Event('change'))}};
   dlg.querySelector('#setReset').onclick=()=>{if(!confirm('Reset theme, time zone and currency to the defaults?'))return;slResetSettings();build()};
-  dlg.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>dlg.close())}
+  dlg.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>dlg.close());
+  dlg.querySelector('#setWel').onclick=()=>{dlg.close();openWelcome()}}
 
  function openSettings(){if(!dlg){dlg=document.createElement('dialog');dlg.className='setdlg';dlg.setAttribute('aria-label','Settings');dlg.innerHTML='<div class="set-in"></div>';document.body.append(dlg);
    dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})}
   build();dlg.showModal()}
+
+ /* ---------- first-time welcome: strategy, time zone & currency, quick tour ---------- */
+ let wel=null,wstep=0;
+ const TABS=[['🔍','Review a trade','Upload your chart screenshots and get an AI breakdown against your checklist.'],['📒','Journal','Every review is saved here, with your common mistakes.'],['📅','Tracker','Log trades by the day you enter and close — win rate, R and monthly AI reports.'],
+  ['⏪','Backtest','Replay real price history candle by candle and practise your entries.'],['🧮','Lot size calc','Work out your position size from your balance, risk and stop.'],['✅','My checklist','Your strategy and checklist — tick off confluences before you trade.'],['📚','Learn','Lessons, quizzes and Spot the pattern.'],['🎯','Daily challenge','6 quick questions and 3 chart rounds every day — keep your streak.']];
+ function welBuild(){const st=window.slStratList?slStratList():[],cur=window.slGetStrategy?slGetStrategy():'fx',S=slSettings();
+  const dots=`<div class="wel-dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i===wstep?'on':i<wstep?'done':''}"></i>`).join('')}</div>`;
+  const steps=[
+   `<p class="wel-k">Step 1 of 3</p><h2>Welcome to Second LookFx 👋</h2><p class="muted">What strategy do you trade? Your AI reviews, checklist and monthly report will use it.</p>
+    <div class="wel-strats" role="radiogroup" aria-label="Your strategy">${st.map(x=>`<button type="button" role="radio" aria-checked="${x.id===cur}" data-ws="${x.id}"><b>${esc(x.name)}</b><small>${esc(x.short)}</small></button>`).join('')}
+    <button type="button" role="radio" aria-checked="${cur==='custom'}" data-ws="custom"><b>✏️ My own rules</b><small>Write your own checklist in My checklist after this.</small></button></div>
+    <p class="small muted" style="margin:10px 0 0">Not sure? Start with Set &amp; forget — you can change it any time.</p>`,
+   `<p class="wel-k">Step 2 of 3</p><h2>Your time zone and currency</h2><p class="muted">We've guessed from your device — change them if they're wrong.</p>
+    <div class="set-row"><span id="welTzL">Time zone<small class="set-now" id="welNow"></small></span><div class="set-pick" id="welTz"></div></div>
+    <div class="set-row"><label for="welCcy">Account currency<small>For the lot size calculator</small></label><select id="welCcy">${CCY.map(c=>`<option value="${c}"${(S.ccy||'GBP')===c?' selected':''}>${c} — ${CCYN[c]}</option>`).join('')}</select></div>`,
+   `<p class="wel-k">Step 3 of 3</p><h2>Here's what you can do</h2><div class="wel-tabs">${TABS.map(t=>`<div><span aria-hidden="true">${t[0]}</span><p><b>${t[1]}</b>${t[2]}</p></div>`).join('')}</div>
+    <p class="small muted" style="margin:10px 0 0">Settings (theme, time zone, currency) are under your profile icon at the top.</p>`];
+  wel.querySelector('.set-in').innerHTML=`<div class="set-top"><span></span><button type="button" class="wel-skip" data-wx>Skip</button></div>${dots}<div class="wel-body">${steps[wstep]}</div>
+   <div class="set-foot"><button type="button" class="set-reset" id="welBack"${wstep?'':' style="visibility:hidden"'}>Back</button>${wstep<2?'<button type="button" class="set-done" id="welNext">Next</button>':'<button type="button" class="set-done" id="welGo">Review my first trade</button>'}</div>`;
+  wel.querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>{window.slSetStrategy&&slSetStrategy(b.dataset.ws);wel.querySelectorAll('[data-ws]').forEach(x=>x.setAttribute('aria-checked',String(x===b)))});
+  if(wstep===1){const off=z=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName')?.value||''}catch(e){return ''}};
+   const now=()=>{const n=wel.querySelector('#welNow');if(n)n.textContent=`Now ${slTime()} ${slTZAbbr()}`};now();
+   picker(wel.querySelector('#welTz'),'welTzL','Search city or region…',[{v:'auto',l:`Automatic (${zoneLabel(slTZDetected)})`,s:off(slTZDetected)},...zones().map(z=>({v:z,l:zoneLabel(z),s:off(z)}))],S.tz||'auto',v=>{slSaveSettings({tz:v});now()});
+   wel.querySelector('#welCcy').onchange=e=>{slSaveSettings({ccy:e.target.value});const a=document.getElementById('lAcc');if(a){a.value=e.target.value;a.dispatchEvent(new Event('change'))}}}
+  const done=go=>{try{localStorage.setItem('sl-welcomed','1')}catch(e){}wel.close();if(go)location.hash='#review'};
+  wel.querySelector('#welBack').onclick=()=>{if(wstep){wstep--;welBuild()}};
+  const nx=wel.querySelector('#welNext');if(nx)nx.onclick=()=>{wstep++;welBuild()};
+  const gb=wel.querySelector('#welGo');if(gb)gb.onclick=()=>done(true);
+  wel.querySelector('[data-wx]').onclick=()=>done(false)}
+ function openWelcome(){if(!wel){wel=document.createElement('dialog');wel.className='setdlg wel';wel.setAttribute('aria-label','Welcome');wel.innerHTML='<div class="set-in"></div>';document.body.append(wel);
+   wel.addEventListener('cancel',()=>{try{localStorage.setItem('sl-welcomed','1')}catch(e){}})}
+  wstep=0;welBuild();wel.showModal()}
+ window.slWelcome=openWelcome;
+ try{if(!localStorage.getItem('sl-welcomed')&&!localStorage.getItem('sl-checklist')&&!localStorage.getItem('tk-trades'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))openWelcome()},600)}catch(e){}
  // first visit: lot size calculator starts from your settings
  try{if(!localStorage.getItem('tr-lots-v2')){const S=slSettings(),a=document.getElementById('lAcc');if(a&&S.ccy){a.value=S.ccy;a.dispatchEvent(new Event('change'))}}}catch(e){}
  // time zone changed: redraw what shows times
