@@ -1901,7 +1901,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.52 · Share card preview</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.53 · Share card layout</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2432,7 +2432,7 @@ ${blobs.length?`Screenshots attached in this order:\n${imgs.slice(0,blobs.length
 The headline is shown big on a shareable summary card, so: keep it short (max 8 words) and general — no pair names, dates, numbers or specific mistakes. ${R>0?`This was a net POSITIVE month (+${fmt(R)}R): make the headline upbeat and positive, with nothing negative in it.`:R<0?`This was a net NEGATIVE month (${fmt(R)}R): make the headline honestly reflect a tough or losing month, calm and constructive, not harsh.`:`This month was about break-even: keep the headline neutral.`}
 
 Reply with ONLY this JSON (no other text):
-{"headline":"short, general one-line summary of the month (see rules above)","overview":"2-4 sentences","numbers":"what the win rate and R say, in context","strengths":["…"],"mistakes":["…"],"patterns":["pairs, setups, days or habits that stand out"],"checklist_insight":"how checklist scores related to results, or say there isn't enough data","notes_insights":["what their notes reveal"],"screenshot_feedback":["what the charts show — empty list if no screenshots"],"focus_next_month":["3 specific things"],"rule_to_try":"one clear rule for next month"}`;
+{"headline":"short, general one-line summary of the month (see rules above)","overview":"2-4 sentences","numbers":"what the win rate and R say, in context","strengths":["…"],"mistakes":["…"],"patterns":["pairs, setups, days or habits that stand out"],"checklist_insight":"how checklist scores related to results, or say there isn't enough data","notes_insights":["what their notes reveal"],"screenshot_feedback":["what the charts show — empty list if no screenshots"],"focus_next_month":["3 specific things"],"rule_to_try":"one clear rule for next month","card":{"went_well":["2 very short wins for a shareable image, max 12 words each"],"focus":["2-3 very short focus points, max 12 words each"],"rule":"the rule in max 18 words"}}`;
   const res=await sample(prompt,{images:blobs,modelTier:'complex',purpose:'report'});
   const m=(res.text||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('The report came back in an unexpected format. Try again.');
   const report=JSON.parse(m[0]),doc={report,month:b.name,mode:btMode?'bt':'live',at:Date.now(),trades:T.length,shots:blobs.length};
@@ -2463,14 +2463,32 @@ async function drawShareCard(doc,hide){const W=1080,H=1350,c=document.createElem
   const tw=(W-176-3*20)/4;tiles.forEach(([k,v,col],i)=>{const X=88+i*(tw+20);rr(X,y,tw,150,24);x.fillStyle='rgba(255,255,255,.06)';x.fill();
    x.fillStyle=col;let fs=50;x.font=`800 ${fs}px ${F}`;while(fs>28&&x.measureText(v).width>tw-40){fs-=2;x.font=`800 ${fs}px ${F}`}x.fillText(v,X+24,y+80);x.fillStyle='rgba(255,255,255,.55)';x.font=`500 24px ${F}`;x.fillText(k,X+24,y+122)});y+=218}
  else y+=20;
- // sections
- const sec=(title,items,col,max)=>{if(!items||!items.length||y>H-330)return;x.fillStyle=col;x.font=`700 26px ${F}`;x.fillText(title.toUpperCase(),88,y);y+=46;x.font=`500 31px ${F}`;
-  items.slice(0,max).forEach(t=>{if(y>H-300)return;x.fillStyle=col;x.beginPath();x.arc(98,y-10,6,0,7);x.fill();x.fillStyle='rgba(255,255,255,.92)';const n=wrap(t,122,y,W-210,42,2);y+=n*42+14});y+=18};
- sec('What went well',R.strengths,'#4ADE80',2);sec('Focus next month',R.focus_next_month,'#FBBF24',3);
- // rule
- if(R.rule_to_try){x.font=`600 32px ${F}`;const lines=Math.min(3,Math.ceil(x.measureText(R.rule_to_try).width/(W-240))+0);const bh=96+lines*42;const by=Math.min(y,H-170-bh);
+ // sections + rule: measure everything first, then pick the biggest layout that fits above the footer (no overlaps)
+ const linesOf=(t,maxW,maxL)=>{const words=String(t||'').trim().split(/\s+/).filter(Boolean),out=[];let line='';
+  for(const w of words){const test=line?line+' '+w:w;if(x.measureText(test).width>maxW&&line){out.push(line);line=w}else line=test}if(line)out.push(line);
+  if(out.length>maxL){const k=out.slice(0,maxL);let l=k[maxL-1];while(l&&x.measureText(l+'…').width>maxW)l=l.replace(/\s*\S+$/,'');k[maxL-1]=l.replace(/[,;:—–-]\s*$/,'')+'…';return k}return out};
+ const first=t=>{t=String(t||'').trim();const m=t.match(/^(.{20,}?[.!?])(\s|$)/);return m?m[1]:t};
+ const bottom=H-150,top=y;
+ const plan=(o)=>{let h=0;const S=[];x.font=`500 ${o.fs}px ${F}`;const lh=Math.round(o.fs*1.36);
+  const C=R.card||{},WW=Array.isArray(C.went_well)&&C.went_well.length?C.went_well:R.strengths,FN=Array.isArray(C.focus)&&C.focus.length?C.focus:R.focus_next_month,RU=C.rule||R.rule_to_try;
+  for(const [title,items,col,max] of [['What went well',WW,'#4ADE80',o.w],['Focus next month',FN,'#FBBF24',o.f]]){
+   if(!items||!items.length||!max)continue;const its=items.slice(0,max).map(t=>linesOf(o.short?first(t):t,W-210,o.ml));
+   S.push({title,col,its,lh});h+=46+its.reduce((s,l)=>s+l.length*lh+14,0)+18}
+  let rule=null;if(RU){x.font=`600 ${o.rfs}px ${F}`;const rl=linesOf(o.short?first(RU):RU,W-240,o.rml),rlh=Math.round(o.rfs*1.32);rule={rl,rlh,bh:78+rl.length*rlh};h+=rule.bh}
+  return {o,S,rule,h}};
+ // biggest first; first pass only accepts layouts where no sentence is cut short, second pass allows "…"
+ const tries=[{fs:31,rfs:32,w:2,f:3,ml:3,rml:3,short:0},{fs:31,rfs:32,w:2,f:3,ml:3,rml:4,short:1},{fs:29,rfs:30,w:2,f:3,ml:3,rml:4,short:1},
+  {fs:29,rfs:30,w:2,f:2,ml:3,rml:4,short:1},{fs:27,rfs:28,w:2,f:2,ml:3,rml:4,short:1},{fs:27,rfs:28,w:1,f:2,ml:3,rml:4,short:1},{fs:26,rfs:27,w:1,f:1,ml:3,rml:4,short:1},
+  {fs:27,rfs:28,w:2,f:2,ml:2,rml:3,short:1},{fs:26,rfs:27,w:1,f:1,ml:2,rml:2,short:1}];
+ const cut=P=>P.S.some(q=>q.its.some(l=>/…$/.test(l[l.length-1])))||(P.rule&&/…$/.test(P.rule.rl[P.rule.rl.length-1]));
+ let L=null;for(const t of tries){const P=plan(t);if(top+P.h<=bottom&&!cut(P)){L=P;break}}
+ if(!L)for(const t of tries){L=plan(t);if(top+L.h<=bottom)break}
+ for(const sct of L.S){x.fillStyle=sct.col;x.font=`700 26px ${F}`;x.fillText(sct.title.toUpperCase(),88,y);y+=46;x.font=`500 ${L.o.fs}px ${F}`;
+  for(const ls of sct.its){if(y+ls.length*sct.lh>bottom)break;x.fillStyle=sct.col;x.beginPath();x.arc(98,y-L.o.fs*.32,6,0,7);x.fill();x.fillStyle='rgba(255,255,255,.92)';
+   ls.forEach((l,i)=>x.fillText(l,122,y+i*sct.lh));y+=ls.length*sct.lh+14}y+=18}
+ if(L.rule&&y+L.rule.bh<=bottom+20){const {rl,rlh,bh}=L.rule,by=y;
   rr(88,by,W-176,bh,26);x.fillStyle='rgba(34,197,94,.13)';x.fill();x.strokeStyle='rgba(74,222,128,.5)';x.lineWidth=2;x.stroke();
-  x.fillStyle='#4ADE80';x.font=`700 24px ${F}`;x.fillText('RULE TO TRY NEXT MONTH',120,by+50);x.fillStyle='#fff';x.font=`600 32px ${F}`;wrap(R.rule_to_try,120,by+98,W-240,42,3)}
+  x.fillStyle='#4ADE80';x.font=`700 24px ${F}`;x.fillText('RULE TO TRY NEXT MONTH',120,by+46);x.fillStyle='#fff';x.font=`600 ${L.o.rfs}px ${F}`;rl.forEach((l,i)=>x.fillText(l,120,by+46+rlh+i*rlh))}
  // footer
  x.fillStyle='rgba(255,255,255,.45)';x.font=`500 24px ${F}`;x.fillText(location.hostname&&!/claude|usercontent|localhost|^$/.test(location.hostname)?location.hostname:'Second LookFx',88,H-92);
  x.textAlign='right';x.fillText('Education only — not financial advice',W-88,H-92);x.textAlign='left';
