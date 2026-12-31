@@ -47,6 +47,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dc-new{color:#C4B5FD;font-weight:700}.dc-done{color:#4ADE80;font-weight:700}
 #v-tracker .tkrep{margin-top:14px}
 .rp-cta{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.35)}
+.rp-ex{position:relative;flex:none;margin:0 auto;width:72px;aspect-ratio:1080/1350;border-radius:7px;transform:rotate(-4deg);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.rp-ex img{width:100%;height:100%;object-fit:cover;display:block;border-radius:7px;background:#0F1218}
+.rp-ex em{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%) rotate(4deg);font-style:normal;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#A78BFA;color:#1a1033;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.rp-cta.wait .rp-ex{opacity:.85}
+@media (max-width:640px){.rp-ex{margin:0 0 8px 4px}}
 .rp-cta b{display:block}.rp-cta span{display:block;color:var(--mute);font-size:14px;max-width:560px}.rp-cta .go{width:auto;padding:0 20px;margin:0}.rp-cta.wait{background:var(--panel2);border-color:var(--line)}.rp-cta.wait .go{opacity:.45;cursor:not-allowed;filter:grayscale(1)}
 .rp-busy{display:flex;gap:12px;align-items:center;padding:16px;border-radius:14px;background:var(--panel2)}.rp-busy b{display:block}.rp-busy span{color:var(--mute);font-size:14px}
 .rp-busy .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(167,139,250,.3);border-top-color:#A78BFA;animation:rpspin 1s linear infinite;flex:none}@keyframes rpspin{to{transform:rotate(360deg)}}
@@ -1901,7 +1906,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.53 · Share card layout</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.54 · Example card on report button</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2397,9 +2402,9 @@ async function renderReport(force){const el=$t('#tkRep');if(!el||repBusy)return;
  const ended=b.me<=ukToday(),lock=repLocked();
  if(saved&&saved.report){el.innerHTML=reportHTML(saved);repThumb(saved);return}
  el.innerHTML=ended?`<div class="rp-cta"><div><b>Monthly AI report</b><span>Analyses this month's trades, notes, checklist scores and screenshots, then gives you strengths, mistakes and a focus for next month.</span></div>
-   <button type="button" class="go" id="tkRepGo">${lock?'🔒 ':''}Generate monthly report${lock?' · Pro':''}</button></div>`
+   <span class="rp-ex" title="Example share card from a Pro monthly report"><img class="rp-exi" alt="Example monthly report share card"><em>Example</em></span><button type="button" class="go" id="tkRepGo">${lock?'🔒 ':''}Generate monthly report${lock?' · Pro':''}</button></div>`
   :`<div class="rp-cta wait"><div><b>Monthly AI report${lock?' · Pro':''}</b><span>Analyses this month's trades, notes, checklist scores and screenshots. Available from ${new Date(b.me+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'})}, the last day of the month.</span></div>
-   <button type="button" class="go" disabled aria-disabled="true">Generate monthly report</button></div>`}
+   <span class="rp-ex" title="Example share card from a Pro monthly report"><img class="rp-exi" alt="Example monthly report share card"><em>Example</em></span><button type="button" class="go" disabled aria-disabled="true">Generate monthly report</button></div>`;exampleThumb()}
 function toSmall(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>ok(b),'image/jpeg',.62)};im.onerror=()=>ok(null);im.src=src})}
 async function generateReport(btn){if(repLocked()){window.slProGate&&window.slProGate('report','Monthly AI reports are part of Pro.');return}
@@ -2446,7 +2451,7 @@ function repStats(){const b=monthBounds(),cl=mine().filter(t=>t.status!=='open'&
  return {n:cl.length,wins:w.length,wp:cl.length?Math.round(w.length/cl.length*100):0,R:cl.reduce((s,t)=>s+rOf(t),0),pct:cl.reduce((s,t)=>s+rOf(t)*(+t.risk||0),0)}}
 function logoImg(){return new Promise(ok=>{const sv=document.querySelector('.brand svg.logo');if(!sv)return ok(null);const c=sv.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width','112');c.setAttribute('height','112');
  const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(c.outerHTML)})}
-async function drawShareCard(doc,hide){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),R=doc.report||{},st=repStats(),F='Inter,system-ui,-apple-system,Segoe UI,sans-serif';
+async function drawShareCard(doc,hide){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),R=doc.report||{},st=doc.stats0||repStats(),F='Inter,system-ui,-apple-system,Segoe UI,sans-serif';
  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
  const wrap=(t,X,Y,maxW,lh,maxL)=>{const words=String(t||'').split(/\s+/);let line='',n=0;for(let i=0;i<words.length;i++){const test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>maxW&&line){if(n===maxL-1){while(x.measureText(line+'…').width>maxW)line=line.slice(0,-1);x.fillText(line+'…',X,Y+n*lh);return n+1}x.fillText(line,X,Y+n*lh);n++;line=words[i]}else line=test}if(line){x.fillText(line,X,Y+n*lh);n++}return n};
  // background
@@ -2495,6 +2500,13 @@ async function drawShareCard(doc,hide){const W=1080,H=1350,c=document.createElem
  return c}
 /* small preview of the share card inside the report, so people see what they'll be sharing */
 async function repThumb(doc){try{const cv=await drawShareCard(doc,false),im=$t('#tkRepThumb');if(!im)return;const t=document.createElement('canvas');t.width=216;t.height=270;t.getContext('2d').drawImage(cv,0,0,216,270);im.src=t.toDataURL('image/jpeg',.85)}catch(e){}}
+/* example card shown next to "Generate monthly report", so people can see what the report gives them */
+let exUrl='';
+async function exampleThumb(){const ims=document.querySelectorAll('#tkRep .rp-exi');if(!ims.length)return;
+ if(!exUrl){try{const cv=await drawShareCard({month:'Example month',mode:'live',stats0:{n:6,wins:4,wp:67,R:6,pct:9},report:{headline:'Patience paid off this month',
+  card:{went_well:['Stuck to 1:2 and let every trade play out','Best trades came when all timeframes agreed'],focus:['Plan the stop from the AOI before entering','Only trade when daily and 4H agree','Journal every trade the same day'],rule:'Wait for the 4H to shift structure before entering'}}},false);
+  const t=document.createElement('canvas');t.width=216;t.height=270;t.getContext('2d').drawImage(cv,0,0,216,270);exUrl=t.toDataURL('image/jpeg',.85)}catch(e){return}}
+ ims.forEach(im=>im.src=exUrl)}
 let shareDlg=null;
 async function openShare(){const k=$t('#tkRep').dataset.k;const doc=await repGet(k).catch(()=>null);if(!doc||!doc.report)return;
  if(!shareDlg){shareDlg=document.createElement('dialog');shareDlg.className='shdlg';shareDlg.innerHTML=`<div class="sh-in"><div class="sh-top"><b>Your share card</b><button type="button" class="lbtn" data-x>Close</button></div>
