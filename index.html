@@ -221,6 +221,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
    if(r.status===401){const c=window.prompt('This app needs an access code. Enter it to continue:');if(!c)throw {code:'not_granted',message:'Access code needed'};try{localStorage.setItem(ACC,c.trim())}catch(e){}continue;}
    if(r.status===402&&d.code==='pro'){window.slProGate&&window.slProGate('report',d.error);throw {code:'pro',message:d.error};}
    if(r.status===402&&d.code==='limit'){if(plan){plan.used=d.used;plan.limit=d.limit;}openAuth('account',d.error);throw {code:'error',message:d.error};}
+   if(r.status===504)throw {code:'error',message:'The review took too long and timed out. Try again — turning off “Mark up my chart” or using fewer screenshots makes it quicker.'};
    if(!r.ok)throw {code:r.status===429?'rate_limited':'error',message:d.error||('HTTP '+r.status)};
    if(d.allowance&&plan&&!plan.owner){plan.used=d.allowance.used;plan.limit=d.allowance.limit;plan.plan=d.allowance.plan;}
    if(opts.onText)try{opts.onText({text:d.text,delta:d.text})}catch(e){}

@@ -12,7 +12,7 @@
 
 import { getUser, planFor, usage, STRIPE_KEY } from './_lib.js';
 
-export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '4.5mb' } } };
+export const config = { maxDuration: 300, api: { bodyParser: { sizeLimit: '4.5mb' } } };
 
 const MAX_IMAGES = 4, REPORT_IMAGES = 10;
 const reports = new Map(); // monthly reports per user per day (soft cap)
