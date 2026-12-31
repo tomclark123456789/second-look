@@ -549,6 +549,7 @@ textarea{min-height:84px;resize:vertical}
 </div>
 <div class="rr"><label for="rrIn" class="muted">Planned risk : reward</label><b class="rrin">1 : <input type="number" id="rrIn" step="any" min="0" inputmode="decimal" placeholder="2" aria-label="Planned reward for 1 risk"></b></div>
 <label class="mk"><input type="checkbox" id="markup"><span><b>Mark up my chart</b><small>The AI draws the structure, areas of interest, pattern and levels on your screenshots. On potential entries it also suggests a stop loss and take profit. Leave off for the written analysis only.</small></span></label>
+<p class="small muted strat-line" id="stratLine"></p>
 <button class="go" id="go" type="submit">Analyse trade</button>
 <p class="muted small" id="aiNote" style="margin:10px 0 0">Screenshots are sent for this review only and are not saved. Only the written breakdown goes into your journal.</p>
 </form>
@@ -639,6 +640,21 @@ textarea{min-height:84px;resize:vertical}
 .tscore b{font-family:'Space Grotesk';font-size:28px}.tscore small{display:block;color:var(--mute);font-size:13px}
 .tscore.ok b{color:var(--good)}.tscore.no b{color:var(--bad)}
 .ttf-sub{text-transform:none;letter-spacing:0;font-weight:400;font-size:13px}
+.strat{margin-bottom:16px}.strat-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2,#4ADE80)}
+.strat h2{margin:2px 0 4px;font-size:22px}.strat #stratDesc{margin:0 0 12px;font-size:14px;max-width:760px}
+.strat-chips{display:flex;flex-wrap:wrap;gap:8px}
+.strat-chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.strat-chips button[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.strat-notes{margin-top:12px}.strat-notes summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:6px}
+.strat-notes textarea{width:100%;margin:6px 0 4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
+.strat-line{margin:10px 0 0}.strat-line a{color:inherit}
+.rsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--panel2)}
+.rsec-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.rsec-h input{flex:1;min-height:38px;background:transparent;border:1px dashed transparent;border-radius:8px;color:var(--ink);font:inherit;font-weight:800;font-size:13px;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px}
+.rsec-h input:hover,.rsec-h input:focus{border-color:var(--line);background:var(--bg)}
+.rsec-h button,.rsec .addin{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;cursor:pointer}
+.rsec .addin{margin-top:2px;color:var(--ink)}
+.rsec .rule input[type=text]::before{content:'•'}
 .ttf{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 0 6px}
 .trow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--panel2);margin-bottom:6px;min-height:52px;cursor:pointer}
 .trow input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}.trow .tt{flex:1}.trow .tw.gh{color:var(--good);font-weight:600}
@@ -849,6 +865,7 @@ textarea{min-height:84px;resize:vertical}
 #v-backtest .bthead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
 #v-backtest .bthead p{margin:6px 0 0}
 #v-backtest .btbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px}
+#v-backtest .btind-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--acc);color:#fff;font-size:11px;font-weight:800;margin-left:2px}
 #v-backtest .btsetp{position:fixed;z-index:2100;width:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
 #v-backtest .btsetp h4{margin:12px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}#v-backtest .btsetp h4:first-child{margin-top:0}
 #v-backtest .btsetp .row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
@@ -936,11 +953,8 @@ body.btfs-on{overflow:hidden}
  <button type="button" class="btb" id="btNext" title="Next candle (→)">Next ▶</button>
  <button type="button" class="btb" id="btPlay" aria-pressed="false">Play</button>
  <span class="sep" aria-hidden="true"></span>
- <button type="button" class="btb" id="btNoGap" aria-pressed="true" title="No gaps candles: each candle opens at the previous close">No gaps</button>
- <button type="button" class="btb" id="btStruct" aria-pressed="true" title="Mark HH / HL / LH / LL on this time frame (candle bodies)">HH/LL</button>
- <button type="button" class="btb" id="btSess" aria-pressed="true" title="Show the Sydney, Tokyo, London and New York sessions as bars along the bottom">Sessions</button>
- <button type="button" class="btb" id="btEma" aria-pressed="true" title="EMA on close (change it in Chart settings)"><span id="btEmaSw" style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#FF9800"></span><span id="btEmaLab">EMA 50</span></button>
- <button type="button" class="btb" id="btSet" aria-expanded="false" aria-controls="btSetP" title="Chart settings: EMA, candle colours, sessions">⚙ Chart settings</button>
+ <button type="button" class="btb" id="btInd" aria-expanded="false" aria-controls="btIndP" title="Indicators: no gaps, HH/LL, sessions, EMA, SMA, Bollinger Bands, RSI, ATR">📈 Indicators <span class="btind-n" id="btIndN">0</span> ▾</button>
+ <button type="button" class="btb" id="btSet" aria-expanded="false" aria-controls="btSetP" title="Chart settings: candle colours and which sessions to show">⚙ Chart settings</button>
  <select class="btb" id="btSpeed" aria-label="Play speed"><option value="900">Slow</option><option value="400" selected>Normal</option><option value="120">Fast</option></select>
  <button type="button" class="btb" id="btFs" aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="fsl">Full screen</span></button>
  <div class="btinfo" id="btInfo" aria-live="polite"><small>Press Random to start</small></div>
@@ -954,6 +968,7 @@ body.btfs-on{overflow:hidden}
   <button type="button" class="btb" data-tool="ellipse" aria-pressed="false" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="6"/></svg></button>
   <button type="button" class="btb" data-tool="line" aria-pressed="false" title="Trend line" aria-label="Trend line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg></button>
   <button type="button" class="btb" data-tool="hline" aria-pressed="false" title="Horizontal line" aria-label="Horizontal line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+  <button type="button" class="btb" data-tool="fib" aria-pressed="false" title="Fib retracement" aria-label="Fib retracement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 4h18M3 9h18M3 13.5h18M3 20h18" opacity=".9"/><path d="M5 20L19 4" stroke-dasharray="2 2.5"/></svg></button>
   <button type="button" class="btb" data-tool="path" aria-pressed="false" title="Path" aria-label="Path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 18l5-8 5 5 8-10"/></svg></button>
   <button type="button" class="btb" data-tool="text" aria-pressed="false" title="Text" aria-label="Text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M12 6v13"/></svg></button>
   <button type="button" class="btb" data-tool="measure" aria-pressed="false" title="Measure (pips)" aria-label="Measure in pips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2" stroke-linecap="round"/></svg></button>
@@ -964,6 +979,7 @@ body.btfs-on{overflow:hidden}
  <div class="btwrap" id="btWrap">
   <canvas id="btCv" aria-label="Replay chart" role="img"></canvas>
   <div class="btsetp" id="btSetP" role="dialog" aria-label="Chart settings" hidden></div>
+  <div class="btsetp" id="btIndP" role="dialog" aria-label="Indicators" hidden></div>
   <div class="btmsg" id="btMsg"><div><b>Ready when you are</b>Press <strong>🎲 Random</strong> to jump to a random moment on a random major pair.</div></div>
  </div>
 </div>
@@ -1004,6 +1020,14 @@ body.btfs-on{overflow:hidden}
 
 <section class="view wrap" id="v-checklist">
 <div class="intro"><div><h1>My checklist</h1><p class="muted" style="margin:6px 0 0">Tick off your confluences for up to 6 trades you're watching. The same checklist scores every AI review.</p></div></div>
+<div class="card strat" id="stratCard">
+ <div class="strat-top"><div><p class="strat-k">Your strategy</p><h2 id="stratName">Set &amp; forget</h2><p class="muted" id="stratDesc"></p></div></div>
+ <div class="strat-chips" id="stratChips" role="radiogroup" aria-label="Choose your strategy"></div>
+ <details class="strat-notes" id="stratNotesBox"><summary>Your extra rules for the AI <span class="muted">(optional)</span></summary>
+  <textarea id="stratNotes" rows="4" placeholder="• I only trade the New York open&#10;• Max 2 trades a day&#10;• I use the 200 EMA for direction"></textarea>
+  <small class="muted">The AI reads these alongside your checklist in every trade review and monthly report.</small></details>
+ <p class="small muted" style="margin:10px 0 0">Change any checklist item in <a href="#ruleEditor" id="stratEditLink">Edit your checklist</a> at the bottom — your edits are saved as your Custom strategy.</p>
+</div>
 <div class="card tcard">
 <div class="tslots" id="tslots" role="tablist" aria-label="Trade checklists"></div>
 <div class="thead"><label class="f">Currency pair<select id="tPair" aria-label="Currency pair for this trade"></select></label>
@@ -1012,21 +1036,21 @@ body.btfs-on{overflow:hidden}
 <div id="tlist"></div>
 
 </div>
-<h2 style="font-size:20px;margin:26px 0 12px">Checklist settings</h2>
+<h2 style="font-size:20px;margin:26px 0 12px" id="ruleEditor">Edit your checklist <span class="muted" style="font-size:14px;font-weight:500" id="ruleEditorFor"></span></h2>
 <div class="grid">
-<div class="card">
-<div class="rule muted small" style="font-weight:600"><span>Rule</span><span>Weight %</span><span style="text-align:center">Required</span><span></span></div>
+<div class="card" style="grid-column:1/-1">
+<div class="rule muted small rule-h" style="font-weight:600"><span>Rule</span><span>Weight %</span><span style="text-align:center">Required</span><span></span></div>
 <div id="rules"></div>
-<button class="btn2" id="addRule" type="button">+ Add rule</button>
+<button class="btn2" id="addRule" type="button">+ Add section</button>
 <div class="total"><span>Total available: <b id="wtot">0</b>% <span class="small muted">(a trade can score over 100%)</span></span>
 <label class="f" style="flex-direction:row;align-items:center;gap:8px">Minimum score to trade <input type="number" id="minScore" min="0" max="100" style="width:90px"></label></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="go" id="saveRules" type="button" style="width:auto;padding:0 24px;margin:0">Save checklist</button><button class="btn2 red" id="resetRules" type="button">Reset to default</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="go" id="saveRules" type="button" style="width:auto;padding:0 24px;margin:0">Save checklist</button><button class="btn2 red" id="resetRules" type="button">Reset checklist</button></div>
 <p class="small muted" id="ruleMsg"></p>
 </div>
-<div class="card"><h2 style="font-size:20px;margin-bottom:8px">How scoring works</h2>
-<p class="muted" style="margin:0 0 10px">For each confluence the review decides: met, not met, or can't tell from the screenshots. Your score is the total % of the ones that are met — the weights add up to more than 100%, so a trade that ticks almost everything can go over 100%. Tick Required on any rule that must be met — if a required rule is missing, the trade is flagged whatever the score.</p>
-<p class="muted" style="margin:0 0 10px">The defaults are a top-down checklist: trend, area of interest and a pattern on the Weekly, Daily and 4 hour, plus the EMA as support/resistance on the Daily and 4H, a candlestick pattern on the 4H, and a candlestick pattern and break / continuation pattern on the 15 or 30 minute chart for the entry. The continuation / reversal pattern line is either or — a head and shoulders (reversal) or a break and re-test (continuation) both count. The 15/30 min entry check uses the same two options. The weights are a starting point — change them to match your version.</p>
-<p class="muted" style="margin:0">Upload Weekly, Daily and 4H screenshots for the best review — rules for a timeframe you don’t upload will show as unclear.</p></div>
+<div class="card" style="grid-column:1/-1"><h2 style="font-size:20px;margin-bottom:8px">How scoring works</h2>
+<p class="muted" style="margin:0 0 10px">For each rule the AI review decides: met, not met, or can't tell from the screenshots. Your score is the total % of the rules that are met — weights can add up to more than 100%, so a trade that ticks almost everything can go over 100%. Tick Required on any rule that must be met — if a required rule is missing, the trade is flagged whatever the score.</p>
+<p class="muted" style="margin:0 0 10px">Each strategy above starts with its own checklist. Change anything — rename a section, add or remove rules, change weights — and it becomes your Custom strategy, while the preset stays as it was so you can switch back.</p>
+<p class="muted" style="margin:0">Upload a screenshot of each timeframe your rules mention for the best review — rules for a timeframe you don’t upload will show as unclear.</div>
 </div>
 </section>
 <style>
@@ -1944,7 +1968,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.58 · Settings tweaks</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.60 · Strategies, indicators and Fib</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -1971,6 +1995,52 @@ const DEFAULT_RULES=[
  {id:'x-rr',tf:'Extra confluence',t:'Minimum 1:2 risk to reward, with no area of interest in the way of the take profit',w:5},
  {id:'x-session',tf:'Extra confluence',t:'Good session time — London 8:00–10:30 or New York 13:30–16:00 (UK time)',w:5}];
 const wTxt=r=>r.extra?'Good to have':(+r.w||0)+'%';
+/* ---------- strategies: each preset is a checklist + a description the AI reviews against ---------- */
+const R_=(p,sec,list)=>list.map(([t,w,req],i)=>({id:p+'-'+sec.replace(/\W+/g,'').toLowerCase().slice(0,6)+i,tf:sec,t,w,req:!!req}));
+const STRATS={
+ fx:{name:'Set & forget',short:'Top-down price action: Weekly, Daily and 4H trend, areas of interest and patterns, a 15/30 min structure shift to enter, 1:2 minimum, then hands off.',
+  ai:'a top-down "set and forget" price-action method (FxAlexG style): weekly/daily/4H trend and areas of interest, break-and-retest or head-and-shoulders patterns, waiting for the 15/30 min to shift structure before entering, 1:2 minimum risk to reward, then leaving the trade alone until TP or SL',
+  gloss:'AOI = area of interest, EMA = 50 EMA, SOS = shift of structure on the entry timeframe; a rule with "OR" is met if either pattern is present — say which one in the note; market structure and areas of interest are judged on candle bodies, not wicks',
+  min:80,rules:DEFAULT_RULES},
+ ict:{name:'ICT / Smart money',short:'Higher-timeframe bias, premium and discount, a liquidity sweep and market structure shift, entry at a fair value gap or order block inside the killzones.',
+  ai:'ICT / smart money concepts: higher-timeframe bias from market structure, buying in discount and selling in premium, targeting a clear draw on liquidity, entering only after a liquidity sweep and a market structure shift with displacement, using fair value gaps and order blocks, during the London or New York killzones',
+  gloss:'FVG = fair value gap, OB = order block, MSS/CHoCH = market structure shift, BOS = break of structure, killzone = London or New York open window',min:70,rules:[
+  ...R_('ict','Higher timeframe (Daily / 4H)',[['Clear bias from market structure (bullish or bearish)',10,1],['Price in discount for longs / premium for shorts',10],['Clear draw on liquidity as the target (old high/low, equal highs/lows)',10]]),
+  ...R_('ict','Setup (15m / 5m)',[['Liquidity sweep of a key high or low',15],['Market structure shift (CHoCH / BOS) with displacement',15,1],['Entry at a fair value gap or order block from the displacement',15]]),
+  ...R_('ict','Timing & risk',[['Inside the London or New York killzone',10],['Stop beyond the swept high or low',5],['Minimum 1:2 risk to reward to the draw on liquidity',10]])]},
+ sd:{name:'Supply & demand',short:'Fresh, untested zones with a strong move away, in line with the trend, entering on the first return with confirmation and room to the next zone.',
+  ai:'supply and demand trading: fresh, untested zones with a strong departure, aligned with the higher-timeframe trend, entering on the first return to the zone with a confirmation candle or lower-timeframe break, with room before the opposing zone',
+  gloss:'a fresh zone has not been revisited since price left it; departure = the strength of the move away from the zone',min:70,rules:[
+  ...R_('sd','Zone (Daily / 4H)',[['Fresh, untested supply or demand zone',15,1],['Strong, fast move away from the zone (big candles)',15],['Zone is in line with the higher-timeframe trend',10],['First return of price to the zone',10]]),
+  ...R_('sd','Entry (1H / 15m)',[['Rejection or engulfing candle at the zone',15],['Lower-timeframe break of structure in the trade direction',10]]),
+  ...R_('sd','Risk',[['Stop just beyond the zone',5],['No opposing zone before the target',10],['Minimum 1:2 risk to reward',10]])]},
+ trend:{name:'Trend + EMA',short:'Trade with the trend shown by the moving averages, entering on pullbacks to the EMA with a rejection candle.',
+  ai:'trend following with moving averages: trading in the direction of the trend shown by price above or below a sloping EMA, entering on pullbacks to the EMA or a key level with a rejection candle, avoiding overextended moves',
+  gloss:'EMA = exponential moving average (use the one visible on the chart); a pullback is a move back towards the EMA against the trend',min:70,rules:[
+  ...R_('trend','Trend (4H / 1H)',[['Price above the EMA for longs / below for shorts',15,1],['EMA sloping in the trade direction',10],['Higher highs and lows (or lower lows and highs)',15]]),
+  ...R_('trend','Entry',[['Pullback into the EMA or a key level',15],['Rejection candle (pin bar or engulfing) off the EMA',15],['Momentum not overextended against the trade (e.g. RSI)',10]]),
+  ...R_('trend','Risk',[['Stop beyond the pullback swing',10],['Minimum 1:2 risk to reward',10]])]},
+ breakout:{name:'Breakout',short:'Clear ranges and key levels, a strong close through the level in an active session, ideally a retest before entering.',
+  ai:'breakout trading: clear ranges, consolidations or key levels, a decisive break with a strong candle close during an active session, ideally a retest of the broken level holding before entry',
+  gloss:'range = sideways price between clear highs and lows; retest = price coming back to the broken level',min:70,rules:[
+  ...R_('bo','Setup',[['Clear range, consolidation or key level',15],['Level touched several times (well respected)',10],['Price tightening before the break',10]]),
+  ...R_('bo','Break',[['Strong candle closes through the level',15,1],['Break happens in an active session (London / New York)',10],['Retest of the broken level holds',15]]),
+  ...R_('bo','Risk',[['Stop back inside the range',10],['Room to the next level for the target',5],['Minimum 1:2 risk to reward',10]])]},
+ scalp:{name:'Scalping',short:'1 to 5 minute entries with the 15m / 1H bias at key levels, in the busiest hours, with tight stops and no news.',
+  ai:'short-term scalping on the 1–5 minute charts: trading with the 15m/1H bias at key levels during the busiest hours, with a clear entry trigger, tight stops and quick targets, avoiding high-impact news and wide spreads',
+  gloss:'trigger = the specific entry signal on the 1m/5m chart; bias = the direction on the 15m/1H',min:70,rules:[
+  ...R_('sc','Bias (1H / 15m)',[['15m / 1H bias agrees with the trade',15],['At a key level (session high/low, round number, EMA)',15]]),
+  ...R_('sc','Trigger (5m / 1m)',[['Clear entry trigger (break and retest, engulfing, structure break)',20,1],['Momentum in the trade direction',10]]),
+  ...R_('sc','Conditions',[['High-volume session (London / New York)',10],['No high-impact news in the next 30 minutes',10],['Spread is low',5]]),
+  ...R_('sc','Risk',[['Tight stop beyond the trigger candle or swing',5],['At least 1:1.5 risk to reward',10]])]}};
+let stratId='fx',custom=null,stratNotes='';
+const cloneRules=rs=>rs.map(r=>({...r,choice:r.choice?[...r.choice]:undefined}));
+const stratName=()=>stratId==='custom'?(custom?.name||'Custom'):STRATS[stratId].name;
+// what the AI is told about the trader's method (reviews + monthly report)
+window.slStrategyText=()=>{const base=stratId==='custom'?`their own custom strategy ("${custom?.name||'Custom'}") — judge it only against their checklist and notes below, not any other method`:STRATS[stratId].ai;
+ return base+(stratNotes.trim()?`. Their own extra rules and notes: ${stratNotes.trim().replace(/\s*\n\s*/g,' ')}`:'')};
+window.slStrategyName=()=>stratName();
+
 const MODES={entry:'Potential entry',live:'Live trade',closed:'Closed trade'};
 let mode='entry', imgs=[], rules=DEFAULT_RULES.map(r=>({...r})), minScore=80, reviews=[], db=null, uid=null, sample=null, busy=false;
 
@@ -2021,13 +2091,14 @@ function buildPrompt(){const r=rr();
  live:'Describe how the trade is developing, the key levels ahead, and what to watch. Do not tell them to hold or close.',
  closed:'Explain what went right and wrong and the single lesson to carry into the next trade.'}[mode];
  return `You are an experienced forex and crypto trading coach reviewing a trader's own chart screenshots for education. ${focus}
+The trader's strategy: ${slStrategyText()}.
 Never give buy/sell signals or financial advice; describe what the chart shows against their rules. Read prices only from the screenshots and the details given. If the images are unclear, say so and lower confidence.
 
 TRADE DETAILS
 ${ctx.join('\n')}
 
-THE TRADER'S CHECKLIST (judge each rule in this order; rules name a timeframe — if no screenshot shows that timeframe, answer "unclear"; AOI = area of interest, EMA = 50 EMA, SOS = shift of structure on the entry timeframe; a rule with "OR" is met if either pattern is present — say which one in the note; market structure and areas of interest are judged on candle bodies, not wicks)
-${rules.map((x,i)=>`${i+1}. ${x.t}`).join('\n')}
+THE TRADER'S CHECKLIST (judge each rule in this order; if a rule names a timeframe and no screenshot shows that timeframe, answer "unclear"; ${stratId==='custom'?'judge each rule exactly as the trader wrote it':STRATS[stratId].gloss})
+${rules.map((x,i)=>`${i+1}. ${x.tf&&!/^(Weekly|Daily|4H|4 hour|15\/30 min|Extra|Round|Minimum|Good session)/i.test(x.t)?x.tf+': ':''}${x.t}`).join('\n')}
 
 Return ONLY a JSON object, no other text:
 {"headline": "one sentence under 14 words",
@@ -2160,22 +2231,62 @@ $('#patBtn').addEventListener('click',async()=>{const card=$('#patCard'),o=$('#p
  catch(e){o.textContent=e?.code==='rate_limited'?'Too many requests — try again in a minute.':'Couldn’t analyse your journal right now.'+(e?.message?' ('+e.message+')':'')}});
 
 /* checklist editor */
-function drawRules(){$('#rules').innerHTML=rules.map((r,i)=>`<div class="rule"><input type="text" data-i="${i}" data-k="t" value="${esc(r.t)}" aria-label="Rule ${i+1}"><input type="number" data-i="${i}" data-k="w" value="${+r.w||0}" min="0" max="100" aria-label="Weight for rule ${i+1}"><label><input type="checkbox" data-i="${i}" data-k="req" ${r.req?'checked':''} aria-label="Rule ${i+1} is required"></label><button type="button" data-del="${i}" aria-label="Remove rule ${i+1}">×</button></div>`).join('');
- $('#wtot').textContent=rules.reduce((a,r)=>a+(+r.w||0),0);$('#minScore').value=minScore}
-$('#rules').addEventListener('input',e=>{const t=e.target;if(t.dataset.k==='t')rules[+t.dataset.i].t=t.value;if(t.dataset.k==='req')rules[+t.dataset.i].req=t.checked;if(t.dataset.k==='w'){rules[+t.dataset.i].w=+t.value||0;$('#wtot').textContent=rules.reduce((a,r)=>a+(+r.w||0),0)}});
-$('#rules').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;rules.splice(+b.dataset.del,1);drawRules()});
-$('#addRule').addEventListener('click',()=>{rules.push({id:'c'+Date.now().toString(36),t:'',w:0});drawRules();$$('#rules input[data-k=t]').pop().focus()});
-$('#resetRules').addEventListener('click',()=>{rules=DEFAULT_RULES.map(r=>({...r}));minScore=80;drawRules();drawTrades();$('#ruleMsg').textContent='Reset — press Save to keep it.'});
+/* ---------- checklist editor: sections with bullet rules ---------- */
+const secOf=r=>r.tf||'My rules';
+function drawRules(){const groups=[];rules.forEach((r,i)=>{const g=secOf(r);let G=groups.find(x=>x.n===g);if(!G)groups.push(G={n:g,items:[]});G.items.push(i)});
+ $('#rules').innerHTML=groups.map((G,gi)=>`<div class="rsec" data-g="${gi}"><div class="rsec-h"><input type="text" value="${esc(G.n)}" data-sec="${esc(G.n)}" aria-label="Section name"><button type="button" data-delsec="${esc(G.n)}">Delete section</button></div>`
+  +G.items.map(i=>{const r=rules[i];return `<div class="rule"><input type="text" data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="Write a rule, e.g. Price at a key level" aria-label="Rule ${i+1}"><input type="number" data-i="${i}" data-k="w" value="${+r.w||0}" min="0" max="100" aria-label="Weight for rule ${i+1}"><label><input type="checkbox" data-i="${i}" data-k="req" ${r.req?'checked':''} aria-label="Rule ${i+1} is required"></label><button type="button" data-del="${i}" aria-label="Remove rule ${i+1}">×</button></div>`}).join('')
+  +`<button type="button" class="addin" data-addin="${esc(G.n)}">+ Add rule</button></div>`).join('')||'<p class="muted small">No rules yet — add a section to start.</p>';
+ $('#wtot').textContent=rules.reduce((a,r)=>a+(+r.w||0),0);$('#minScore').value=minScore;$('#ruleEditorFor').textContent='· '+stratName()}
+// any edit turns the checklist into your Custom strategy (the preset stays unchanged to switch back to)
+function toCustom(){if(stratId!=='custom'){custom={name:'My '+STRATS[stratId].name,rules,minScore};stratId='custom';drawStrat();$('#ruleMsg').textContent='Saved as your Custom strategy — press Save checklist to keep it.'}else{custom={...(custom||{name:'Custom'}),rules,minScore}}}
+$('#rules').addEventListener('input',e=>{const t=e.target;if(t.dataset.sec!==undefined)return;toCustom();if(t.dataset.k==='t')rules[+t.dataset.i].t=t.value;if(t.dataset.k==='req')rules[+t.dataset.i].req=t.checked;if(t.dataset.k==='w'){rules[+t.dataset.i].w=+t.value||0;$('#wtot').textContent=rules.reduce((a,r)=>a+(+r.w||0),0)}drawTrades()});
+$('#rules').addEventListener('change',e=>{const t=e.target;if(t.dataset.sec===undefined)return;const old=t.dataset.sec,nw=t.value.trim()||'My rules';if(nw===old)return;toCustom();rules.forEach(r=>{if(secOf(r)===old)r.tf=nw});drawRules();drawTrades()});
+$('#rules').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),ds=e.target.closest('[data-delsec]'),ad=e.target.closest('[data-addin]');
+ if(d){toCustom();rules.splice(+d.dataset.del,1);drawRules();drawTrades()}
+ else if(ds){const n=ds.dataset.delsec;if(!confirm(`Delete the "${n}" section and its rules?`))return;toCustom();rules=rules.filter(r=>secOf(r)!==n);custom.rules=rules;drawRules();drawTrades()}
+ else if(ad){toCustom();const n=ad.dataset.addin;let last=-1;rules.forEach((r,i)=>{if(secOf(r)===n)last=i});rules.splice(last+1,0,{id:'c'+Date.now().toString(36),tf:n,t:'',w:5});drawRules();drawTrades();$(`#rules input[data-i="${last+1}"][data-k=t]`)?.focus()}});
+$('#addRule').addEventListener('click',()=>{toCustom();let n='New section',k=2;while(rules.some(r=>secOf(r)===n))n='New section '+(k++);rules.push({id:'c'+Date.now().toString(36),tf:n,t:'',w:5});drawRules();drawTrades();const secs=$$('#rules .rsec-h input');secs[secs.length-1]?.select()});
+$('#resetRules').addEventListener('click',()=>{if(stratId==='custom'){if(!confirm('Clear your custom checklist and go back to Set & forget?'))return;custom=null;setStrategy('fx');$('#ruleMsg').textContent='Back to Set & forget.';return}
+ rules=cloneRules(STRATS[stratId].rules);minScore=STRATS[stratId].min;drawRules();drawTrades();saveStrat();$('#ruleMsg').textContent='Reset to the '+STRATS[stratId].name+' checklist.'});
+/* ---------- strategy picker ---------- */
+function drawStrat(){const ids=[...Object.keys(STRATS),'custom'];
+ $('#stratChips').innerHTML=ids.map(k=>`<button type="button" role="radio" data-st="${k}" aria-checked="${k===stratId}">${k==='custom'?'✏️ Custom':esc(STRATS[k].name)}</button>`).join('');
+ $('#stratName').textContent=stratName();
+ $('#stratDesc').textContent=stratId==='custom'?'Your own rules. Edit the checklist at the bottom — add sections and bullet-point rules, set weights and mark the must-haves as Required.':STRATS[stratId].short;
+ const n=$('#stratNotes');if(n&&document.activeElement!==n)n.value=stratNotes;if(stratNotes.trim())$('#stratNotesBox').open=true;
+ const l=$('#stratLine');if(l)l.innerHTML=(stratId==='custom'?`Reviewing against <b>${esc(stratName())}</b>`:`Reviewing against your <b>${esc(stratName())}</b> checklist`)+` · <a href="#checklist">Change strategy</a>`;
+ $('#ruleEditorFor').textContent='· '+stratName()}
+function setStrategy(id){if(id==='custom'){if(!custom)custom={name:'My checklist',rules:cloneRules(rules),minScore};rules=custom.rules;minScore=custom.minScore??minScore}
+ else{rules=cloneRules(STRATS[id].rules);minScore=STRATS[id].min}
+ stratId=id;drawStrat();drawRules();drawTrades();saveStrat()}
+$('#stratChips').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b||b.dataset.st===stratId)return;setStrategy(b.dataset.st);$('#ruleMsg').textContent=''});
+{const n=$('#stratNotes');
+ n.addEventListener('focus',()=>{if(!n.value.trim())n.value='• '});
+ n.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const a=n.selectionStart,b=n.selectionEnd;n.setRangeText('\n• ',a,b,'end');n.dispatchEvent(new Event('input'))}});
+ n.addEventListener('input',()=>{stratNotes=/^\s*•?\s*$/.test(n.value)?'':n.value});n.addEventListener('blur',()=>{if(/^\s*•?\s*$/.test(n.value))n.value='';stratNotes=n.value;saveStrat()})}
+$('#stratEditLink').addEventListener('click',e=>{e.preventDefault();document.getElementById('ruleEditor').scrollIntoView({behavior:'smooth',block:'start'})});
+// saved on this device always, and to the account when signed in
+const stratDoc=()=>({v:16,rules:JSON.parse(JSON.stringify(rules)),minScore,strat:stratId,notes:stratNotes,custom:custom?JSON.parse(JSON.stringify({...custom,rules:stratId==='custom'?rules:custom.rules})):null});
+function saveStrat(){const d=stratDoc();try{localStorage.setItem('sl-checklist',JSON.stringify(d))}catch(e){}if(db&&uid)db.collection('data/users/'+uid).doc('checklist').set(d).catch(()=>{})}
+const cleanRule=(r,i)=>({id:String(r.id||('c'+i)),tf:r.tf?String(r.tf):undefined,choice:Array.isArray(r.choice)?r.choice.map(String):undefined,t:String(r.t||''),w:+r.w||0,req:!!r.req,extra:r.extra?true:undefined,note:r.note?String(r.note):undefined});
+function loadStratDoc(d){if(!d||d.v!==16)return false;if(Array.isArray(d.rules)&&d.rules.length)rules=d.rules.map(cleanRule);if(typeof d.minScore==='number')minScore=d.minScore;
+ stratId=d.strat&&(STRATS[d.strat]||d.strat==='custom')?d.strat:'fx';stratNotes=typeof d.notes==='string'?d.notes:'';
+ custom=d.custom&&Array.isArray(d.custom.rules)?{name:String(d.custom.name||'Custom'),minScore:+d.custom.minScore||minScore,rules:d.custom.rules.map(cleanRule)}:null;
+ if(stratId==='custom'){if(!custom)custom={name:'My checklist',rules,minScore};custom.rules=rules}
+ drawStrat();drawRules();drawTrades();return true}
 $('#minScore').addEventListener('input',e=>{minScore=Math.max(0,Math.min(100,+e.target.value||0))});
-$('#saveRules').addEventListener('click',async()=>{rules=rules.filter(r=>r.t.trim());drawRules();drawTrades();const tot=rules.reduce((a,r)=>a+(+r.w||0),0);
- if(!db||!uid){$('#ruleMsg').textContent='Using this checklist for this visit. It will be kept in this browser.';return}
- try{await db.collection('data/users/'+uid).doc('checklist').set({v:16,rules:JSON.parse(JSON.stringify(rules)),minScore});$('#ruleMsg').textContent='Saved.'}
+$('#saveRules').addEventListener('click',async()=>{rules=rules.filter(r=>r.t.trim());if(stratId==='custom'&&custom)custom.rules=rules;drawRules();drawTrades();const tot=rules.reduce((a,r)=>a+(+r.w||0),0);
+ try{localStorage.setItem('sl-checklist',JSON.stringify(stratDoc()))}catch(e){}
+ if(!db||!uid){$('#ruleMsg').textContent='Saved on this device. Sign in to keep it on your account too.';return}
+ try{await db.collection('data/users/'+uid).doc('checklist').set(stratDoc());$('#ruleMsg').textContent='Saved.'}
  catch(e){$('#ruleMsg').textContent='Couldn’t save right now.'}});
-drawRules();drawJournal();
+drawStrat();drawRules();drawJournal();
 /* ---- trade checklists (3 slots) ---- */
 const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f),FREE_SLOTS=2,MAIN7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
 const TK='sl-trades-v1',NSLOT=6;const padSlots=a=>{const o=a.slice(0,NSLOT).map(x=>({pair:String(x&&x.pair||'EURUSD'),ticks:x&&x.ticks&&typeof x.ticks==='object'?x.ticks:{}}));while(o.length<NSLOT)o.push({pair:'EURUSD',ticks:{}});return o;};let slots=padSlots([]),slot=0;
 try{const v=JSON.parse(localStorage.getItem(TK)||'null');if(v&&Array.isArray(v.slots)&&v.slots.length){slots=padSlots(v.slots);slot=Math.min(NSLOT-1,Math.max(0,+v.slot||0))}}catch(e){}
+try{loadStratDoc(JSON.parse(localStorage.getItem('sl-checklist')||'null'))}catch(e){}   // strategy + checklist saved on this device
 const TPAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 {const M7=TPAIRS.slice(0,7),o=p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`;
  $('#tPair').innerHTML=`<optgroup label="Major 7">${M7.map(o).join('')}</optgroup><optgroup label="Other pairs">${TPAIRS.slice(7).map(o).join('')}</optgroup>`;}
@@ -2259,7 +2370,7 @@ const sampleP=(async()=>{try{return await claude.use('sample')}catch(e){return n
  if(!sample)$('#aiNote').textContent='AI review isn’t available right now.'})();
 (async()=>{try{db=await claude.use('db');const user=await claude.use('user');if(db&&user)uid=await user.id()}catch(e){db=null}
  if(!db||!uid)return;
- try{const s=await db.collection('data/users/'+uid).doc('checklist').get();if(s.exists){const d=s.data();if(d.v===16&&Array.isArray(d.rules)&&d.rules.length)rules=d.rules.map((r,i)=>({id:String(r.id||('c'+i)),tf:r.tf?String(r.tf):undefined,choice:Array.isArray(r.choice)?r.choice.map(String):undefined,t:String(r.t||''),w:+r.w||0,req:!!r.req,extra:r.extra?true:undefined,note:r.note?String(r.note):undefined}));if(typeof d.minScore==='number')minScore=d.minScore;drawRules();drawTrades()}}catch(e){}
+ try{const s=await db.collection('data/users/'+uid).doc('checklist').get();if(s.exists)loadStratDoc(s.data());else saveStrat()}catch(e){}
  try{const s=await db.collection('data/users/'+uid).doc('trades').get();if(s.exists){const d=s.data();if(Array.isArray(d.slots)&&d.slots.length){slots=padSlots(d.slots);drawTrades()}}}catch(e){}
  const t=setTimeout(()=>{if(!reviews.length)$('#jl').insertAdjacentHTML('afterbegin','<p class="muted small">Still loading your journal…</p>')},10000);
  col().orderBy('created','desc').limit(200).onSnapshot(snap=>{clearTimeout(t);const local=reviews.filter(r=>String(r.id).startsWith('local'));
@@ -2458,7 +2569,7 @@ async function generateReport(btn){if(repLocked()){window.slProGate&&window.slPr
   const line=(t,i)=>[`Trade ${i+1}: ${pairLabel(t.pair)} ${t.dir==='buy'?'BUY':'SELL'} · entered ${t.entry}${t.status!=='open'?` · closed ${t.close} · ${t.status==='win'?'hit TP':'hit SL'} (${fmt(rOf(t))}R)`:' · still running'} · planned R:R ${rrText(t)} · account risk ${t.risk||'?'}%${t.cl!=null&&t.cl!==''?` · checklist score at entry ${t.cl}%`:''}${t.setup?` · setup: ${t.setup}`:''}`,
    t.notes?`  Pros before entry:\n${t.notes}`:'',t.ncon?`  Cons before entry:\n${t.ncon}`:'',t.signal?`  Entry signal:\n${t.signal}`:'',t.post?`  Pros after close:\n${t.post}`:'',t.pcon?`  Cons after close:\n${t.pcon}`:''].filter(Boolean).join('\n');
   const review=cleanNotes(revTa.value||'');
-  const prompt=`You are a supportive but honest forex trading coach. The trader uses a top-down "set and forget" price-action method (FxAlexG style): weekly/daily/4H trend and areas of interest, break-and-retest or head-and-shoulders patterns, waiting for the 15/30 min to shift structure before entering, 1:2 minimum risk to reward, then leaving the trade alone until TP or SL.
+  const prompt=`You are a supportive but honest forex trading coach. The trader's strategy: ${window.slStrategyText?slStrategyText():'their own checklist-based method'}.
 
 Write their ${b.name} ${btMode?'BACKTESTING':'LIVE trading'} report using ONLY the data below. Be specific — refer to actual trades, pairs, dates and their own words. Plain UK English, short sentences. Education only: never tell them to buy or sell anything.
 
@@ -2652,7 +2763,7 @@ const LOWTF=['M1','M5'];   // short windows: positions only use them while they 
 let UP='#2962FF',DN='#F23645',WICK='#131722';const GRID='rgba(42,46,57,.06)',AX='#131722',YEL='#2962FF',BG='#FFFFFF';
 const cv=$b('#btCv'),wrap=$b('#btWrap'),ctx=cv.getContext('2d');
 let S={pair:null,T:0,cursor:0,tf:'H4',data:{},loading:{},demo:false,ready:false};
-let view={sp:8,off:8,auto:true,mid:0,rng:1};const OPT0={nogap:true,ema:true,st:true,sess:true,emaN:50,emaC:'#FF9800',ema2:false,ema2N:21,ema2C:'#00BCD4',up:'#2962FF',dn:'#F23645',wick:'#131722',syd:true,tok:true,lon:true,ny:true};
+let view={sp:8,off:8,auto:true,mid:0,rng:1};const OPT0={nogap:true,ema:true,st:true,sess:true,emaN:50,emaC:'#FF9800',ema2:false,ema2N:21,ema2C:'#00BCD4',sma:false,smaN:200,smaC:'#E91E63',bb:false,bbN:20,bbK:2,rsi:false,rsiN:14,atr:false,atrN:14,up:'#2962FF',dn:'#F23645',wick:'#131722',syd:true,tok:true,lon:true,ny:true};
 let opt={...OPT0};try{const o=JSON.parse(localStorage.getItem('bt-opts')||'{}');Object.keys(OPT0).forEach(k=>{if(typeof o[k]===typeof OPT0[k])opt[k]=o[k]})}catch(e){}
 const applyCols=()=>{UP=opt.up;DN=opt.dn;WICK=opt.wick};applyCols();
 const lumOf=h=>{const n=parseInt(h.slice(1),16);return ((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
@@ -2666,6 +2777,8 @@ function undo(){if(!undoStack.length)return;const cur=new Map(draws.map(d=>[d.id
  sel=null;pend=null;updDel();updUndo();drawResults();render()}
 let draws=[],sel=null,tool='cursor',drag=null,pend=null,hover=null,playT=null,uid=1,W=0,H=0,dpr=1;
 const pipOf=p=>/JPY/.test(p)?0.01:0.0001;
+// fib retracement levels: 1 at the first click, 0 at the second (drag from swing low to swing high, or high to low)
+const FIBS=[[0,'#787B86'],[.236,'#F23645'],[.382,'#FF9800'],[.5,'#4CAF50'],[.618,'#089981'],[.786,'#00BCD4'],[1,'#787B86']];
 const dp=p=>/JPY/.test(p)?3:5;
 const fmtP=v=>S.pair?v.toFixed(dp(S.pair)):v.toFixed(5);
 const pl=p=>p?p.slice(0,3)+'/'+p.slice(3):'';
@@ -2721,7 +2834,8 @@ function revealed(tf){
 /* ----- geometry ----- */
 const AXW=70,AXH=24;
 let R=[],pr={lo:0,hi:1};
-const plotW=()=>W-AXW,plotH=()=>H-AXH;
+const paneN=()=>(opt.rsi?1:0)+(opt.atr?1:0),paneH=()=>paneN()?Math.round(Math.min(120,Math.max(70,H*.17))):0;
+const plotW=()=>W-AXW,plotH=()=>H-AXH-paneN()*paneH();
 const xOfI=i=>plotW()-(R.length-1-i+view.off+.5)*view.sp;
 const iOfX=x=>R.length-1+view.off+.5-(plotW()-x)/view.sp;
 const yOfP=p=>plotH()*(1-(p-pr.lo)/(pr.hi-pr.lo));
@@ -2815,6 +2929,25 @@ function drawSessions(a,b){if(!['M1','M5','M15','M30','H1','H2','H4'].includes(S
    if(x1-x0>tw+10){let row=0;while(used.some(u=>u.r===row&&lx<u.b&&lx+tw+6>u.a)&&row<2)row++;if(row<2){used.push({r:row,a:lx,b:lx+tw+6});ctx.fillStyle=s[2];ctx.fillText(s[1],lx,ly-row*12)}}
    i=j+1}})}
 /* ----- render ----- */
+/* ---------- indicators (only candles up to the replay point are used) ---------- */
+const IND={
+ sma(R,n){const o=new Array(R.length).fill(null);let s=0;for(let i=0;i<R.length;i++){s+=R[i].c;if(i>=n)s-=R[i-n].c;if(i>=n-1)o[i]=s/n}return o},
+ bb(R,n,k){const m=IND.sma(R,n),u=m.slice(),l=m.slice();for(let i=n-1;i<R.length;i++){let v=0;for(let j=i-n+1;j<=i;j++)v+=(R[j].c-m[i])**2;const sd=Math.sqrt(v/n);u[i]=m[i]+k*sd;l[i]=m[i]-k*sd}return {m,u,l}},
+ rsi(R,n){const o=new Array(R.length).fill(null);let g=0,L=0;for(let i=1;i<R.length;i++){const d=R[i].c-R[i-1].c,up=Math.max(d,0),dn=Math.max(-d,0);
+  if(i<=n){g+=up;L+=dn;if(i===n){g/=n;L/=n;o[i]=L===0?100:100-100/(1+g/L)}}else{g=(g*(n-1)+up)/n;L=(L*(n-1)+dn)/n;o[i]=L===0?100:100-100/(1+g/L)}}return o},
+ atr(R,n){const o=new Array(R.length).fill(null);let a=0;for(let i=1;i<R.length;i++){const tr=Math.max(R[i].h-R[i].l,Math.abs(R[i].h-R[i-1].c),Math.abs(R[i].l-R[i-1].c));
+  if(i<=n){a+=tr;if(i===n){a/=n;o[i]=a}}else{a=(a*(n-1)+tr)/n;o[i]=a}}return o}};
+function drawPanes(a,b){const n=paneN();if(!n)return;const ph=plotH(),PH=paneH(),pw=plotW();let k=0;
+ const pane=(title,vals,lo,hi,fmt,lines,col)=>{const top=ph+k*PH;k++;ctx.save();ctx.fillStyle='#FFFFFF';ctx.fillRect(0,top,W,PH);ctx.strokeStyle='#E0E3EB';ctx.beginPath();ctx.moveTo(0,top+.5);ctx.lineTo(W,top+.5);ctx.moveTo(pw+.5,top);ctx.lineTo(pw+.5,top+PH);ctx.stroke();
+  const y=v=>top+6+(PH-12)*(1-(v-lo)/((hi-lo)||1));
+  (lines||[]).forEach(v=>{ctx.strokeStyle='#C9CED6';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(0,y(v)+.5);ctx.lineTo(pw,y(v)+.5);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#787B86';ctx.font='10px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(fmt(v),pw+6,y(v))});
+  ctx.beginPath();ctx.rect(0,top,pw,PH);ctx.clip();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();let on=false;for(let i=Math.max(0,a-1);i<=b;i++){const v=vals[i];if(v==null){on=false;continue}const xx=xOfI(i),yy=y(v);on?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);on=true}ctx.stroke();ctx.restore();
+  let last=null;for(let i=Math.min(b,vals.length-1);i>=0;i--)if(vals[i]!=null){last=vals[i];break}
+  ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#131722';ctx.fillText(title+(last!=null?'  '+fmt(last):''),8,top+6);
+  if(last!=null){const yy=Math.max(top+9,Math.min(top+PH-9,y(last)));ctx.fillStyle=col;ctx.fillRect(pw,yy-9,AXW,18);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(fmt(last),pw+6,yy)}};
+ if(opt.rsi)pane('RSI '+opt.rsiN,IND.rsi(R,opt.rsiN),0,100,v=>v.toFixed(1),[70,30],'#7E57C2');
+ if(opt.atr){const at=IND.atr(R,opt.atrN),pip=pipOf(S.pair);let lo=Infinity,hi=-Infinity;for(let i=a;i<=b;i++){const v=at[i];if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}if(!isFinite(lo)){lo=0;hi=1}
+  pane('ATR '+opt.atrN+' (pips)',at,lo,hi,v=>(v/pip).toFixed(1),null,'#00897B')}}
 function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);render()}
 function niceStep(range,n){const raw=range/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag;return (f<1.5?1:f<3?2:f<7?5:10)*mag}
 function render(){
@@ -2829,8 +2962,8 @@ function render(){
  for(let v=Math.ceil(pr.lo/st)*st;v<pr.hi;v+=st){const y=Math.round(yOfP(v))+.5;ctx.strokeStyle=GRID;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillText(fmtP(v),pw+6,y)}
  // time axis
  ctx.textAlign='center';const every=Math.max(1,Math.ceil(110/view.sp));const a=Math.max(0,Math.floor(iOfX(0))),b=Math.min(R.length-1,Math.ceil(iOfX(pw)));
- for(let i=a;i<=b;i++){if(i%every)continue;const x=Math.round(xOfI(i))+.5;ctx.strokeStyle=GRID;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,ph);ctx.stroke();
-  const d=new Date(R[i].t);ctx.fillStyle=AX;ctx.fillText(S.tf==='D'||S.tf==='W'?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:slTZ()}):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:slTZ()})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:slTZ()}),x,ph+AXH/2)}
+ for(let i=a;i<=b;i++){if(i%every)continue;const x=Math.round(xOfI(i))+.5;ctx.strokeStyle=GRID;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-AXH);ctx.stroke();
+  const d=new Date(R[i].t);ctx.fillStyle=AX;ctx.fillText(S.tf==='D'||S.tf==='W'?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:slTZ()}):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:slTZ()})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:slTZ()}),x,H-AXH/2)}
  // candles
  const bw=Math.max(1,view.sp*.7);
  ctx.save();ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();
@@ -2842,6 +2975,10 @@ function render(){
  const emaLine=(n,col)=>{if(R.length<2)return;const k=2/(n+1);let e=R[0].c;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();let on=false;
   for(let i=1;i<=b;i++){e=R[i].c*k+e*(1-k);if(i<a-1||i<n-1)continue;const x=xOfI(i),y=yOfP(e);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke();ctx.lineWidth=1};
  if(opt.ema){emaLine(opt.emaN,opt.emaC);if(opt.ema2)emaLine(opt.ema2N,opt.ema2C)}
+ const path=(arr,col,w=1.5,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=w;if(dash)ctx.setLineDash(dash);ctx.beginPath();let on=false;for(let i=Math.max(0,a-1);i<=b;i++){const v=arr[i];if(v==null){on=false;continue}const x=xOfI(i),y=yOfP(v);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1};
+ if(opt.sma)path(IND.sma(R,opt.smaN),opt.smaC);
+ if(opt.bb){const bb=IND.bb(R,opt.bbN,opt.bbK);ctx.fillStyle='rgba(41,98,255,.06)';ctx.beginPath();let st=-1;for(let i=Math.max(0,a-1);i<=b;i++){if(bb.u[i]==null)continue;if(st<0){st=i;ctx.moveTo(xOfI(i),yOfP(bb.u[i]))}else ctx.lineTo(xOfI(i),yOfP(bb.u[i]))}
+  for(let i=b;i>=Math.max(st,0);i--){if(bb.l[i]!=null)ctx.lineTo(xOfI(i),yOfP(bb.l[i]))}if(st>=0)ctx.fill();path(bb.u,'#2962FF',1);path(bb.l,'#2962FF',1);path(bb.m,'#FF6D00',1,[4,3])}
  if(opt.st)drawStructure(a,b);
  // replay edge
  const lx=xOfI(R.length-1)+view.sp/2;ctx.fillStyle='rgba(42,46,57,.035)';ctx.fillRect(lx,0,pw-lx,ph);
@@ -2857,8 +2994,9 @@ function render(){
   ctx.fillStyle=last.c>=last.o?UP:DN;ctx.fillRect(pw,y-9,AXW,18);ctx.fillStyle=txtOn(last.c>=last.o?UP:DN);ctx.textAlign='left';ctx.fillText(fmtP(last.c),pw+6,y)}
  if(opt.st)drawTrendBox();
  // auto-scale button (bottom-right corner)
- ctx.fillStyle=view.auto?'#2962FF':'#F0F3FA';ctx.fillRect(pw+1,ph+1,AXW-2,AXH-2);ctx.fillStyle=view.auto?'#fff':'#131722';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Auto',pw+AXW/2,ph+AXH/2);
- ctx.strokeStyle='#E0E3EB';ctx.beginPath();ctx.moveTo(pw+.5,0);ctx.lineTo(pw+.5,H);ctx.moveTo(0,ph+.5);ctx.lineTo(W,ph+.5);ctx.stroke();
+ drawPanes(a,b);
+ ctx.fillStyle=view.auto?'#2962FF':'#F0F3FA';ctx.fillRect(pw+1,H-AXH+1,AXW-2,AXH-2);ctx.fillStyle=view.auto?'#fff':'#131722';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Auto',pw+AXW/2,H-AXH/2);
+ ctx.strokeStyle='#E0E3EB';ctx.beginPath();ctx.moveTo(pw+.5,0);ctx.lineTo(pw+.5,H);ctx.moveTo(0,ph+.5);ctx.lineTo(W,ph+.5);ctx.moveTo(0,H-AXH+.5);ctx.lineTo(W,H-AXH+.5);ctx.stroke();
  // crosshair
  if(hover&&hover.x<pw&&hover.y<ph){ctx.setLineDash([4,4]);ctx.strokeStyle='#9598A1';ctx.beginPath();ctx.moveTo(hover.x,0);ctx.lineTo(hover.x,ph);ctx.moveTo(0,hover.y);ctx.lineTo(pw,hover.y);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='#131722';ctx.fillRect(pw,hover.y-9,AXW,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmtP(pOfY(hover.y)),pw+6,hover.y)}
@@ -2867,7 +3005,7 @@ function handlesOf(d){
  if(d.type==='box'||d.type==='ellipse'){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),mx=(x1+x2)/2,my=(y1+y2)/2,L=Math.min(x1,x2),Rt=Math.max(x1,x2),Tp=Math.min(y1,y2),Bt=Math.max(y1,y2);
   return [{k:0,x:x1,y:y1},{k:1,x:x2,y:y2},{k:'c0',x:x1,y:y2},{k:'c1',x:x2,y:y1},{k:'L',x:L,y:my},{k:'R',x:Rt,y:my},{k:'T',x:mx,y:Tp},{k:'B',x:mx,y:Bt}]}
  if(d.type==='hline')return [{k:0,x:Math.max(8,Math.min(plotW()-8,xOfT(d.p[0].t))),y:yOfP(d.p[0].v)}];
- if(d.type==='line')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
+ if(d.type==='line'||d.type==='fib')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
  if(d.type==='path')return d.p.map((q,k)=>({k,x:xOfT(q.t),y:yOfP(q.v)}));
  if(d.type==='text')return [{k:0,x:xOfT(d.p[0].t),y:yOfP(d.p[0].v)}];
  if(d.type==='long'||d.type==='short'){const x1=xOfT(d.t1),x2=xOfT(d.t2);return [{k:'tp',x:x1,y:yOfP(d.tp)},{k:'sl',x:x1,y:yOfP(d.sl)},{k:'en',x:x1,y:yOfP(d.entry)},{k:'w',x:x2,y:yOfP(d.entry)}]}
@@ -2877,6 +3015,12 @@ function label(txt,x,y,bg,align){ctx.font='600 11px Inter,system-ui,sans-serif';
 function drawShape(d,isSel,preview){
  ctx.lineWidth=2;ctx.strokeStyle=d.col||YEL;ctx.fillStyle=d.col||YEL;
  if(d.type==='line'&&d.p.length>1){ctx.beginPath();ctx.moveTo(xOfT(d.p[0].t),yOfP(d.p[0].v));ctx.lineTo(xOfT(d.p[1].t),yOfP(d.p[1].v));ctx.stroke()}
+ if(d.type==='fib'&&d.p.length>1){const x1=xOfT(d.p[0].t),x2=xOfT(d.p[1].t),L=Math.min(x1,x2),Rt=Math.max(x1,x2)+60,v0=d.p[0].v,v1=d.p[1].v;
+  const lvl=FIBS.map(([f,c])=>({f,c,v:v1+(v0-v1)*f,y:yOfP(v1+(v0-v1)*f)}));
+  const g1=lvl.find(q=>q.f===.5),g2=lvl.find(q=>q.f===.618);ctx.fillStyle='rgba(255,152,0,.10)';ctx.fillRect(L,Math.min(g1.y,g2.y),Rt-L,Math.abs(g2.y-g1.y));
+  ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(120,123,134,.7)';ctx.beginPath();ctx.moveTo(x1,yOfP(v0));ctx.lineTo(x2,yOfP(v1));ctx.stroke();ctx.restore();
+  ctx.font='600 10px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='bottom';
+  lvl.forEach(q=>{ctx.strokeStyle=q.c;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(L,Math.round(q.y)+.5);ctx.lineTo(Rt,Math.round(q.y)+.5);ctx.stroke();const tx=`${q.f} (${fmtP(q.v)})`,tw=ctx.measureText(tx).width;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(L+1,q.y-14,tw+6,12);ctx.fillStyle=q.c;ctx.fillText(tx,L+4,q.y-2)});ctx.lineWidth=1}
  if(d.type==='path'&&d.p.length){const P=d.p.map(q=>[xOfT(q.t),yOfP(q.v)]);if(preview&&hover)P.push([hover.x,hover.y]);ctx.strokeStyle='#2962FF';ctx.fillStyle='#2962FF';ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();P.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();
   if(P.length>1){const [x1,y1]=P[P.length-2],[x2,y2]=P[P.length-1],an=Math.atan2(y2-y1,x2-x1),L=11;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(an-.45),y2-L*Math.sin(an-.45));ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(an+.45),y2-L*Math.sin(an+.45));ctx.stroke()}}
  if(d.type==='box'&&d.p.length>1){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),L=Math.min(x1,x2),Tp=Math.min(y1,y2),Wd=Math.abs(x2-x1),Hd=Math.abs(y2-y1);
@@ -2920,6 +3064,7 @@ function hit(x,y){
  for(let i=draws.length-1;i>=0;i--){const d=draws[i];
   if(d.type==='hline'&&Math.abs(y-yOfP(d.p[0].v))<7&&x<plotW())return d;
   if(d.type==='line'&&segD(x,y,xOfT(d.p[0].t),yOfP(d.p[0].v),xOfT(d.p[1].t),yOfP(d.p[1].v))<7)return d;
+  if(d.type==='fib'){const x1=xOfT(d.p[0].t),x2=xOfT(d.p[1].t),L=Math.min(x1,x2),Rt=Math.max(x1,x2)+60,v0=d.p[0].v,v1=d.p[1].v;if(x>=L-4&&x<=Rt+4&&FIBS.some(([f])=>Math.abs(y-yOfP(v1+(v0-v1)*f))<6))return d}
   if(d.type==='path'){for(let k=1;k<d.p.length;k++)if(segD(x,y,xOfT(d.p[k-1].t),yOfP(d.p[k-1].v),xOfT(d.p[k].t),yOfP(d.p[k].v))<7)return d}
   if(d.type==='box'){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v);if(x>=Math.min(x1,x2)-4&&x<=Math.max(x1,x2)+4&&y>=Math.min(y1,y2)-4&&y<=Math.max(y1,y2)+4)return d}
   if(d.type==='ellipse'){const x1=xOfT(d.p[0].t),y1=yOfP(d.p[0].v),x2=xOfT(d.p[1].t),y2=yOfP(d.p[1].v),rx=Math.abs(x2-x1)/2+5,ry=Math.abs(y2-y1)/2+5,dx=(x-(x1+x2)/2)/rx,dy=(y-(y1+y2)/2)/ry;if(dx*dx+dy*dy<=1)return d}
@@ -2990,21 +3135,41 @@ async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf
  sp.onchange=()=>{if(!BT_FREE.includes(sp.value)&&proLocked('btpair')&&!proGate('btpair')){sp.value=last;return}last=sp.value;try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
 $b('#btRandom').onclick=randomStart;
 const saveOpt=()=>{try{localStorage.setItem('bt-opts',JSON.stringify(opt))}catch(e){}};
-const syncOpt=()=>{$b('#btNoGap').setAttribute('aria-pressed',String(opt.nogap));$b('#btEma').setAttribute('aria-pressed',String(opt.ema));$b('#btStruct').setAttribute('aria-pressed',String(opt.st));$b('#btSess').setAttribute('aria-pressed',String(opt.sess))};syncOpt();
-$b('#btSess').onclick=()=>{opt.sess=!opt.sess;syncOpt();saveOpt();render()};
-$b('#btStruct').onclick=()=>{opt.st=!opt.st;syncOpt();saveOpt();render()};
-$b('#btNoGap').onclick=()=>{opt.nogap=!opt.nogap;syncOpt();saveOpt();render()};
-$b('#btEma').onclick=()=>{opt.ema=!opt.ema;syncOpt();saveOpt();render()};
+const IND_KEYS=['nogap','st','sess','ema','ema2','sma','bb','rsi','atr'];
+const syncOpt=()=>{const n=IND_KEYS.filter(k=>k==='ema2'?opt.ema&&opt.ema2:opt[k]).length;$b('#btIndN').textContent=n};syncOpt();
+/* indicators dropdown: chart options, moving averages, bands and lower panels */
+{const P=$b('#btIndP'),B=$b('#btInd');
+ const tog=(k,label,extra='')=>`<div class="row"><label><input type="checkbox" data-ik="${k}" ${opt[k]?'checked':''}> ${label}</label>${extra}</div>`;
+ const len=(k,min=2,max=400)=>`<input type="number" data-in="${k}" min="${min}" max="${max}" value="${opt[k]}" aria-label="${k} length">`;
+ const col=k=>`<input type="color" data-ic="${k}" value="${opt[k]}" aria-label="${k} colour">`;
+ const build=()=>{P.innerHTML=`<h4>Chart</h4>
+  ${tog('nogap','No gaps candles')}${tog('st','HH / LL market structure')}${tog('sess','Sessions <small style="display:inline;margin:0">(choose which in Chart settings)</small>')}
+  <h4>Moving averages</h4>
+  ${tog('ema','EMA',len('emaN')+col('emaC'))}${tog('ema2','Second EMA',len('ema2N')+col('ema2C'))}${tog('sma','SMA',len('smaN')+col('smaC'))}
+  <small>Common choices: 50 and 21 EMA, 200 SMA.</small>
+  <h4>Volatility</h4>
+  ${tog('bb','Bollinger Bands',len('bbN')+`<input type="number" data-in="bbK" min="0.5" max="5" step="0.5" value="${opt.bbK}" aria-label="Standard deviations" title="Standard deviations">`)}
+  <h4>Lower panel</h4>
+  ${tog('rsi','RSI',len('rsiN'))}${tog('atr','ATR (in pips)',len('atrN'))}
+  <div class="row" style="margin-top:12px"><span style="flex:1"></span><button type="button" class="btb go" id="biDone">Done</button></div>`;
+  const ch=()=>{saveOpt();syncOpt();resize?resize():render()};
+  P.querySelectorAll('[data-ik]').forEach(c=>c.onchange=()=>{opt[c.dataset.ik]=c.checked;if(c.dataset.ik==='ema2'&&c.checked)opt.ema=true;ch();if(c.dataset.ik==='ema2')build()});
+  P.querySelectorAll('[data-in]').forEach(c=>c.onchange=()=>{const k=c.dataset.in,v=+c.value,ok=k==='bbK'?v>=0.5&&v<=5:v>=2&&v<=400;if(ok)opt[k]=k==='bbK'?v:Math.round(v);c.value=opt[k];
+   const on={emaN:'ema',ema2N:'ema2',smaN:'sma',bbN:'bb',bbK:'bb',rsiN:'rsi',atrN:'atr'}[k];if(on&&!opt[on]){opt[on]=true;P.querySelector(`[data-ik="${on}"]`).checked=true}ch()});
+  P.querySelectorAll('[data-ic]').forEach(c=>c.oninput=()=>{opt[c.dataset.ic]=c.value;ch()});
+  $b('#biDone').onclick=close};
+ const place=()=>{const r=B.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;P.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';P.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px'};
+ const close=()=>{P.hidden=true;B.setAttribute('aria-expanded','false')};
+ B.onclick=e=>{e.stopPropagation();if(!P.hidden)return close();const sp=$b('#btSetP');if(sp&&!sp.hidden)sp.hidden=true;build();P.hidden=false;B.setAttribute('aria-expanded','true');place()};
+ document.addEventListener('pointerdown',e=>{if(!P.hidden&&!P.contains(e.target)&&!B.contains(e.target))close()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden){close();e.stopImmediatePropagation()}},true);
+ addEventListener('resize',()=>{if(!P.hidden)place()});P.addEventListener('keydown',e=>e.stopPropagation())}
 /* chart settings: EMA length + colour (and an optional second EMA), candle colours, which sessions to show */
-const emaLab=()=>{$b('#btEmaLab').textContent='EMA '+opt.emaN+(opt.ema2?' / '+opt.ema2N:'');$b('#btEmaSw').style.background=opt.emaC};emaLab();
+const emaLab=()=>{};
 {const P=$b('#btSetP'),B=$b('#btSet');
  const PRE=[['Blue / red','#2962FF','#F23645','#131722'],['Green / red','#089981','#F23645','auto'],['Black / white','#FFFFFF','#131722','#131722'],['Green / black','#26A69A','#131722','#131722']];
  const build=()=>{const ck=k=>opt[k]?'checked':'';
-  P.innerHTML=`<h4>EMA</h4>
-  <div class="row"><label for="bsEmaN">EMA length</label><input type="number" id="bsEmaN" min="2" max="400" value="${opt.emaN}"><input type="color" id="bsEmaC" value="${opt.emaC}" aria-label="EMA colour"></div>
-  <div class="row"><label><input type="checkbox" id="bsEma2" ${ck('ema2')}> Second EMA</label><input type="number" id="bsEma2N" min="2" max="400" value="${opt.ema2N}" ${opt.ema2?'':'disabled'}><input type="color" id="bsEma2C" value="${opt.ema2C}" aria-label="Second EMA colour"></div>
-  <small>Common choices: 50 and 21. Any length from 2 to 400.</small>
-  <h4>Candles</h4>
+  P.innerHTML=`<h4>Candles</h4>
   <div class="pre">${PRE.map((p,i)=>`<button type="button" data-pre="${i}"><i style="background:${p[1]}"></i><i style="background:${p[2]}"></i>${p[0]}</button>`).join('')}</div>
   <div class="row"><label for="bsUp">Bullish</label><input type="color" id="bsUp" value="${opt.up}"></div>
   <div class="row"><label for="bsDn">Bearish</label><input type="color" id="bsDn" value="${opt.dn}"></div>
@@ -3014,17 +3179,12 @@ const emaLab=()=>{$b('#btEmaLab').textContent='EMA '+opt.emaN+(opt.ema2?' / '+op
   <small>Shown on the 1m to 4H charts.</small>
   <div class="row" style="margin-top:12px"><button type="button" class="btb" id="bsReset">Reset to default</button><span style="flex:1"></span><button type="button" class="btb go" id="bsDone">Done</button></div>`;
   const ch=()=>{saveOpt();applyCols();emaLab();syncOpt();render()},num=(v,d)=>{v=Math.round(+v);return v>=2&&v<=400?v:d};
-  $b('#bsEmaN').onchange=e=>{opt.emaN=num(e.target.value,opt.emaN);e.target.value=opt.emaN;opt.ema=true;ch()};
-  $b('#bsEmaC').oninput=e=>{opt.emaC=e.target.value;ch()};
-  $b('#bsEma2').onchange=e=>{opt.ema2=e.target.checked;$b('#bsEma2N').disabled=!opt.ema2;if(opt.ema2)opt.ema=true;ch()};
-  $b('#bsEma2N').onchange=e=>{opt.ema2N=num(e.target.value,opt.ema2N);e.target.value=opt.ema2N;ch()};
-  $b('#bsEma2C').oninput=e=>{opt.ema2C=e.target.value;ch()};
   $b('#bsUp').oninput=e=>{opt.up=e.target.value;ch()};$b('#bsDn').oninput=e=>{opt.dn=e.target.value;ch()};
   $b('#bsWk').oninput=e=>{opt.wick=e.target.value;ch()};
   $b('#bsWkA').onchange=e=>{opt.wick=e.target.checked?'auto':$b('#bsWk').value;$b('#bsWk').disabled=e.target.checked;ch()};
   P.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const p=PRE[+b.dataset.pre];opt.up=p[1];opt.dn=p[2];opt.wick=p[3];ch();build()});
   P.querySelectorAll('[data-ss]').forEach(c=>c.onchange=()=>{opt[c.dataset.ss]=c.checked;if(c.checked)opt.sess=true;ch()});
-  $b('#bsReset').onclick=()=>{const keep={nogap:opt.nogap,st:opt.st};opt={...OPT0,...keep};ch();build()};
+  $b('#bsReset').onclick=()=>{['up','dn','wick','syd','tok','lon','ny'].forEach(k=>opt[k]=OPT0[k]);ch();build()};
   $b('#bsDone').onclick=close};
  const place=()=>{const r=B.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;P.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';P.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px'};
  const close=()=>{P.hidden=true;B.setAttribute('aria-expanded','false')};
@@ -3059,7 +3219,7 @@ const pos=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.
 cv.addEventListener('pointerdown',e=>{if(!S.ready)return;if(tool==='text')e.preventDefault();cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);
  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),sp:view.sp};drag=null;return}
  const manual=()=>{if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}};
- if(p.x>plotW()&&p.y>plotH()){view.auto=true;render();return}
+ if(p.x>plotW()&&p.y>H-AXH){view.auto=true;render();return}
  if(p.x>plotW()){manual();drag={kind:'pscale',y0:p.y,rng0:view.rng};return}
  if(p.y>plotH()){drag={kind:'tscale',x0:p.x,sp0:view.sp};return}
  const t=tOfX(p.x),v=pOfY(p.y);
@@ -3072,17 +3232,17 @@ cv.addEventListener('pointerdown',e=>{if(!S.ready)return;if(tool==='text')e.prev
  if(tool==='long'||tool==='short'){placePosition(tool,p.x,p.y);setTool('cursor');return}
  if(tool==='text'){textInput(p.x,p.y);setTool('cursor');return}
  if(tool==='hline'){snap();const n={id:uid++,type:'hline',p:[{t,v}]};draws.push(n);sel=n;updDel();setTool('cursor');return}
- if(tool==='line'||tool==='box'||tool==='ellipse'){if(!pend){pend={id:uid++,type:tool,p:[{t,v},{t,v}]};drag={kind:'draw'}}else{pend.p[1]={t,v};finishPend()}render();return}
+ if(tool==='line'||tool==='fib'||tool==='box'||tool==='ellipse'){if(!pend){pend={id:uid++,type:tool,p:[{t,v},{t,v}]};drag={kind:'draw'}}else{pend.p[1]={t,v};finishPend()}render();return}
  if(tool==='path'){const now=Date.now();if(pend&&pend.p.length>1){const lp=pend.p[pend.p.length-1];if(now-lastTap<350||Math.hypot(p.x-xOfT(lp.t),p.y-yOfP(lp.v))<10){finishPend();lastTap=0;return}}
   lastTap=now;if(!pend)pend={id:uid++,type:'path',p:[]};pend.p.push({t,v});render()}
 });
 function finishPend(){if(!pend)return;if(pend.type==='path'&&pend.p.length<2){pend=null;render();return}
- if((pend.type==='line'||pend.type==='box'||pend.type==='ellipse')&&Math.hypot(xOfT(pend.p[0].t)-xOfT(pend.p[1].t),yOfP(pend.p[0].v)-yOfP(pend.p[1].v))<4){return}
+ if((pend.type==='line'||pend.type==='fib'||pend.type==='box'||pend.type==='ellipse')&&Math.hypot(xOfT(pend.p[0].t)-xOfT(pend.p[1].t),yOfP(pend.p[0].v)-yOfP(pend.p[1].v))<4){return}
  snap();draws.push(pend);sel=pend;pend=null;drag=null;updDel();setTool('cursor')}
 cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointerId))pts.set(e.pointerId,p);
  if(pinch&&pts.size===2){const [a,b]=[...pts.values()];view.sp=Math.max(1.5,Math.min(60,pinch.sp*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));render();return}
  if(!S.ready)return;const t=tOfX(p.x),v=pOfY(p.y);
- if(pend&&(pend.type==='line'||pend.type==='box'||pend.type==='ellipse')){pend.p[1]={t,v}}
+ if(pend&&(pend.type==='line'||pend.type==='fib'||pend.type==='box'||pend.type==='ellipse')){pend.p[1]={t,v}}
  if(meas&&meas.live){meas.b={t,v}}
  if(drag?.kind==='pan'){view.off=Math.max(-(R.length-5),Math.min(plotW()/view.sp-5,drag.off0+(drag.x0-p.x)/view.sp));
   if(drag.mid0===null&&Math.abs(p.y-drag.y0)>4){if(view.auto){view.auto=false;view.mid=(pr.lo+pr.hi)/2;view.rng=pr.hi-pr.lo}drag.mid0=view.mid;drag.y0=p.y}
@@ -3107,7 +3267,7 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);hover=p;if(pts.has(e.pointe
    if(k==='en'&&d.state==='pending'){const dv=v-d.entry;d.entry=v;d.sl+=dv;d.tp+=dv}
    if(k==='w')d.t2=Math.max(t,d.t1+TFS[S.tf].dur*2)}}
  {const hk=tool==='cursor'?hitHandle(p.x,p.y):null;if(hk==='L'||hk==='R'){cv.style.cursor='ew-resize';render();return}if(hk==='T'||hk==='B'){cv.style.cursor='ns-resize';render();return}}
- cv.style.cursor=(p.x>plotW()&&p.y>plotH())?'pointer':p.x>plotW()?'ns-resize':p.y>plotH()?'ew-resize':drag?.kind==='pan'?'grabbing':tool!=='cursor'?'crosshair':hitHandle(p.x,p.y)!==null?'grab':hit(p.x,p.y)?'move':'crosshair';
+ cv.style.cursor=(p.x>plotW()&&p.y>H-AXH)?'pointer':p.x>plotW()?'ns-resize':p.y>plotH()?'ew-resize':drag?.kind==='pan'?'grabbing':tool!=='cursor'?'crosshair':hitHandle(p.x,p.y)!==null?'grab':hit(p.x,p.y)?'move':'crosshair';
  render()});
 const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;
  if(drag?.kind==='measure'){const p=pos(e);if(Math.hypot(p.x-drag.x0,p.y-drag.y0)>6){meas.live=false;drag=null;return}drag=null;return}
