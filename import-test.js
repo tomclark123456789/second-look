@@ -20,7 +20,9 @@
  const store={all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))};
 
  const L=window.__slLocal={mode:'practice',pairs:{},sel:null,agg:{},
-  pick(){if(this.mode!=='mine')return null;const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;if(locked(p.pair)){say(pl(p.pair)+' needs Pro. Showing a practice chart.',true);return null}
+  pick(){if(this.mode!=='mine')return null;const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;if(locked(p.pair)){say('');return {locked:true,pair:p.pair,T:p.t[Math.floor(p.t.length/2)]*1000,title:pl(p.pair)+' needs Pro',
+    body:'Backtesting '+pl(p.pair)+' is part of Pro. On the Free plan you can backtest EUR/USD, GBP/USD and USD/JPY.<br><br><button type="button" class="btb go" id="ydUp" style="pointer-events:auto">Unlock with Pro</button>',
+    bind(){const u=document.getElementById('ydUp');if(u)u.onclick=()=>{if(window.slProGate)window.slProGate('btpair')}}}}
    const i=Math.floor(p.t.length*(0.15+Math.random()*0.7));return {pair:p.pair,T:p.t[i]*1000}}};
 
  /* ---------- candles for the Backtester ---------- */

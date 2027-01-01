@@ -3413,6 +3413,7 @@ async function randomStart(){
  for(;;){const d=new Date(min+Math.random()*(max-min));const h=8+Math.floor(Math.random()*9),m=15*Math.floor(Math.random()*4);d.setUTCHours(h,m,0,0);T=d.getTime();T-=(ukHour(T)-h)*36e5;
   const wd=new Date(T).getUTCDay(),uh=ukHour(T);if(wd>=1&&wd<=4&&uh>=8&&uh<17)break}
  const LP=window.__slLocal&&window.__slLocal.pick();if(LP)T=LP.T;
+ if(LP&&LP.locked){S={...S,pair:LP.pair,T,cursor:T,data:{},loading:{},demo:false,ready:false};render();setInfo();msg(LP.title,LP.body);if(LP.bind)LP.bind();return}
  const pk=proLocked('btpair')&&!BT_FREE.includes($b('#btPair').value)?'EURUSD':$b('#btPair').value;
  const pool=pk==='random-all'?PAIRS_ALL:PAIRS7;
  S={pair:LP?LP.pair:(PAIRS_ALL.includes(pk)?pk:pool[Math.floor(Math.random()*pool.length)]),T,cursor:T,tf:S.tf,data:{},loading:{},demo:window.__slLocal?!LP:(S.forceDemo||false),forceDemo:S.forceDemo,ready:false};
