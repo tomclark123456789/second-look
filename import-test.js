@@ -22,23 +22,28 @@
    const i=Math.floor(p.t.length*(0.15+Math.random()*0.7));return {pair:p.pair,T:p.t[i]*1000}}};
 
  /* ---------- candles for the Backtester ---------- */
- function series(pair,tf){const key=pair+tf;if(L.agg[key])return L.agg[key];const p=L.pairs[pair];if(!p)return null;
-  const out=[];let cur=null;
-  for(let i=0;i<p.t.length;i++){const t=p.t[i]*1000,b=tf==='M1'?t:bucket(tf,t);
-   if(!cur||cur.t!==b){if(cur)out.push(cur);cur={t:b,o:p.o[i],h:p.h[i],l:p.l[i],c:p.c[i]}}
-   else{if(p.h[i]>cur.h)cur.h=p.h[i];if(p.l[i]<cur.l)cur.l=p.l[i];cur.c=p.c[i]}}
-  if(cur)out.push(cur);const r=4;out.forEach(c=>{const f=/JPY/.test(pair)?1e3:1e5;c.o=Math.round(c.o*f)/f;c.h=Math.round(c.h*f)/f;c.l=Math.round(c.l*f)/f;c.c=Math.round(c.c*f)/f});
-  return L.agg[key]=out}
  const lb=(a,t)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].t<t)lo=m+1;else hi=m}return lo};
  const _fetch=window.fetch.bind(window);
  window.fetch=function(u,o){const s=typeof u==='string'?u:(u&&u.url)||'';
   if(s.indexOf('/api/candles')!==0&&s.indexOf(location.origin+'/api/candles')!==0)return _fetch(u,o);
   const q=new URL(s,location.href).searchParams,pair=q.get('pair'),tf=q.get('tf'),n=Math.min(5000,+q.get('count')||300),from=+q.get('from'),to=+q.get('to');
-  const a=TF[tf]&&series(pair,tf);
+  const P=L.pairs[pair];
   const json=(st,b)=>Promise.resolve(new Response(JSON.stringify(b),{status:st,headers:{'Content-Type':'application/json'}}));
-  if(!a)return json(404,{error:'Load a data file for '+pair+' first'});
-  let c;if(from>0){const i=lb(a,from);c=a.slice(i,i+n)}else{const i=lb(a,to+1);c=a.slice(Math.max(0,i-n),i)}
-  return json(200,{pair,tf,candles:c})};
+  if(!P||!TF[tf])return json(404,{error:'Load a data file for '+pair+' first'});
+  return json(200,{pair,tf,candles:from>0?fwd(P,tf,from,n):back(P,tf,to,n)})};
+  const lbT=(t,sec)=>{let lo=0,hi=t.length;while(lo<hi){const m=(lo+hi)>>1;if(t[m]<sec)lo=m+1;else hi=m}return lo};
+  const rnd=(pair,v)=>{const f=/JPY/.test(pair)?1e3:1e5;return Math.round(v*f)/f};
+  const fin=(P,c)=>({t:c.t,o:rnd(P.pair,c.o),h:rnd(P.pair,c.h),l:rnd(P.pair,c.l),c:rnd(P.pair,c.c)});
+  function fwd(P,tf,from,n){const out=[];let cur=null;const start=tf==='M1'?from:bucket(tf,from);
+   for(let i=lbT(P.t,Math.floor(start/1000));i<P.t.length;i++){const t=P.t[i]*1000,b=tf==='M1'?t:bucket(tf,t);if(b<from&&tf==='M1')continue;
+    if(!cur||cur.t!==b){if(cur){if(cur.t>=start)out.push(fin(P,cur));if(out.length>=n)return out}cur={t:b,o:P.o[i],h:P.h[i],l:P.l[i],c:P.c[i]}}
+    else{if(P.h[i]>cur.h)cur.h=P.h[i];if(P.l[i]<cur.l)cur.l=P.l[i];cur.c=P.c[i]}}
+   if(cur&&out.length<n&&cur.t>=start)out.push(fin(P,cur));return out}
+  function back(P,tf,to,n){const out=[];let cur=null;
+   for(let i=lbT(P.t,Math.floor(to/1000)+1+TF[tf]/1000)-1;i>=0;i--){const t=P.t[i]*1000,b=tf==='M1'?t:bucket(tf,t);if(b>to)continue;
+    if(!cur||cur.t!==b){if(cur){out.push(fin(P,cur));if(out.length>=n)break}cur={t:b,o:P.o[i],h:P.h[i],l:P.l[i],c:P.c[i]}}
+    else{if(P.h[i]>cur.h)cur.h=P.h[i];if(P.l[i]<cur.l)cur.l=P.l[i];cur.o=P.o[i]}}
+   if(cur&&out.length<n)out.push(fin(P,cur));return out.reverse()}
 
  /* ---------- reading files ---------- */
  const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
@@ -124,7 +129,7 @@
    if(!ask){ask=await confirmDlg(file.name,d,pair);if(!ask){say('');return false}answers[key]=ask}pair=ask.pair;
    shift(d,ask.tz);const prev=L.pairs[pair];const m=merge(prev,d);
    const rec={pair,t:m.t,o:m.o,h:m.h,l:m.l,c:m.c,src:d.fmt,added:Date.now()};
-   L.pairs[pair]=rec;Object.keys(L.agg).forEach(k=>{if(k.indexOf(pair)===0)delete L.agg[k]});
+   L.pairs[pair]=rec;
    try{await store.put(rec)}catch(e){say('Loaded, but this browser couldn\'t save it for next time (storage full?).',true)}
    L.sel=pair;L.mode='mine';draw();
    say(`${pl(pair)} ready: ${m.t.length.toLocaleString('en-GB')} candles, ${fmtM(m.t[0])} – ${fmtM(m.t[m.t.length-1])}.`);restart();
@@ -186,5 +191,5 @@
   draw()}
  store.all().then(rows=>{(rows||[]).forEach(r=>L.pairs[r.pair]=r);const k=Object.keys(L.pairs);if(k.length){L.sel=k[0];L.mode='mine'}draw();if(k.length)setTimeout(restart,400)}).catch(()=>{});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
- window.__slLocalTest={parseFile,guessPair,series,bucket};
+ window.__slLocalTest={parseFile,guessPair,bucket,fwd:null};
 })();
