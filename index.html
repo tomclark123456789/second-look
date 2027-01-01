@@ -434,7 +434,7 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
    if(lock&&xb.getAttribute('aria-pressed')==='true')document.querySelector('.pr-mode [data-mode=easy]')?.click()}
   try{window.slProChanged&&window.slProChanged()}catch(e){}}
  const PRO_MSG={expert:'Expert mode is part of Pro.',slot:'Free includes 2 trade checklists — Pro gives you all 6.',pair:'Free checklists use the major 7 pairs — Pro unlocks every pair.',
-  report:'Monthly AI reports are part of Pro.',btpair:'Free backtesting covers EUR/USD, GBP/USD and USD/JPY — Pro unlocks every pair and random pairs.',tracker:'Saving to the Tracker is part of Pro.'};
+  report:'Monthly AI reports are part of Pro.',btpair:'Free backtesting covers EUR/USD, GBP/USD, USD/JPY, EUR/GBP, EUR/JPY and GBP/JPY — Pro unlocks every pair.',tracker:'Saving to the Tracker is part of Pro.'};
  window.slProLocked=()=>locked();
  window.slOpenAuth=(m,n)=>openAuth(m,n);
  window.slProGate=(feature,msg)=>{if(!locked())return true;const m=msg||PRO_MSG[feature]||'This is part of Pro.';
@@ -2223,7 +2223,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.95 · Demo pair picker</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.96 · 6 free pairs</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -3096,7 +3096,7 @@ render();init();
 /* ---------- Backtest replay ---------- */
 {
 const $b=s=>document.querySelector(s);
-const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f),BT_FREE=['EURUSD','GBPUSD','USDJPY'];
+const proLocked=f=>!!(window.slProLocked&&window.slProLocked(f)),proGate=f=>!window.slProGate||window.slProGate(f),BT_FREE_P=['EURUSD','GBPUSD','USDJPY','EURGBP','EURJPY','GBPJPY'],BT_FREE=[...BT_FREE_P,'random','random-all'];
 const PAIRS7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
 const PAIRS_ALL=[...PAIRS7,'EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
 const TFS={W:{lab:'W',dur:6048e5,before:260,after:30},D:{lab:'D',dur:864e5,before:260,after:120},H4:{lab:'4H',dur:144e5,before:300,after:500},H2:{lab:'2h',dur:72e5,before:300,after:1000},H1:{lab:'1h',dur:36e5,before:300,after:2000},M30:{lab:'30m',dur:18e5,before:300,after:2000},M15:{lab:'15m',dur:9e5,before:300,after:4000},M5:{lab:'5m',dur:3e5,before:300,after:4000},M1:{lab:'1m',dur:6e4,before:300,after:3000}};
@@ -3450,7 +3450,7 @@ async function randomStart(){
  const LP=window.__slLocal&&window.__slLocal.pick();if(LP&&!LP.oanda)T=LP.T;
  if(LP&&LP.locked){S={...S,pair:LP.pair,T,cursor:T,data:{},loading:{},demo:false,ready:false};render();setInfo();msg(LP.title,LP.body);if(LP.bind)LP.bind();return}
  const pk=proLocked('btpair')&&!BT_FREE.includes($b('#btPair').value)?'EURUSD':$b('#btPair').value;
- const pool=pk==='random-all'?PAIRS_ALL:PAIRS7;
+ const pool=proLocked('btpair')?BT_FREE_P:pk==='random-all'?PAIRS_ALL:PAIRS7;   // Free: random picks from the 6 free pairs
  S={pair:LP&&!LP.oanda?LP.pair:(PAIRS_ALL.includes(pk)?pk:pool[Math.floor(Math.random()*pool.length)]),T,cursor:T,tf:S.tf,data:{},loading:{},demo:window.__slLocal?!LP:(S.forceDemo||false),forceDemo:S.forceDemo,ready:false};
  view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
  try{
@@ -3474,7 +3474,7 @@ async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf
  sp.innerHTML=`<optgroup label="Random"><option value="random">🎲 Random — major 7</option><option value="random-all">🎲 Random — all pairs</option></optgroup><optgroup label="Major 7">${PAIRS7.map(o).join('')}</optgroup><optgroup label="Other pairs">${PAIRS_ALL.slice(7).map(o).join('')}</optgroup>`;
  try{const v=localStorage.getItem('bt-pair');if(v&&[...sp.options].some(o=>o.value===v))sp.value=v}catch(e){}
  let last=sp.value;const LBL={random:'🎲 Random — major 7','random-all':'🎲 Random — all pairs'};
- // Free: EUR/USD, GBP/USD and USD/JPY only; the random options and every other pair are Pro
+ // Free: EUR/USD, GBP/USD, USD/JPY, EUR/GBP, EUR/JPY and GBP/JPY plus both random options (which then pick from those 6); every other pair is Pro
  window.__btPairDeco=()=>{const lk=proLocked('btpair');sp.querySelectorAll('option').forEach(o=>{const b=LBL[o.value]||o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=lk&&!BT_FREE.includes(o.value)?b+'  🔒 Pro':b});
   if(lk&&!BT_FREE.includes(sp.value)){sp.value='EURUSD';last='EURUSD'}};window.__btPairDeco();
  sp.onchange=()=>{if(!BT_FREE.includes(sp.value)&&proLocked('btpair')&&!proGate('btpair')){sp.value=last;return}last=sp.value;try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}

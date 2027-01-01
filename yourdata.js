@@ -3,7 +3,8 @@
    (IndexedDB), and answers the Backtester's /api/candles requests from them. Nothing is uploaded. */
 (function(){
  const PAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
- const FREE=['EURUSD','GBPUSD','USDJPY'];
+ const FREE=['EURUSD','GBPUSD','USDJPY','EURGBP','EURJPY','GBPJPY'];
+ const freeUser=()=>!!(window.slProLocked&&window.slProLocked('btpair'));
  const MAJ7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
  const selEl=()=>document.getElementById('btPair');
  const locked=p=>!FREE.includes(p)&&!!(window.slProLocked&&window.slProLocked('btpair'));
@@ -33,10 +34,10 @@
  let saved='practice';try{saved=localStorage.getItem('sl-bt-src')||'practice'}catch(e){}
  const L=window.__slLocal={mode:saved==='oanda'?'practice':saved,oanda:false,pairs:{},sel:null,agg:{},
   pick(){if(this.mode==='oanda'&&this.oanda)return {oanda:true};if(this.mode!=='mine')return null;const v=selEl()?selEl().value:this.sel;
-   if(v==='random'||v==='random-all'){const pool=Object.keys(this.pairs).filter(k=>(v==='random-all'||MAJ7.includes(k))&&!locked(k)&&this.pairs[k].t.length>=2000);
+   if(v==='random'||v==='random-all'){const pool=Object.keys(this.pairs).filter(k=>(v==='random-all'||MAJ7.includes(k)||freeUser())&&!locked(k)&&this.pairs[k].t.length>=2000);
     if(!pool.length)return null;this.sel=pool[Math.floor(Math.random()*pool.length)];draw()}else if(this.pairs[v])this.sel=v;
    const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;if(locked(p.pair)){say('');return {locked:true,pair:p.pair,T:p.t[Math.floor(p.t.length/2)]*1000,title:pl(p.pair)+' needs Pro',
-    body:'Backtesting '+pl(p.pair)+' is part of Pro. On the Free plan you can backtest EUR/USD, GBP/USD and USD/JPY.<br><br><button type="button" class="btb go" id="ydUp" style="pointer-events:auto">Unlock with Pro</button>',
+    body:'Backtesting '+pl(p.pair)+' is part of Pro. On the Free plan you can backtest EUR/USD, GBP/USD, USD/JPY, EUR/GBP, EUR/JPY and GBP/JPY.<br><br><button type="button" class="btb go" id="ydUp" style="pointer-events:auto">Unlock with Pro</button>',
     bind(){const u=document.getElementById('ydUp');if(u)u.onclick=()=>{if(window.slProGate)window.slProGate('btpair')}}}}
    const i=Math.floor(p.t.length*(0.15+Math.random()*0.7));return {pair:p.pair,T:p.t[i]*1000}}};
 
@@ -137,7 +138,7 @@
   const bt=document.getElementById('v-backtest');if(bt)bt.classList.toggle('yd-mine',mine||oa);
   try{localStorage.setItem('sl-bt-src',L.mode)}catch(e){}
   const sp=selEl();if(sp){const have=Object.keys(L.pairs);
-   sp.querySelectorAll('option').forEach(o=>{if(oa||!mine){o.disabled=false;return}if(o.value==='random')o.disabled=!have.some(k=>MAJ7.includes(k));else if(o.value==='random-all')o.disabled=!have.length;else o.disabled=!L.pairs[o.value]});
+   sp.querySelectorAll('option').forEach(o=>{if(oa||!mine){o.disabled=false;return}if(o.value==='random')o.disabled=!have.some(k=>(MAJ7.includes(k)||freeUser())&&!locked(k));else if(o.value==='random-all')o.disabled=!have.some(k=>!locked(k));else o.disabled=!L.pairs[o.value]});
    if(mine&&have.length&&(sp.selectedOptions[0]||{}).disabled){sp.value=L.sel&&L.pairs[L.sel]?L.sel:have[0]}
    if(mine&&L.pairs[sp.value])L.sel=sp.value}
   const n=keys.length,lb=$.querySelector('#ydList');if(lb)lb.textContent=n?`Your data (${n})`:'Your data';
@@ -155,7 +156,7 @@
    let pair=guessPair(file.__inner||file.name)||guessPair(file.name);
    const key=(pair||'?')+'|'+d.fmt;let ask=answers[key];
    if(!ask){ask=await confirmDlg(file.name,d,pair);if(!ask){say('');return false}answers[key]=ask}pair=ask.pair;
-   if(locked(pair)){say(pl(pair)+' needs Pro. On the Free plan you can add EUR/USD, GBP/USD and USD/JPY.',true);if(window.slProGate)window.slProGate('btpair');return false}
+   if(locked(pair)){say(pl(pair)+' needs Pro. On the Free plan you can add EUR/USD, GBP/USD, USD/JPY, EUR/GBP, EUR/JPY and GBP/JPY.',true);if(window.slProGate)window.slProGate('btpair');return false}
    shift(d,ask.tz);const prev=L.pairs[pair];const m=merge(prev,d);
    const rec={pair,t:m.t,o:m.o,h:m.h,l:m.l,c:m.c,src:d.fmt,added:Date.now()};
    L.pairs[pair]=rec;
@@ -170,7 +171,7 @@
    <p class="muted" style="margin:4px 0 12px">${esc(name)} · found <b>${esc(d.fmt)}</b> format · ${d.t.length.toLocaleString('en-GB')} candles · ${fmtM(d.t[0])} – ${fmtM(d.t[d.t.length-1])}${d.stepMin>1?` · <b>${d.stepMin}-minute</b> candles (1-minute works best)`:''}${d.bad?` · ${d.bad.toLocaleString('en-GB')} line${d.bad===1?'':'s'} skipped`:''}</p>
    <label class="yd-f">Pair<select name="pair">${PAIRS.map(p=>`<option value="${p}"${p===pair?' selected':''}>${pl(p)}</option>`).join('')}</select></label>
    <label class="yd-f">Times in the file are in<select name="tz">${tzs.map(([v,l])=>`<option value="${v}"${v===tz?' selected':''}>${l}</option>`).join('')}</select></label>
-   ${(window.slProLocked&&window.slProLocked('btpair'))?'<p class="muted small" style="margin:6px 0 0">Free plan: EUR/USD, GBP/USD and USD/JPY. Other pairs need Pro.</p>':''}<p class="muted small" style="margin:6px 0 0">Dukascopy files use UTC. MetaTrader files use your broker's server time, which is usually UTC+2.</p>
+   ${(window.slProLocked&&window.slProLocked('btpair'))?'<p class="muted small" style="margin:6px 0 0">Free plan: EUR/USD, GBP/USD, USD/JPY, EUR/GBP, EUR/JPY and GBP/JPY. Other pairs need Pro.</p>':''}<p class="muted small" style="margin:6px 0 0">Dukascopy files use UTC. MetaTrader files use your broker's server time, which is usually UTC+2.</p>
    <div class="set-foot"><button type="button" class="btb" data-x>Cancel</button><button type="submit" class="set-done" value="ok">Use this file</button></div></form>`;
   document.body.append(g);g.showModal();const done=v=>{g.close();g.remove();ok(v)};
   g.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>done(null));g.addEventListener('cancel',()=>done(null));

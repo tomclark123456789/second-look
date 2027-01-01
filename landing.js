@@ -102,7 +102,7 @@
 <div class="lp-glass lp-step"><b>Get your review</b><p>A grade, your checklist ticked off, and corrections on the chart.</p></div>\
 </div></section>\
 <section class="lp-sec"><h2>Plans</h2><p>Start free. Upgrade when you want more.</p><div class="lp-plans">\
-<div class="lp-glass lp-plan"><h3>Free</h3><div class="lp-price">£0</div><ul><li>3 trade reviews a month</li><li>Track 3 trades a month</li><li>2 checklists</li><li>Backtest EUR/USD, GBP/USD, USD/JPY</li><li>Daily challenge, lot size calc and Learn</li></ul></div>\
+<div class="lp-glass lp-plan"><h3>Free</h3><div class="lp-price">£0</div><ul><li>3 trade reviews a month</li><li>Track 3 trades a month</li><li>2 checklists</li><li>Backtest 6 pairs: EUR/USD, GBP/USD, USD/JPY, EUR/GBP, EUR/JPY, GBP/JPY</li><li>Daily challenge, lot size calc and Learn</li></ul></div>\
 <div class="lp-glass lp-plan lp-pro"><h3>Pro<span class="lp-tag">7-day free trial</span></h3><div class="lp-price">£9.89<small>/month</small></div><div class="lp-note">or £99.89 a year, saving £18.79</div><ul><li>100 trade reviews a month</li><li>Unlimited trade tracking</li><li>6 checklists</li><li>Every pair in the backtester</li><li>Expert mode, monthly AI report and share card</li></ul></div>\
 </div></section>\
 <section class="lp-end"><h2>Take your next trade with a second look</h2><button type="button" class="lp-go" data-lp="go">Try it free</button></section>\
