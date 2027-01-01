@@ -1951,6 +1951,15 @@ const det={
  'bear-eng':(a,i)=>i>0&&a[i][3]<a[i][0]&&a[i-1][3]>a[i-1][0]&&a[i][0]>=a[i-1][3]&&a[i][3]<=a[i-1][0]&&bodyOf(a[i])>1.2*bodyOf(a[i-1]),
  'hammer':(a,i)=>{const c=a[i],b=Math.max(bodyOf(c),.05),lo=Math.min(c[0],c[3])-c[2],hi=c[1]-Math.max(c[0],c[3]);return lo>2.2*b&&hi<.6*b&&lo>.5;},
  'shooting':(a,i)=>{const c=a[i],b=Math.max(bodyOf(c),.05),lo=Math.min(c[0],c[3])-c[2],hi=c[1]-Math.max(c[0],c[3]);return hi>2.2*b&&lo<.6*b&&hi>.5;}};
+/* 'looks like' check, the way a trader reads it by eye: accepts any genuine instance on the chart, not only the planted one */
+const medBody=a=>{const b=a.map(bodyOf).sort((x,y)=>x-y);return b[b.length>>1]||.1};
+const engLook=(a,i,d)=>{if(i<1)return false;const c=a[i],p=a[i-1],bc=bodyOf(c),bp=bodyOf(p),m=medBody(a);
+ if(Math.sign(c[3]-c[0])!==d||Math.sign(p[3]-p[0])!==-d||bp<.25*m||bc<.8*m)return false;
+ return bc>=1.1*bp&&Math.max(c[0],c[3])>=Math.max(p[0],p[3])-.15*bp&&Math.min(c[0],c[3])<=Math.min(p[0],p[3])+.15*bp};
+const starLook=(a,j,d)=>{if(j<2)return false;const c1=a[j-2],c2=a[j-1],c3=a[j],m=medBody(a);
+ return Math.sign(c1[3]-c1[0])===-d&&bodyOf(c1)>=1.1*m&&bodyOf(c2)<=.5*bodyOf(c1)&&Math.sign(c3[3]-c3[0])===d&&bodyOf(c3)>=.9*m&&(d>0?c3[3]>(c1[0]+c1[3])/2:c3[3]<(c1[0]+c1[3])/2)};
+const look={'bull-eng':(a,i)=>engLook(a,i,1),'bear-eng':(a,i)=>engLook(a,i,-1),hammer:(a,i)=>det.hammer(a,i),shooting:(a,i)=>det.shooting(a,i),
+ morning:(a,i)=>[i,i+1,i+2].some(j=>j<a.length&&starLook(a,j,1)),evening:(a,i)=>[i,i+1,i+2].some(j=>j<a.length&&starLook(a,j,-1))};
 const OPP={'bull-eng':'bear-eng','bear-eng':'bull-eng','hammer':'shooting','shooting':'hammer','morning':'evening','evening':'morning'};
 function addCandle(a,type,v,vol){const d=PT[type].dir;fill(a,7,-d*.28,vol);let p=a[a.length-1][3];const k=a.length;let ans;
  if(type==='bull-eng'||type==='bear-eng'){const c1=mk(p,p-d*.6*v,vol*.6);a.push(c1);const o2=c1[3]-d*.05*v,c2=p+d*.55*v;a.push([o2,Math.max(o2,c2)+.06,Math.min(o2,c2)-.06,c2]);ans=[k+1,k+1];}
@@ -1966,7 +1975,7 @@ function genPractice(type,hard){const v=hard?.62:.95,vol=hard?.42:.3,u=hard?1.5:
    if(hard&&!decoyFirst){fill(a,3,0,vol);decoy=addCandle(a,OPP[type],v,vol);}
    if(hard)fill(a,4+Math.floor(Math.random()*6),0,vol);
    last={a,ans,type,decoy};
-   if(det[type]&&a.some((c,i)=>(i<ans[0]-1||i>ans[1]+1)&&det[type](a,i)))continue;
+   if(a.some((c,i)=>(i<ans[0]-2||i>ans[1]+2)&&(det[type]&&det[type](a,i)||look[type](a,i))))continue;
    return last;}
   let p=a[a.length-1][3];
   if(type==='dtop'){fill(a,5,.3,vol);p=a[a.length-1][3];const top=p+2*u,neck=p+.7*u;walk(a,top,5,vol);const s=a.length-1;walk(a,neck,5,vol);walk(a,top,5,vol);walk(a,neck-.5*u,5,vol);ans=[s-2,a.length-1];fill(a,5,-.3,vol);}
@@ -1996,11 +2005,11 @@ function newPractice(){setPrOpts();if(prMode==='expert'){prState=null;return new
  document.getElementById('prHint').textContent=prMode==='hard'?'Hard mode — no hints, and there may be a decoy pattern.':T.k==='chart'?'Look at the overall shape — switch your eyes to "line chart" mode.':'Check the trend before it — reversal candles come at the end of a move.';
  document.getElementById('prFb').innerHTML='';drawPractice(false,null);drawPracStats();}
 body.addEventListener('click',e=>{const h=e.target.closest('.pr-hit');if(!h||!prState||prState.done)return;const i=+h.dataset.i,{ans,type}=prState;
- const T=PT[type],hard=prState.mode==='hard',pad=hard?0:(T.k==='chart'?2:1),ok=i>=ans[0]-pad&&i<=ans[1]+pad;prState.done=true;
+ const T=PT[type],hard=prState.mode==='hard',pad=hard?0:(T.k==='chart'?2:1),planted=i>=ans[0]-pad&&i<=ans[1]+pad,dec0=prState.decoy&&i>=prState.decoy[0]&&i<=prState.decoy[1],also=!planted&&!dec0&&T.k==='candle'&&!!look[type]&&look[type](prState.a,i),ok=planted||also;prState.done=true;
  const p=PR.prac[prState.mode];p.n++;if(ok){p.ok++;p.streak=(p.streak||0)+1;p.best=Math.max(p.best||0,p.streak);}else p.streak=0;saveProgress();
  drawPractice(true,i);drawPracStats();if(window.__dcRound)window.__dcPat(ok);
  const dec=prState.decoy&&i>=prState.decoy[0]&&i<=prState.decoy[1];
- document.getElementById('prFb').innerHTML=`<div class="pr-msg ${ok?'ok':'no'}"><b>${ok?'Correct!':dec?'That was the decoy.':'Not this time.'}</b> ${dec?`You tapped a ${PT[OPP[type]].n} — the opposite signal. `:''}The ${T.n} is highlighted in yellow. ${T.why}</div>`;});
+ document.getElementById('prFb').innerHTML=`<div class="pr-msg ${ok?'ok':'no'}"><b>${ok?'Correct!':dec?'That was the decoy.':'Not this time.'}</b> ${also?`The candle you picked is also a ${T.n}. `:''}${dec?`You tapped a ${PT[OPP[type]].n} — the opposite signal. `:''}${also?'Another one':'The '+T.n} is highlighted in yellow. ${T.why}</div>`;});
 document.getElementById('prNext').addEventListener('click',newPractice);
 document.getElementById('prType').addEventListener('change',newPractice);
 document.querySelector('.pr-mode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===prMode)return;if(b.dataset.mode==='expert'&&window.slProGate&&!window.slProGate('expert'))return;prMode=b.dataset.mode;try{localStorage.setItem('sl-prac-mode',prMode)}catch(_){}newPractice();});
@@ -2143,11 +2152,11 @@ function xGen(type){
    walk(a,p+1.7*u,ri(4,5),vol);const ls=a.length-1;walk(a,neck,ri(3,5),vol);const t1=a.length-1;walk(a,p+3*u,ri(4,5),vol);const hd=a.length-1;
    walk(a,neck,ri(3,5),vol);const t2=a.length-1;walk(a,p+1.6*u,ri(3,5),vol);const rs=a.length-1;walk(a,neck-.8*u,ri(3,4),vol);fill(a,ri(4,7),-.25,vol);
    const inv=Math.random()<.5;if(inv)a=flip(a);const pk=i=>inv?loIdx(a,i):hiIdx(a,i);const nk=inv?200-neck:neck;
-   if(type==='hs')return {type,a,tool:'points',labels:['LS','Head','RS'],
+   if(type==='hs')return {type,a,inv,tool:'points',labels:['LS','Head','RS'],
     q:`Mark the left shoulder (LS), the head and the right shoulder (RS) of this ${inv?'inverted ':''}head and shoulders.`,
-    tip:'Pick LS, Head or RS below, then tap the candle at that peak.',
+    tip:inv?'Pick LS, Head or RS below, then tap the candle at that low.':'Pick LS, Head or RS below, then tap the candle at that peak.',
     req:[{label:'LS',i:pk(ls)},{label:'Head',i:pk(hd)},{label:'RS',i:pk(rs)}],tol:1,
-    why:'The head is the most extreme peak, with a lower shoulder either side. It only becomes valid once price breaks the neckline.'};
+    why:inv?'In an inverted pattern the head is the lowest low, with a higher low (shoulder) either side. It only becomes valid once price breaks up through the neckline.':'The head is the most extreme peak, with a lower shoulder either side. It only becomes valid once price breaks the neckline.'};
    return {type,a,tool:'line',neck:nk,span:[t1,t2],inv,
     q:`Draw the neckline of this ${inv?'inverted ':''}head and shoulders.`,
     tip:'Press and drag from one end of the neckline to the other.',
@@ -2225,7 +2234,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.97 · iPhone menus</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.98 · Pattern fixes</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
