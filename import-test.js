@@ -127,9 +127,9 @@
    sp.querySelectorAll('option').forEach(o=>{if(o.value==='random')o.disabled=!have.some(k=>MAJ7.includes(k));else if(o.value==='random-all')o.disabled=!have.length;else o.disabled=!L.pairs[o.value]});
    if(mine&&have.length&&(sp.selectedOptions[0]||{}).disabled){sp.value=L.sel&&L.pairs[L.sel]?L.sel:have[0]}
    if(mine&&L.pairs[sp.value])L.sel=sp.value}
-  const list=$.querySelector('#ydPairs');
-  list.innerHTML=keys.length?keys.map(k=>{const p=L.pairs[k];return `<span class="yd-pair${k===L.sel?' on':''}"><button type="button" data-pick="${k}" aria-pressed="${k===L.sel}"><b>${pl(k)}</b>${locked(k)?' <small>🔒 Pro</small>':''} <small>${fmtM(p.t[0])} – ${fmtM(p.t[p.t.length-1])}</small></button><button type="button" class="yd-x" data-del="${k}" aria-label="Remove ${pl(k)} data">×</button></span>`}).join('')
-   :'<span class="yd-none">No data yet. Tap <b>How to get data</b> to download it free, then <b>Add data file</b>.</span>'}
+  const n=keys.length,lb=$.querySelector('#ydList');if(lb)lb.textContent=n?`Your data (${n})`:'Your data';
+  const list=$.querySelector('#ydPairs');list.innerHTML=n?'':'<span class="yd-none">No data yet. Tap <b>How to get data</b> to download it free, then <b>Add data file</b>.</span>';
+  const dd=document.getElementById('ydData');if(dd&&dd.open)paintData(dd)}
  const say=(m,err)=>{const e=$&&$.querySelector('#ydMsg');if(e){e.textContent=m||'';e.className='yd-msg'+(err?' err':'')}};
  function restart(){if(window.__btRandom)window.__btRandom()}
 
@@ -178,6 +178,27 @@
    ['Open the History Center','In MetaTrader 4 on a computer, press <b>F2</b>.'],
    ['Export 1-minute bars','Pick your pair, then <b>1 Minute (M1)</b>, then <b>Export</b>.'],
    ['Add it here','Tap <b>Add data file</b> and choose the file.']],note:'Needs a computer: the phone app can\'t export.'}};
+ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ function coverage(p){const cnt={};for(let i=0;i<p.t.length;i++){const d=new Date(p.t[i]*1000),k=d.getUTCFullYear()*12+d.getUTCMonth();cnt[k]=(cnt[k]||0)+1}
+  const ym={};Object.keys(cnt).forEach(k=>{if(cnt[k]<1440)return;const y=Math.floor(k/12);(ym[y]=ym[y]||new Set()).add(k%12)});   // skip months with under a day of data
+  return Object.keys(ym).sort().map(y=>{const m=[...ym[y]].sort((a,b)=>a-b);if(m.length===12)return {y,txt:'Full year'};
+   const r=[];let st=m[0],pr=m[0];for(let i=1;i<=m.length;i++){if(m[i]===pr+1){pr=m[i];continue}r.push(st===pr?MN[st]:MN[st]+'–'+MN[pr]);st=pr=m[i]}return {y,txt:r.join(', ')}})}
+ function paintData(g){const keys=Object.keys(L.pairs).sort();
+  g.innerHTML=`<div class="set-in"><div class="set-top"><h2>Your data</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
+   <p class="muted" style="margin:4px 0 12px">Real price data saved on this device. Pick a pair to backtest it.</p>
+   ${keys.length?keys.map(k=>{const p=L.pairs[k];return `<div class="yd-row-pair${k===L.sel?' on':''}"><div class="yd-rp-top"><b>${pl(k)}</b>${locked(k)?' <small>🔒 Pro</small>':''}<span class="yd-rp-n">${p.t.length.toLocaleString('en-GB')} candles</span></div>
+     <div class="yd-cov">${coverage(p).map(c=>`<span><b>${c.y}</b> ${c.txt}</span>`).join('')}</div>
+     <div class="yd-rp-act"><button type="button" class="yd-b go" data-use="${k}">${k===L.sel?'In use':'Use'}</button><button type="button" class="yd-b" data-del="${k}">Remove</button></div></div>`}).join('')
+    :'<p class="yd-none">No data yet. Tap <b>How to get data</b> to download it free, then <b>Add data file</b>.</p>'}
+   <div class="set-foot"><button type="button" class="yd-b" id="ydAdd2">+ Add data file</button><button type="button" class="set-done" data-x>Done</button></div></div>`}
+ function dataDlg(){let g=document.getElementById('ydData');if(!g){g=document.createElement('dialog');g.id='ydData';g.className='setdlg yd-dlg';g.setAttribute('aria-label','Your data');document.body.append(g);
+   g.addEventListener('click',async e=>{if(e.target===g||e.target.closest('[data-x]')){g.close();return}
+    if(e.target.closest('#ydAdd2')){g.close();$.querySelector('#ydFile').click();return}
+    const u=e.target.closest('[data-use]'),d=e.target.closest('[data-del]');
+    if(u){L.sel=u.dataset.use;L.mode='mine';if(selEl())selEl().value=L.sel;draw();g.close();restart()}
+    if(d){const k=d.dataset.del;if(!confirm('Remove '+pl(k)+' data from this device?'))return;delete L.pairs[k];try{await store.del(k)}catch(err){}
+     if(L.sel===k){L.sel=Object.keys(L.pairs)[0]||null;if(!L.sel)L.mode='practice'}draw();restart()}})}
+  paintData(g);g.showModal()}
  function guide(){let g=document.getElementById('ydGuide');if(!g){g=document.createElement('dialog');g.id='ydGuide';g.className='setdlg yd-dlg';g.setAttribute('aria-label','How to get data');document.body.append(g);
    g.addEventListener('click',e=>{if(e.target===g||e.target.closest('[data-x]'))g.close();const t=e.target.closest('[data-gt]');if(t)paint(t.dataset.gt)})}
   const paint=k=>{const G=GUIDE[k];g.innerHTML=`<div class="set-in"><div class="set-top"><h2>Get real chart data</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
@@ -189,12 +210,13 @@
 
  function mount(){const v=document.getElementById('v-backtest');const bar=v&&v.querySelector('.btbar');if(!bar){return setTimeout(mount,200)}
   $=document.createElement('div');$.className='yd card';$.innerHTML=`
-   <div class="yd-row"><div class="yd-sw" role="group" aria-label="Chart data"><button type="button" data-src="practice" aria-pressed="true">Practice chart</button><button type="button" data-src="mine" aria-pressed="false">Your data</button></div>
-   <div class="yd-act"><button type="button" class="btb go" id="ydAdd">+ Add data file</button><button type="button" class="btb" id="ydHow">How to get data</button><input type="file" id="ydFile" accept=".csv,.txt,.zip,text/csv,text/plain,application/zip" multiple hidden></div></div>
+   <div class="yd-row"><div class="yd-sw" role="group" aria-label="Chart data"><button type="button" data-src="practice" aria-pressed="true">Demo chart</button><button type="button" data-src="mine" aria-pressed="false">Real data</button></div>
+   <div class="yd-act"><button type="button" class="btb" id="ydList">Your data</button><button type="button" class="btb go" id="ydAdd">+ Add data file</button><button type="button" class="btb" id="ydHow">How to get data</button><input type="file" id="ydFile" accept=".csv,.txt,.zip,text/csv,text/plain,application/zip" multiple hidden></div></div>
    <div class="yd-pairs" id="ydPairs"></div><div class="yd-msg" id="ydMsg" role="status" aria-live="polite"></div>`;
   bar.parentNode.insertBefore($,bar);
   $.querySelector('#ydAdd').onclick=()=>$.querySelector('#ydFile').click();
   $.querySelector('#ydHow').onclick=guide;
+  $.querySelector('#ydList').onclick=dataDlg;
   $.querySelector('#ydFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)};
   $.addEventListener('click',async e=>{const s=e.target.closest('[data-src]'),p=e.target.closest('[data-pick]'),d=e.target.closest('[data-del]');
    if(s){L.mode=s.dataset.src;if(L.mode==='mine'&&!L.sel)L.sel=Object.keys(L.pairs)[0];draw();say('');restart()}
