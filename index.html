@@ -161,6 +161,7 @@ html.sl-glass .red:hover,html.sl-glass .del:hover,html.sl-glass .rule button:hov
 </script>
 </head>
 <body>
+<script src="/landing.js"></script>
 <script>
 /* Second LookFx standalone runtime.
    Gives the app the same claude.use() interface it has on claude.ai:
@@ -571,6 +572,14 @@ nav a[aria-current=page]{background:var(--panel2);color:var(--ink)}
 <a href="#tracker" data-v="tracker">Tracker</a>
 <a href="#backtest" data-v="backtest">Backtest</a><a href="#lots" data-v="lots">Lot size calc</a><a href="#checklist" data-v="checklist">My checklist</a><a href="#learn" data-v="learn">Learn</a><a href="#daily" data-v="daily"><span class="dl-long">Daily challenge</span><span class="dl-short">Daily</span><span class="dc-dot" id="dcTab" hidden></span></a></nav>
 </div></header>
+<nav class="btab" aria-label="Sections">
+<a href="#review" data-v="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4zM8 20h8M12 16v4M7 12l3-3 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Review</span></a><a href="#tracker" data-v="tracker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tracker</span></a><a href="#backtest" data-v="backtest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Backtest</span></a><a href="#learn" data-v="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM7 9v5c0 1.5 2.5 3 5 3s5-1.5 5-3V9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Learn</span></a><button type="button" id="btMore" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="19" cy="12" r="1.9" fill="currentColor"/></svg><span>More</span></button>
+</nav>
+<dialog class="moresheet" id="moreSheet" aria-label="More sections"><div class="ms-in"><div class="ms-grab" aria-hidden="true"></div>
+<a href="#journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1zM9 8h6M9 12h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Journal</span></a><a href="#lots"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7h7v3h-7zM9 14h.01M12 14h.01M15 14h.01M9 17.5h.01M12 17.5h.01M15 17.5h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lot size calc</span></a><a href="#checklist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My checklist</span></a><a href="#daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4 6.7 19.1l1-5.8L3.5 9.2l5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Daily challenge</span></a>
+<button type="button" class="ms-close">Close</button></div></dialog>
+<div id="slSplash" aria-hidden="true"><div><svg viewBox="0 0 112 112"><circle cx="50" cy="50" r="35" fill="none" stroke="#fff" stroke-width="5"/><path d="M75 75 L104 104" stroke="#fff" stroke-width="8.5" stroke-linecap="round"/><path d="M24 60V64M37 56V62M43.5 44V56M50 41V44M69.5 44V49M76 37V44" stroke="#4ADE80" stroke-width="4"/><path d="M30.5 60V62M56.5 41V46M63 46V49" stroke="#F87171" stroke-width="4"/></svg><b>Second LookFx</b><small>Trade Review</small></div></div>
+<div class="sl-toasts" id="slToasts" role="status" aria-live="polite"></div>
 
 <style>
 .view{display:none;padding-block:28px 48px}.view.on{display:block}
@@ -673,6 +682,74 @@ textarea{min-height:84px;resize:vertical}
 .mkimgs{display:flex;flex-direction:column;gap:12px}.mkfig{margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.mkfig img{width:100%;display:block}
 .mkfig figcaption{display:flex;justify-content:space-between;padding:8px 12px;font-size:13px;background:var(--panel2)}.mkdl{border:0;background:none;color:var(--good);font-weight:600;padding:0;min-height:28px}
 .mkkey{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--mute)}.mkkey span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:-1px}
+/* ---------- polish: phone tab bar, more sheet, splash, toasts, transitions, shimmer, empty states ---------- */
+.btab,#slSplash{display:none}
+@media (max-width:760px){
+ header.top nav{display:none}
+ .btab{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;justify-content:space-around;gap:2px;padding:6px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+ .btab a,.btab button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border:0;background:none;border-radius:16px;color:var(--mute);font:600 11px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ .btab svg{width:22px;height:22px}
+ .btab a[aria-current=page],.btab button.on{color:var(--ink);background:var(--panel2)}
+ .btab a[aria-current=page] svg,.btab button.on svg{color:#4ADE80}
+ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+html.sl-glass .btab{background:rgba(24,26,31,.55);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.4)}
+html.sl-glass .btab a[aria-current=page],html.sl-glass .btab button.on{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.moresheet{margin:auto auto 0;width:100%;max-width:520px;border:0;padding:0;background:transparent;color:var(--ink)}
+.moresheet::backdrop{background:rgba(0,0,0,.45)}
+.ms-in{margin:0 10px calc(10px + env(safe-area-inset-bottom));padding:10px 12px 12px;border-radius:22px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+html.sl-glass .ms-in{background:rgba(30,33,38,.78);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.ms-grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:2px auto 8px}
+.ms-in a{display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:600;font-size:16px;min-height:48px}
+.ms-in a:hover,.ms-in a:focus-visible{background:var(--panel2)}
+.ms-in a svg{width:22px;height:22px;color:#4ADE80}
+.ms-close{margin-top:6px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.moresheet[open] .ms-in{animation:sheetUp .25s ease-out}
+@keyframes sheetUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media (display-mode:standalone){#slSplash{display:grid}}
+#slSplash{position:fixed;inset:0;z-index:2147483600;place-items:center;background:radial-gradient(60vmax 45vmax at 80% 10%,#4A4F58 0,rgba(74,79,88,0) 100%),radial-gradient(50vmax 40vmax at 10% 90%,#3A3E45 0,rgba(58,62,69,0) 100%),#15171B;transition:opacity .45s ease}
+#slSplash>div{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;animation:splashIn .6s ease-out both}
+#slSplash svg{width:96px;height:96px;margin-bottom:8px}
+#slSplash b{font-size:24px;letter-spacing:-.4px}#slSplash small{color:#4ADE80;font-weight:600;font-size:13px}
+#slSplash.out{opacity:0;pointer-events:none}
+@keyframes splashIn{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.sl-toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:2147483500;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+@media (max-width:760px){.sl-toasts{bottom:calc(96px + env(safe-area-inset-bottom))}}
+.sl-toast{display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:toastIn .3s ease-out both}
+.sl-toast::before{content:"";width:18px;height:18px;border-radius:50%;background:#16A34A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+html.sl-glass .sl-toast{background:rgba(30,33,38,.7);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 24px rgba(0,0,0,.35)}
+.sl-toast.bye{animation:toastOut .3s ease-in both}
+@keyframes toastIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastOut{to{transform:translateY(8px);opacity:0}}
+.view.on{animation:viewIn .28s ease-out}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+button:not(:disabled):active,.btn2:active,.go:active,nav a:active{transform:scale(.97)}
+button,.btn2,.go{transition:transform .08s ease,filter .15s ease,background-color .15s ease}
+.skel{position:relative;overflow:hidden;background:var(--panel2)!important;border-color:transparent!important;min-height:64px}
+.skel-row{height:64px;border-radius:14px;margin-bottom:10px}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);animation:shimmer 1.3s infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+.emp-ill{width:120px;height:90px;color:var(--mute);margin-bottom:4px}
+.emp-ill.sm{width:64px;height:48px;margin:0}
+.tkempty.emp{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:18px 10px}
+@media (prefers-reduced-motion:reduce){.view.on,.moresheet[open] .ms-in,#slSplash>div,.sl-toast,.sl-toast.bye{animation:none}.skel::after{animation:none}button:active,.btn2:active,.go:active,nav a:active{transform:none}#slSplash{transition:none}}
+/* ---------- review wait steps + grade reveal ---------- */
+.rvw{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:stretch;gap:14px;text-align:left}
+.rvw-t{color:var(--ink);font-size:18px;text-align:center}
+.rvw-bar{height:8px;border-radius:999px;background:var(--panel2);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.rvw-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 60%),linear-gradient(90deg,#15803D,#22C55E);transition:width .8s ease}
+.rvw-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rvw-steps li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);opacity:.55;transition:opacity .3s}
+.rvw-steps li::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:2px solid var(--line);box-sizing:border-box}
+.rvw-steps li.on{opacity:1;color:var(--ink);font-weight:600}
+.rvw-steps li.on::before{border-color:var(--panel2);border-top-color:#22C55E;animation:spin .9s linear infinite}
+.rvw-steps li.done{opacity:1;color:var(--ink)}
+.rvw-steps li.done::before{border:0;background:#16A34A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.grade-pop{animation:gradePop .7s cubic-bezier(.2,1.4,.4,1) both}
+.ring.reveal{animation:ringGlow 1.6s ease-out both}
+@keyframes gradePop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes ringGlow{0%{box-shadow:0 0 0 0 transparent}40%{box-shadow:0 0 26px 4px color-mix(in srgb,var(--rc) 45%,transparent)}100%{box-shadow:0 0 14px 0 color-mix(in srgb,var(--rc) 18%,transparent)}}
+@media (prefers-reduced-motion:reduce){.rvw-steps li.on::before{animation:none;border-top-color:#22C55E}.grade-pop,.ring.reveal{animation:none}.rvw-bar i{transition:none}}
 .pulse{width:44px;height:44px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--acc);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
@@ -682,7 +759,9 @@ textarea{min-height:84px;resize:vertical}
 <b style="color:var(--ink);font-size:18px">Your breakdown appears here</b>
 <span>Score against your checklist, what's good, what to improve, and a verdict.</span>
 </div>
-<div class="empty hide" id="loading"><div class="pulse"></div><b style="color:var(--ink)">Reading your chart…</b><span class="small">This may take up to 2 minutes</span><span id="stream" class="small"></span></div>
+<div class="empty hide" id="loading"><div class="rvw" role="status" aria-live="polite"><b class="rvw-t">Reviewing your trade</b><div class="rvw-bar" aria-hidden="true"><i id="rvwBar"></i></div>
+<ol class="rvw-steps" id="rvwSteps"><li>Reading your chart</li><li>Finding structure and areas of interest</li><li>Checking your checklist rules</li><li>Checking your stop loss and risk to reward</li><li>Writing your breakdown</li></ol>
+<span class="small">This may take up to 2 minutes</span><span id="stream" class="small"></span></div></div>
 <div class="hide" id="out" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
 </div>
@@ -706,9 +785,9 @@ textarea{min-height:84px;resize:vertical}
 <section class="view wrap" id="v-journal">
 <div class="intro"><div><h1>Your trade journal</h1><p class="muted" style="margin:6px 0 0">Every review saves here automatically. Only you can see it.</p></div>
 <button class="btn2 red" id="patBtn">Find my mistake patterns</button></div>
-<div class="stats" id="stats"></div>
+<div class="stats" id="stats"><div class="stat skel"></div><div class="stat skel"></div><div class="stat skel"></div><div class="stat skel"></div></div>
 <div class="card hide" id="patCard" style="margin-bottom:20px"><h2 style="font-size:20px;margin-bottom:10px">Your repeated mistakes</h2><div class="patterns" id="patOut"></div></div>
-<div class="jl" id="jl"></div>
+<div class="jl" id="jl"><div class="skel skel-row"></div><div class="skel skel-row"></div><div class="skel skel-row"></div></div>
 </section>
 
 <style>
@@ -2072,7 +2151,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.85 · Trade Review tag</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.87 · Polish pack</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2151,7 +2230,8 @@ let mode='entry', imgs=[], rules=DEFAULT_RULES.map(r=>({...r})), minScore=80, re
 /* routing */
 function route(){const v=(location.hash||'#review').slice(1);const ok=['review','journal','tracker','backtest','lots','checklist','learn','daily'].includes(v)?v:'review';
  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
- $$('nav a').forEach(a=>{if(a.dataset.v===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
+ $$('nav a').forEach(a=>{if(a.dataset.v===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ const bm=document.getElementById('btMore');if(bm)bm.classList.toggle('on',['journal','lots','checklist','daily'].includes(ok));}
 addEventListener('hashchange',route);route();
 
 /* mode */
@@ -2245,6 +2325,26 @@ function tradeVerdict(rv){const miss=missingReq(rv.checklist,rv.rules),why=[];
  if(miss.length)why.push(`required rules aren't met (${miss.join(', ')})`);
  if(rv.suggested_levels&&rv.suggested_levels.valid===false)why.push('another area of interest blocks price before 1:2');
  return {ok:!why.length,why};}
+/* polish: toasts, more sheet, splash */
+window.slToast=function(msg,ms){const h=document.getElementById('slToasts');if(!h)return;const t=document.createElement('div');t.className='sl-toast';t.textContent=msg;h.append(t);
+ setTimeout(()=>{t.classList.add('bye');setTimeout(()=>t.remove(),320)},ms||2200)};
+(()=>{const b=document.getElementById('btMore'),d=document.getElementById('moreSheet');if(b&&d){b.onclick=()=>d.showModal();
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('a')||e.target.closest('.ms-close'))d.close()})}
+ const sp=document.getElementById('slSplash');if(sp){const bye=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)};
+  if(getComputedStyle(sp).display==='none')sp.remove();else if(document.readyState==='complete')setTimeout(bye,700);else addEventListener('load',()=>setTimeout(bye,500))}})();
+/* review wait steps: driven by #loading showing/hiding */
+(()=>{const L=document.getElementById('loading');if(!L)return;const steps=[...document.querySelectorAll('#rvwSteps li')],bar=document.getElementById('rvwBar'),at=[0,8,20,35,55];let t0=0,tm=null;
+ const paint=()=>{const el=(Date.now()-t0)/1000;let k=0;at.forEach((a,i)=>{if(el>=a)k=i});if(/Writing/.test(document.getElementById('stream').textContent))k=4;
+  steps.forEach((li,i)=>{li.classList.toggle('done',i<k);li.classList.toggle('on',i===k)});bar.style.width=Math.min(92,8+84*(1-Math.exp(-el/40)))+'%'};
+ const start=()=>{t0=Date.now();bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='';paint();clearInterval(tm);tm=setInterval(paint,500)};
+ const stop=()=>{clearInterval(tm);tm=null;steps.forEach(li=>{li.classList.remove('on');li.classList.add('done')});bar.style.width='100%'};
+ new MutationObserver(()=>{const shown=!L.classList.contains('hide');if(shown&&!tm)start();else if(!shown&&tm)stop()}).observe(L,{attributes:true,attributeFilter:['class']});})();
+/* grade reveal: ring fills, score counts up, grade pops in */
+function slReveal(el,s){const ring=el.querySelector('.ring'),num=ring&&ring.querySelector('span'),g=el.querySelector('.grade');if(!ring)return;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ ring.classList.add('reveal');g&&g.classList.add('grade-pop');const t0=performance.now(),D=1100;
+ const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3),v=Math.round(s*e);ring.style.setProperty('--p',v);num.textContent=v+'%';if(k<1)requestAnimationFrame(f)};
+ ring.style.setProperty('--p',0);num.textContent='0%';requestAnimationFrame(f)}
 function renderResult(rv,el){const s=rv.score,miss=missingReq(rv.checklist,rv.rules),ok=s>=rv.min&&!miss.length;
  const cl=(rv.rules||[]).map((r,i)=>{const c=rv.checklist?.[i]||{};const m=String(c.met||'unclear').toLowerCase();
   const col=m==='yes'?'var(--good)':m==='no'?'var(--bad)':'var(--mute)';return `<div><i style="color:${col}">${m==='yes'?'Met':m==='no'?'Not met':'Unclear'}</i><span><b>${esc(r.t)}</b>${r.req?' <span class="pill">Required</span>':''} <span class="muted">(${wTxt(r)}) — ${esc(c.note)}</span></span></div>`}).join('');
@@ -2270,7 +2370,7 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return
   const a=parseReview(res.text);if(!a)throw{message:'The AI’s reply couldn’t be read as a review. Try again — if it keeps happening, turn off “Mark up my chart” or use fewer screenshots.',raw:res.text};fixLevels(a);const rv={...a,mode,score:0,min:minScore,rules:rules.map(r=>({...r})),pair:$('#pair').value.trim().toUpperCase(),linked:linkedSlot()?`Trade ${linkedSlot().i+1} (${linkedSlot().pct}%)`:'',tf:$('#tf').value,dir:$('#dir').value,
    rr:rr(),outcome:mode==='closed'?$('#outcome').value:'',resR:mode==='closed'?num('#resR'):null,created:Date.now()};
   rv.score=score(a.checklist);
-  $('#loading').classList.add('hide');const out=$('#out');out.classList.remove('hide');renderResult(rv,out);
+  $('#loading').classList.add('hide');const out=$('#out');out.classList.remove('hide');renderResult(rv,out);slReveal(out,rv.score);
   if($('#markup').checked){let mk=Array.isArray(a.marks)?a.marks:[];if(mode==='entry'&&!tradeVerdict(rv).ok)mk=mk.filter(m=>!m.suggested);await drawMarks(mk,out,a.corrections);}
   delete rv.marks;await saveReview(rv,out);
  }catch(err){if(err?.raw!==undefined){showErr(err.message,err.raw);return}showErr(err?.code==='rate_limited'?'Too many reviews in a short time — wait a minute and try again.':err?.code==='not_granted'?'AI review wasn’t allowed. Allow it when asked to use the reviewer.':(err?.message||'Something went wrong. Try again.'))}
@@ -2347,7 +2447,7 @@ function parseReview(text){text=String(text||'');const i=text.indexOf('{');if(i<
 const col=()=>db.collection('data/users/'+uid+'/lists/reviews');
 async function saveReview(rv,out){const p=document.createElement('p');p.className='small muted';
  if(!db||!uid){reviews.unshift({id:'local'+rv.created,...rv});drawJournal();p.textContent='Added to your journal for this visit. It will be kept in this browser.';out.append(p);return}
- try{const id=String(rv.created);await col().doc(id).set(rv);p.textContent='Saved to your journal.'}catch(e){p.textContent='Couldn’t save to your journal this time.'}out.append(p)}
+ try{const id=String(rv.created);await col().doc(id).set(rv);p.textContent='Saved to your journal.';window.slToast&&slToast('Saved to your journal')}catch(e){p.textContent='Couldn’t save to your journal this time.'}out.append(p)}
 function drawJournal(){const n=reviews.length,avg=n?Math.round(reviews.reduce((a,r)=>a+(r.score||0),0)/n):0;
  const closed=reviews.filter(r=>r.mode==='closed'&&r.outcome);const wins=closed.filter(r=>r.outcome==='Win').length;
  const rs=closed.map(r=>r.resR).filter(x=>typeof x==='number');
@@ -2356,7 +2456,7 @@ function drawJournal(){const n=reviews.length,avg=n?Math.round(reviews.reduce((a
  $('#jl').innerHTML=n?reviews.map(r=>`<details class="je" data-id="${esc(r.id)}"><summary><span class="sc" style="color:${r.score>=(r.min||80)&&!missingReq(r.checklist,r.rules).length?'var(--good)':'var(--bad)'}">${r.score}%</span>
  <span><b>${esc(r.pair||'Unnamed pair')}</b> <span class="muted small">· ${esc(r.dir)} · ${esc(r.tf)} · ${esc(MODES[r.mode])}${r.outcome?' · '+esc(r.outcome):''}</span><br><span class="small">${esc(r.headline)}</span></span>
  <span class="muted small">${new Date(r.created).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></summary><div class="body"></div></details>`).join('')
- :'<div class="card empty" style="min-height:200px"><b style="color:var(--ink)">No reviews yet</b><span>Review a trade and it lands here.</span><a class="btn2" href="#review" style="text-decoration:none">Review a trade</a></div>'}
+ :'<div class="card empty" style="min-height:200px"><svg class="emp-ill" viewBox="0 0 120 90" aria-hidden="true"><rect x="18" y="10" width="70" height="70" rx="10" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><path d="M32 30h42M32 44h42M32 58h26" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".5"/><circle cx="88" cy="62" r="16" fill="#16A34A"/><path d="M81 62l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b style="color:var(--ink)">No reviews yet</b><span>Review a trade and it lands here.</span><a class="btn2" href="#review" style="text-decoration:none">Review a trade</a></div>'}
 $('#jl').addEventListener('toggle',e=>{const d=e.target;if(!d.open)return;const r=reviews.find(x=>String(x.id)===d.dataset.id);const b=d.querySelector('.body');if(!r||b.dataset.done)return;
  b.dataset.done=1;const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:16px';renderResult(r,box);b.append(box);
  const del=document.createElement('button');del.className='del';del.textContent='Delete review';del.addEventListener('click',async()=>{
@@ -2644,11 +2744,11 @@ function cal(){stats();if(window.__revReady)loadReview();
 }
 function lists(){
  const o=mine().filter(t=>t.status==='open').sort((a,b)=>a.entry.localeCompare(b.entry));
- $t('#tkOpen').innerHTML=o.length?o.map(t=>`<div class="tkot"><div><b>${esc(pairLabel(t.pair))} ${t.dir==='buy'?'Buy':'Sell'}</b><small>Entered ${esc(nice(t.entry))} · day ${t.entry>today()?0:days(t.entry,today())} · hands off until TP or SL${t.cl!=null&&t.cl!==''?' · checklist '+esc(t.cl)+'%':''}</small></div><button class="btn2" type="button" data-tk="${esc(t.id)}">Log result</button></div>`).join(''):'<p class="tkempty">No trades running.</p>';
+ $t('#tkOpen').innerHTML=o.length?o.map(t=>`<div class="tkot"><div><b>${esc(pairLabel(t.pair))} ${t.dir==='buy'?'Buy':'Sell'}</b><small>Entered ${esc(nice(t.entry))} · day ${t.entry>today()?0:days(t.entry,today())} · hands off until TP or SL${t.cl!=null&&t.cl!==''?' · checklist '+esc(t.cl)+'%':''}</small></div><button class="btn2" type="button" data-tk="${esc(t.id)}">Log result</button></div>`).join(''):'<div class="tkempty emp"><svg class=\"emp-ill sm\" viewBox=\"0 0 64 48\" aria-hidden=\"true\"><path d=\"M8 40h48\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\".45\"/><path d=\"M14 30l10-8 8 5 16-14\" fill=\"none\" stroke=\"#4ADE80\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span>No trades running right now.</span></div>';
  const h=mine().filter(t=>t.status!=='open').sort((a,b)=>b.close.localeCompare(a.close));
  $t('#tkHist').innerHTML=h.length?`<table class="tkstack"><thead><tr><th>Pair</th><th>Dir</th><th>Entered</th><th>Closed</th><th>Days</th><th>Result</th><th>R:R</th><th>R</th><th>Checklist</th><th>Setup</th></tr></thead><tbody>`+
   h.map(t=>`<tr data-tk="${esc(t.id)}"><td data-l="Pair"><b>${esc(pairLabel(t.pair))}</b></td><td data-l="Direction">${t.dir==='buy'?'Buy':'Sell'}</td><td data-l="Entered">${esc(nice(t.entry))}</td><td data-l="Closed">${esc(nice(t.close))}</td><td data-l="Days">${days(t.entry,t.close)}</td><td data-l="Result"><span class="tkbadge" style="background:${outCol(t)}">${outTxt(t)}</span></td><td data-l="R:R">${esc(rrText(t))}</td><td data-l="R" class="${rOf(t)>0?'g':rOf(t)<0?'r':''}">${esc(fmt(rOf(t)))}R</td><td data-l="Checklist">${t.cl!=null&&t.cl!==''?esc(t.cl)+'%':'–'}</td><td data-l="Setup">${esc(t.setup)}</td></tr>`).join('')+`</tbody></table>`
-  :'<p class="tkempty">Closed trades show up here once they hit TP or SL.</p>';
+  :'<div class="tkempty emp"><svg class=\"emp-ill sm\" viewBox=\"0 0 64 48\" aria-hidden=\"true\"><path d=\"M8 40h48\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\".45\"/><path d=\"M14 30l10-8 8 5 16-14\" fill=\"none\" stroke=\"#4ADE80\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span>Closed trades show up here once they hit TP or SL.</span></div>';
 }
 const dlg=$t('#tkDlg'),F=k=>$t('#tk-'+k);let delArm=false;
 // the "AI report" marker on the last day of the month jumps to the report under the month review
@@ -2885,7 +2985,7 @@ function readForm(){
 async function commit(t){if(overLimit(t)){$t('#tkErr').textContent=`Free plan: ${FREE_TRADES} trades a month. Upgrade to Pro for unlimited trades.`;limitPrompt(t.entry.slice(0,7));return}
  try{await put(t)}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.';return}
  if(shotsDirty){try{await putShots(t.id,shots);shotsDirty=false}catch(e){$t('#tkErr').textContent='Trade saved, but the screenshots were too big to save. Try fewer or smaller pictures.';return}}
- dlg.close()}
+ dlg.close();window.slToast&&slToast(t.status==='open'?'Trade saved':'Trade logged')}
 $t('#tkFrm').addEventListener('submit',e=>{e.preventDefault();const t=readForm();if(!t)return;if(t.status!=='open'&&t.close<t.entry){$t('#tkErr').textContent='Close day can’t be before the entry day.';return}commit(t)});
 function finish(status,res){const t=readForm();if(!t)return;const c=F('close').value;
  if(!c){$t('#tkErr').textContent='Pick the day it '+(status==='win'?'hit TP':status==='loss'?'hit SL':'closed')+'.';return}
@@ -3673,7 +3773,7 @@ window.__btTest={S:()=>S,draws:()=>draws,geo:()=>({xOfT,yOfP,pOfY,tOfX,R:()=>R,p
    wel.addEventListener('cancel',()=>{try{localStorage.setItem('sl-welcomed','1')}catch(e){}})}
   wstep=0;welBuild();wel.showModal()}
  window.slWelcome=openWelcome;
- try{if(!localStorage.getItem('sl-welcomed')&&!localStorage.getItem('sl-checklist')&&!localStorage.getItem('tk-trades'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))openWelcome()},600)}catch(e){}
+ try{if(!localStorage.getItem('sl-welcomed')&&!localStorage.getItem('sl-checklist')&&!localStorage.getItem('tk-trades'))setTimeout(()=>{if(!document.querySelector('dialog[open]')&&!window.__slLanding)openWelcome()},600)}catch(e){}
  // first visit: lot size calculator starts from your settings
  try{if(!localStorage.getItem('tr-lots-v2')){const S=slSettings(),a=document.getElementById('lAcc');if(a&&S.ccy){a.value=S.ccy;a.dispatchEvent(new Event('change'))}}}catch(e){}
  // time zone changed: redraw what shows times
