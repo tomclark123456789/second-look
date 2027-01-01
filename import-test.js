@@ -56,8 +56,22 @@
  function guessPair(name){const s=String(name).toUpperCase().replace(/[^A-Z]/g,' ');const cur='EUR|GBP|USD|JPY|AUD|CAD|CHF|NZD';
   const m=s.replace(/\s+/g,'').match(new RegExp('('+cur+')('+cur+')'));if(m&&PAIRS.includes(m[1]+m[2]))return m[1]+m[2];
   const m2=String(name).toUpperCase().match(new RegExp('('+cur+')[^A-Z]?('+cur+')'));return m2&&PAIRS.includes(m2[1]+m2[2])?m2[1]+m2[2]:null}
+ async function unzipText(file){const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer);
+  let e=-1;for(let i=buf.length-22;i>=Math.max(0,buf.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('That zip file couldn\'t be opened.');
+  const n=dv.getUint16(e+10,true);
+  for(const want of [/\.csv$/i,/\.txt$/i]){let p=dv.getUint32(e+16,true);
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;
+   const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+   const name=new TextDecoder().decode(buf.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+   if(!want.test(name))continue;
+   const start=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=buf.subarray(start,start+csz);
+   if(meth===0)return {name,text:new TextDecoder().decode(data)};
+   if(meth!==8||typeof DecompressionStream==='undefined')throw new Error('This browser can\'t open zip files. Unzip it first (tap it in the Files app), then pick the .csv.');
+   const text=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();return {name,text}}}
+  throw new Error('No .csv file found inside that zip.')}
  async function parseFile(file,onProg){
-  let text=await file.text();const lines=text.split(/\r?\n/);text=null;
+  let text;if(/\.zip$/i.test(file.name)||file.type==='application/zip'){const z=await unzipText(file);text=z.text;file.__inner=z.name}else text=await file.text();const lines=text.split(/\r?\n/);text=null;
   let i0=0;while(i0<lines.length&&!lines[i0].trim())i0++;
   const first=lines[i0]||'';const delim=first.includes('\t')?'\t':first.split(';').length>3?';':',';
   let fmt='Unknown';
@@ -73,7 +87,7 @@
    if(h<l||h<Math.max(o,c)-1e-9||l>Math.min(o,c)+1e-9){bad++;continue}
    T.push(Math.round(t/1000));O.push(o);Hh.push(h);Lo.push(l);C.push(c);
    if(i%50000===0){onProg&&onProg(i/lines.length);await new Promise(r=>setTimeout(r))}}
-  if(T.length<100)throw new Error('This file doesn\'t look like candle data. Use a .csv of 1-minute candles from Dukascopy, MetaTrader 4 or MetaTrader 5.');
+  if(T.length<100)throw new Error('This file doesn\'t look like candle data. Use a .csv or .zip of 1-minute candles from HistData, MetaTrader 4 or MetaTrader 5.');
   // sort by time and drop duplicates
   const idx=T.map((_,i)=>i).sort((a,b)=>T[a]-T[b]);const keep=[];for(let j=0;j<idx.length;j++)if(!j||T[idx[j]]!==T[idx[j-1]])keep.push(idx[j]);
   const mk=(A,Ty)=>{const r=new Ty(keep.length);keep.forEach((x,j)=>r[j]=A[x]);return r};
@@ -102,7 +116,7 @@
  async function importFile(file){
   say('Reading '+file.name+'…');
   try{const d=await parseFile(file,p=>say('Reading '+file.name+'… '+Math.round(p*100)+'%'));
-   let pair=guessPair(file.name);
+   let pair=guessPair(file.__inner||file.name)||guessPair(file.name);
    const ask=await confirmDlg(file.name,d,pair);if(!ask)return say('');pair=ask.pair;
    shift(d,ask.tz);const prev=L.pairs[pair];const m=merge(prev,d);
    const rec={pair,t:m.t,o:m.o,h:m.h,l:m.l,c:m.c,src:d.fmt,added:Date.now()};
@@ -126,11 +140,11 @@
 
  const GUIDE={
   ios:{t:'iPhone / any browser',s:[
-   ['Open the free data page','Tap <a href="https://www.dukascopy.com/swiss/en/marketwatch/historical/" target="_blank" rel="noopener">Dukascopy Historical Data Export</a>. It opens in Safari. If you land on their homepage instead, accept the cookies and tap the link again. No MetaTrader needed.'],
-   ['Pick pair, 1 minute, dates','Choose your pair (e.g. EUR/USD), set the candle time frame to <b>1 minute</b> and pick your dates. One year is a good start.'],
-   ['Download the CSV','Tap <b>Download</b> and choose <b>CSV</b>. Safari saves it to <b>Files → Downloads</b>.'],
-   ['Pick it here','Come back, tap <b>Add data file</b> and pick it from <b>Downloads</b>.']],
-   note:'If Dukascopy doesn\'t work for you, <a href="https://www.histdata.com/download-free-forex-data/" target="_blank" rel="noopener">HistData.com</a> has free 1-minute files by month (they download as a zip: tap it in Files to unzip).'},
+   ['Open the free data page','Tap <a href="https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData: free 1-minute data</a>. It opens in Safari. No account or MetaTrader needed.'],
+   ['Pick your pair','Scroll the list and tap your pair, e.g. <b>EUR/USD</b>.'],
+   ['Download a month or a year','Tap a month (this year) or a whole year (past years). On the next page, tap the blue <b>HISTDATA_COM_ASCII…zip</b> link. It saves to <b>Files → Downloads</b>.'],
+   ['Pick it here','Come back, tap <b>Add data file</b> and pick the zip from <b>Downloads</b>. No need to unzip it.']],
+   note:'Add more months any time: pick the next file and it joins onto the same pair.'},
   mt5:{t:'MetaTrader 5',s:[
    ['Open the Symbols window','On your computer, open MetaTrader 5 and press <b>Ctrl + U</b> (or <b>View → Symbols</b>).'],
    ['Request 1-minute bars','Open the <b>Bars</b> tab, pick your pair, set <b>M1</b> and a date range, then press <b>Request</b>.'],
@@ -153,7 +167,7 @@
  function mount(){const v=document.getElementById('v-backtest');const bar=v&&v.querySelector('.btbar');if(!bar){return setTimeout(mount,200)}
   $=document.createElement('div');$.className='yd card';$.innerHTML=`
    <div class="yd-row"><div class="yd-sw" role="group" aria-label="Chart data"><button type="button" data-src="practice" aria-pressed="true">Practice chart</button><button type="button" data-src="mine" aria-pressed="false">Your data</button></div>
-   <div class="yd-act"><button type="button" class="btb go" id="ydAdd">+ Add data file</button><button type="button" class="btb" id="ydHow">How to get data</button><input type="file" id="ydFile" accept=".csv,.txt,text/csv,text/plain" hidden></div></div>
+   <div class="yd-act"><button type="button" class="btb go" id="ydAdd">+ Add data file</button><button type="button" class="btb" id="ydHow">How to get data</button><input type="file" id="ydFile" accept=".csv,.txt,.zip,text/csv,text/plain,application/zip" hidden></div></div>
    <div class="yd-pairs" id="ydPairs"></div><div class="yd-msg" id="ydMsg" role="status" aria-live="polite"></div>`;
   bar.parentNode.insertBefore($,bar);
   $.querySelector('#ydAdd').onclick=()=>$.querySelector('#ydFile').click();
