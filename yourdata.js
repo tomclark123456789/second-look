@@ -16,10 +16,19 @@
   return Math.floor(t/d)*d};
 
  /* ---------- storage (IndexedDB) ---------- */
+ // Saved per account on this browser: each signed-in account (and signed-out use) has its own set of pairs.
  const DB='sl-local-data';
- const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('pairs',{keyPath:'pair'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
- const tx=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('pairs',mode),s=t.objectStore('pairs');const r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
- const store={all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))};
+ const who=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k)||'null');const id=v&&(v.user&&v.user.id||v.currentSession&&v.currentSession.user&&v.currentSession.user.id);if(id)return 'u:'+id}}}catch(e){}return 'guest'};
+ const NS=who();
+ const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open(DB,2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('pairs'))db.createObjectStore('pairs',{keyPath:'pair'});if(!db.objectStoreNames.contains('data'))db.createObjectStore('data',{keyPath:'k'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ const tx=async(st,mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const t=db.transaction(st,mode),s=t.objectStore(st);const r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
+ const store={
+  all:async()=>{const rows=await tx('data','readonly',s=>s.getAll());let mine=(rows||[]).filter(r=>r.ns===NS);
+   // one-off: data saved before it was per account moves to whoever is using this browser now
+   try{const old=await tx('pairs','readonly',s=>s.getAll());if(old&&old.length){for(const r of old){if(!mine.some(m=>m.pair===r.pair)){const v={...r,ns:NS,k:NS+'|'+r.pair};await tx('data','readwrite',s=>s.put(v));mine.push(v)}}await tx('pairs','readwrite',s=>s.clear())}}catch(e){}
+   return mine},
+  put:v=>tx('data','readwrite',s=>s.put({...v,ns:NS,k:NS+'|'+v.pair})),
+  del:pair=>tx('data','readwrite',s=>s.delete(NS+'|'+pair))};
 
  let saved='practice';try{saved=localStorage.getItem('sl-bt-src')||'practice'}catch(e){}
  const L=window.__slLocal={mode:saved==='oanda'?'practice':saved,oanda:false,pairs:{},sel:null,agg:{},
@@ -189,7 +198,7 @@
    const r=[];let st=m[0],pr=m[0];for(let i=1;i<=m.length;i++){if(m[i]===pr+1){pr=m[i];continue}r.push(st===pr?MN[st]:MN[st]+'–'+MN[pr]);st=pr=m[i]}return {y,txt:r.join(', ')}})}
  function paintData(g){const keys=Object.keys(L.pairs).sort();
   g.innerHTML=`<div class="set-in"><div class="set-top"><h2>Your data</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
-   <p class="muted" style="margin:4px 0 12px">Real price data saved on this device. Pick a pair to backtest it.</p>
+   <p class="muted" style="margin:4px 0 12px">Real price data saved for this account on this device. Pick a pair to backtest it.</p>
    ${keys.length?keys.map(k=>{const p=L.pairs[k];return `<div class="yd-row-pair${k===L.sel?' on':''}"><div class="yd-rp-top"><b>${pl(k)}</b>${locked(k)?' <small>🔒 Pro</small>':''}<span class="yd-rp-n">${p.t.length.toLocaleString('en-GB')} candles</span></div>
      <div class="yd-cov">${coverage(p).map(c=>`<span><b>${c.y}</b> ${c.txt}</span>`).join('')}</div>
      <div class="yd-rp-act"><button type="button" class="yd-b go" data-use="${k}">${k===L.sel?'In use':'Use'}</button><button type="button" class="yd-b" data-del="${k}">Remove</button></div></div>`}).join('')
