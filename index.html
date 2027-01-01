@@ -353,6 +353,9 @@ html.sl-glass .red:hover,html.sl-glass .del:hover,html.sl-glass .rule button:hov
 .adlg h2{font-size:22px;margin:0}.adlg p{margin:0;color:var(--mute);font-size:14px}
 .adlg label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
 .adlg input{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:0 12px;font-size:16px}
+.adlg .pwwrap{position:relative;display:flex}.adlg .pwwrap input{flex:1;min-width:0;padding-right:70px}
+.adlg .pweye{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.adlg .pweye:hover,.adlg .pweye[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.08)}
 .adlg .go2{min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:16px}
 .adlg .lnk{border:0;background:none;color:var(--good);font-weight:600;padding:4px 0;min-height:32px;align-self:flex-start}
 .adlg .msg{font-size:14px;min-height:20px}.adlg .msg.err{color:var(--bad)}.adlg .msg.ok{color:var(--good)}
@@ -533,6 +536,11 @@ nav a .pglock,.pr-mode .pglock{display:inline-flex;vertical-align:-1px;margin-le
   const shareRow=mode==='newpass'?'':'<button type="button" class="go3 shr2" id="dlgShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share Second LookFx</button>';
   dlg.innerHTML=`<form method="dialog" novalidate>${views[mode]}${shareRow}</form><button type="button" class="x" aria-label="Close">×</button>`;
   const ds=dlg.querySelector('#dlgShare');if(ds)ds.onclick=shareApp;
+  // Show / Hide button inside every password box
+  dlg.querySelectorAll('input[type=password]').forEach(inp=>{const w=document.createElement('span');w.className='pwwrap';inp.replaceWith(w);w.append(inp);
+   const b=document.createElement('button');b.type='button';b.className='pweye';b.textContent='Show';b.setAttribute('aria-label','Show password');b.setAttribute('aria-pressed','false');
+   b.onclick=e=>{e.preventDefault();const on=inp.type==='password';inp.type=on?'text':'password';b.textContent=on?'Hide':'Show';b.setAttribute('aria-label',on?'Hide password':'Show password');b.setAttribute('aria-pressed',String(on));inp.focus()};
+   w.append(b)});
   dlg.dataset.mode=mode;dlg.dataset.note=note||'';
   dlg.querySelector('.x').onclick=()=>dlg.close();
   wirePick(dlg);
