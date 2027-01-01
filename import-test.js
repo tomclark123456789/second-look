@@ -153,7 +153,7 @@
    ['Pick your pair','Scroll the list and tap your pair, e.g. <b>EUR/USD</b>.'],
    ['Download a year and this year\'s months','Past years come as one file (e.g. <b>2025 – Full Year</b>); this year is month by month. On each page, tap the blue <b>HISTDATA_COM_ASCII…zip</b> link. Files save to <b>Files → Downloads</b>.'],
    ['Add them here','Come back, tap <b>Add data file</b> and select all the zips at once. No need to unzip them: they join into one chart.']],
-   note:'About 2 years (last year plus this year\'s months) is plenty. Add new months any time and they join onto the same pair.'},
+   note:'Want more history? Download as many past years as you like (each is one file, back to 2000) and select them all together. Add new months any time and they join onto the same pair.'},
   mt5:{t:'MetaTrader 5',s:[
    ['Open the Symbols window','On your computer, open MetaTrader 5 and press <b>Ctrl + U</b> (or <b>View → Symbols</b>).'],
    ['Request 1-minute bars','Open the <b>Bars</b> tab, pick your pair, set <b>M1</b> and a date range, then press <b>Request</b>.'],
