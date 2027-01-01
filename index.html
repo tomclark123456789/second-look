@@ -682,6 +682,8 @@ textarea{min-height:84px;resize:vertical}
 .mkimgs{display:flex;flex-direction:column;gap:12px}.mkfig{margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.mkfig img{width:100%;display:block}
 .mkfig figcaption{display:flex;justify-content:space-between;padding:8px 12px;font-size:13px;background:var(--panel2)}.mkdl{border:0;background:none;color:var(--good);font-weight:600;padding:0;min-height:28px}
 .mkkey{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--mute)}.mkkey span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:-1px}
+.lside a span.lsn{display:inline;font-size:inherit;opacity:1;font-weight:inherit}
+@media(max-width:900px){.lside{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scrollbar-width:none}.lside::-webkit-scrollbar{display:none}.lside a{scroll-snap-align:start}.lside a.sp{border-top:0;border-radius:10px}}
 /* ---------- polish: phone tab bar, more sheet, splash, toasts, transitions, shimmer, empty states ---------- */
 .btab,#slSplash{display:none}
 @media (max-width:760px){
@@ -2151,7 +2153,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.88 · Landing until used</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.89 · Learn menu fix</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2332,6 +2334,8 @@ window.slToast=function(msg,ms){const h=document.getElementById('slToasts');if(!
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('a')||e.target.closest('.ms-close'))d.close()})}
  const sp=document.getElementById('slSplash');if(sp){const bye=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)};
   if(getComputedStyle(sp).display==='none')sp.remove();else if(document.readyState==='complete')setTimeout(bye,700);else addEventListener('load',()=>setTimeout(bye,500))}})();
+/* keep the current Learn topic in view on the phone's sideways menu */
+(()=>{const n=document.getElementById('lside');if(!n)return;const f=()=>{const on=n.querySelector('a.on');if(on&&n.scrollWidth>n.clientWidth)n.scrollTo({left:on.offsetLeft-12,behavior:'smooth'})};new MutationObserver(f).observe(n,{subtree:true,attributes:true,attributeFilter:['class']})})();
 /* review wait steps: driven by #loading showing/hiding */
 (()=>{const L=document.getElementById('loading');if(!L)return;const steps=[...document.querySelectorAll('#rvwSteps li')],bar=document.getElementById('rvwBar'),at=[0,8,20,35,55];let t0=0,tm=null;
  const paint=()=>{const el=(Date.now()-t0)/1000;let k=0;at.forEach((a,i)=>{if(el>=a)k=i});if(/Writing/.test(document.getElementById('stream').textContent))k=4;
