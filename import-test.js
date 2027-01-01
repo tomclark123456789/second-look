@@ -3,6 +3,8 @@
    (IndexedDB), and answers the Backtester's /api/candles requests from them. Nothing is uploaded. */
 (function(){
  const PAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
+ const FREE=['EURUSD','GBPUSD','USDJPY'];
+ const locked=p=>!FREE.includes(p)&&!!(window.slProLocked&&window.slProLocked('btpair'));
  const H=36e5, DAY=864e5, WK=7*DAY, SUN22=3*DAY+22*H;   // 1970-01-04 22:00 UTC, a Sunday: forex week start
  const TF={M1:6e4,M5:3e5,M15:9e5,M30:18e5,H1:H,H2:2*H,H4:4*H,D:DAY,W:WK};
  const bucket=(tf,t)=>{const d=TF[tf];
@@ -18,7 +20,7 @@
  const store={all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))};
 
  const L=window.__slLocal={mode:'practice',pairs:{},sel:null,agg:{},
-  pick(){if(this.mode!=='mine')return null;const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;
+  pick(){if(this.mode!=='mine')return null;const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;if(locked(p.pair)){say(pl(p.pair)+' needs Pro. Showing a practice chart.',true);return null}
    const i=Math.floor(p.t.length*(0.15+Math.random()*0.7));return {pair:p.pair,T:p.t[i]*1000}}};
 
  /* ---------- candles for the Backtester ---------- */
@@ -114,7 +116,7 @@
   $.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.src===L.mode)));
   const mine=L.mode==='mine';['#ydPairs','#ydMsg','.yd-act'].forEach(q=>{const el=$.querySelector(q);if(el)el.hidden=!mine});
   const list=$.querySelector('#ydPairs');
-  list.innerHTML=keys.length?keys.map(k=>{const p=L.pairs[k];return `<span class="yd-pair${k===L.sel?' on':''}"><button type="button" data-pick="${k}" aria-pressed="${k===L.sel}"><b>${pl(k)}</b> <small>${fmtM(p.t[0])} – ${fmtM(p.t[p.t.length-1])}</small></button><button type="button" class="yd-x" data-del="${k}" aria-label="Remove ${pl(k)} data">×</button></span>`}).join('')
+  list.innerHTML=keys.length?keys.map(k=>{const p=L.pairs[k];return `<span class="yd-pair${k===L.sel?' on':''}"><button type="button" data-pick="${k}" aria-pressed="${k===L.sel}"><b>${pl(k)}</b>${locked(k)?' <small>🔒 Pro</small>':''} <small>${fmtM(p.t[0])} – ${fmtM(p.t[p.t.length-1])}</small></button><button type="button" class="yd-x" data-del="${k}" aria-label="Remove ${pl(k)} data">×</button></span>`}).join('')
    :'<span class="yd-none">No data yet. Tap <b>How to get data</b> to download it free, then <b>Add data file</b>.</span>'}
  const say=(m,err)=>{const e=$&&$.querySelector('#ydMsg');if(e){e.textContent=m||'';e.className='yd-msg'+(err?' err':'')}};
  function restart(){if(window.__btRandom)window.__btRandom()}
@@ -128,6 +130,7 @@
    let pair=guessPair(file.__inner||file.name)||guessPair(file.name);
    const key=(pair||'?')+'|'+d.fmt;let ask=answers[key];
    if(!ask){ask=await confirmDlg(file.name,d,pair);if(!ask){say('');return false}answers[key]=ask}pair=ask.pair;
+   if(locked(pair)){say(pl(pair)+' needs Pro. On the Free plan you can add EUR/USD, GBP/USD and USD/JPY.',true);if(window.slProGate)window.slProGate('btpair');return false}
    shift(d,ask.tz);const prev=L.pairs[pair];const m=merge(prev,d);
    const rec={pair,t:m.t,o:m.o,h:m.h,l:m.l,c:m.c,src:d.fmt,added:Date.now()};
    L.pairs[pair]=rec;
@@ -142,7 +145,7 @@
    <p class="muted" style="margin:4px 0 12px">${esc(name)} · found <b>${esc(d.fmt)}</b> format · ${d.t.length.toLocaleString('en-GB')} candles · ${fmtM(d.t[0])} – ${fmtM(d.t[d.t.length-1])}${d.stepMin>1?` · <b>${d.stepMin}-minute</b> candles (1-minute works best)`:''}${d.bad?` · ${d.bad.toLocaleString('en-GB')} line${d.bad===1?'':'s'} skipped`:''}</p>
    <label class="yd-f">Pair<select name="pair">${PAIRS.map(p=>`<option value="${p}"${p===pair?' selected':''}>${pl(p)}</option>`).join('')}</select></label>
    <label class="yd-f">Times in the file are in<select name="tz">${tzs.map(([v,l])=>`<option value="${v}"${v===tz?' selected':''}>${l}</option>`).join('')}</select></label>
-   <p class="muted small" style="margin:6px 0 0">Dukascopy files use UTC. MetaTrader files use your broker's server time, which is usually UTC+2.</p>
+   ${(window.slProLocked&&window.slProLocked('btpair'))?'<p class="muted small" style="margin:6px 0 0">Free plan: EUR/USD, GBP/USD and USD/JPY. Other pairs need Pro.</p>':''}<p class="muted small" style="margin:6px 0 0">Dukascopy files use UTC. MetaTrader files use your broker's server time, which is usually UTC+2.</p>
    <div class="set-foot"><button type="button" class="btb" data-x>Cancel</button><button type="submit" class="set-done" value="ok">Use this file</button></div></form>`;
   document.body.append(g);g.showModal();const done=v=>{g.close();g.remove();ok(v)};
   g.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>done(null));g.addEventListener('cancel',()=>done(null));
