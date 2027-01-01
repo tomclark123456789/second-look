@@ -126,7 +126,7 @@
 
  const GUIDE={
   ios:{t:'iPhone / any browser',s:[
-   ['Open the free data page','Tap <a href="https://www.dukascopy.com/swiss/english/marketwatch/historical/" target="_blank" rel="noopener">Dukascopy Historical Data Export</a>. It opens in Safari. No MetaTrader needed.'],
+   ['Open the free data page','Tap <a href="https://www.dukascopy.com/swiss/en/marketwatch/historical/" target="_blank" rel="noopener">Dukascopy Historical Data Export</a>. It opens in Safari. If you land on their homepage instead, accept the cookies and tap the link again. No MetaTrader needed.'],
    ['Pick pair, 1 minute, dates','Choose your pair (e.g. EUR/USD), set the candle time frame to <b>1 minute</b> and pick your dates. One year is a good start.'],
    ['Download the CSV','Tap <b>Download</b> and choose <b>CSV</b>. Safari saves it to <b>Files → Downloads</b>.'],
    ['Pick it here','Come back, tap <b>Add data file</b> and pick it from <b>Downloads</b>.']],
