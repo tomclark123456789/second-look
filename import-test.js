@@ -112,9 +112,10 @@
  let $=null;
  function draw(){if(!$)return;const keys=Object.keys(L.pairs);
   $.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.src===L.mode)));
+  const mine=L.mode==='mine';['#ydPairs','#ydMsg','.yd-act'].forEach(q=>{const el=$.querySelector(q);if(el)el.hidden=!mine});
   const list=$.querySelector('#ydPairs');
   list.innerHTML=keys.length?keys.map(k=>{const p=L.pairs[k];return `<span class="yd-pair${k===L.sel?' on':''}"><button type="button" data-pick="${k}" aria-pressed="${k===L.sel}"><b>${pl(k)}</b> <small>${fmtM(p.t[0])} – ${fmtM(p.t[p.t.length-1])}</small></button><button type="button" class="yd-x" data-del="${k}" aria-label="Remove ${pl(k)} data">×</button></span>`}).join('')
-   :'<span class="yd-none">No data files yet. Tap <b>Add data file</b>, or see <b>How to get data</b>.</span>'}
+   :'<span class="yd-none">No data yet. Tap <b>How to get data</b> to download it free, then <b>Add data file</b>.</span>'}
  const say=(m,err)=>{const e=$&&$.querySelector('#ydMsg');if(e){e.textContent=m||'';e.className='yd-msg'+(err?' err':'')}};
  function restart(){if(window.__btRandom)window.__btRandom()}
 
@@ -148,26 +149,23 @@
   g.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);done({pair:f.get('pair'),tz:+f.get('tz')})}})}
 
  const GUIDE={
-  ios:{t:'iPhone / any browser',s:[
-   ['Open the free data page','Tap <a href="https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData: free 1-minute data</a>. It opens in Safari. No account or MetaTrader needed.'],
-   ['Pick your pair','Scroll the list and tap your pair, e.g. <b>EUR/USD</b>.'],
-   ['Download a year and this year\'s months','Past years come as one file (e.g. <b>2025 – Full Year</b>); this year is month by month. On each page, tap the blue <b>HISTDATA_COM_ASCII…zip</b> link. Files save to <b>Files → Downloads</b>.'],
-   ['Add them here','Come back, tap <b>Add data file</b> and select all the zips at once. No need to unzip them: they join into one chart.']],
-   note:'Want more history? Download as many past years as you like (each is one file, back to 2000) and select them all together. Add new months any time and they join onto the same pair.'},
-  mt5:{t:'MetaTrader 5',s:[
-   ['Open the Symbols window','On your computer, open MetaTrader 5 and press <b>Ctrl + U</b> (or <b>View → Symbols</b>).'],
-   ['Request 1-minute bars','Open the <b>Bars</b> tab, pick your pair, set <b>M1</b> and a date range, then press <b>Request</b>.'],
-   ['Export the file','Press <b>Export Bars</b> and save the <b>.csv</b> file.'],
-   ['Pick it here','Tap <b>Add data file</b> and choose the file.']],note:'The MetaTrader phone apps can\'t export files, so this needs a computer.'},
-  mt4:{t:'MetaTrader 4',s:[
-   ['Open the History Center','On your computer, open MetaTrader 4 and press <b>F2</b> (or <b>Tools → History Center</b>).'],
-   ['Pick the pair and M1','Open your pair and double-click <b>1 Minute (M1)</b>. Press <b>Download</b> if it\'s empty.'],
-   ['Export the file','Press <b>Export</b> and save it as <b>.csv</b>.'],
-   ['Pick it here','Tap <b>Add data file</b> and choose the file.']],note:'The MetaTrader phone apps can\'t export files, so this needs a computer.'}};
+  ios:{t:'Phone / web',s:[
+   ['Open HistData','Tap <a href="https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData</a> and pick your pair (e.g. EUR/USD).'],
+   ['Download the years you want','Tap a year, then tap the blue <b>.zip</b> link. Do this for each year (e.g. 2016 to 2025).'],
+   ['Add them here','Tap <b>Add data file</b> and select all the zips at once.']],
+   note:'No need to unzip. Add more years or months any time.'},
+  mt5:{t:'MT5',s:[
+   ['Open the Bars tab','In MetaTrader 5 on a computer, press <b>Ctrl + U</b> and open <b>Bars</b>.'],
+   ['Export 1-minute bars','Pick your pair, <b>M1</b> and dates. Press <b>Request</b>, then <b>Export Bars</b>.'],
+   ['Add it here','Tap <b>Add data file</b> and choose the file.']],note:'Needs a computer: the phone app can\'t export.'},
+  mt4:{t:'MT4',s:[
+   ['Open the History Center','In MetaTrader 4 on a computer, press <b>F2</b>.'],
+   ['Export 1-minute bars','Pick your pair, then <b>1 Minute (M1)</b>, then <b>Export</b>.'],
+   ['Add it here','Tap <b>Add data file</b> and choose the file.']],note:'Needs a computer: the phone app can\'t export.'}};
  function guide(){let g=document.getElementById('ydGuide');if(!g){g=document.createElement('dialog');g.id='ydGuide';g.className='setdlg yd-dlg';g.setAttribute('aria-label','How to get data');document.body.append(g);
    g.addEventListener('click',e=>{if(e.target===g||e.target.closest('[data-x]'))g.close();const t=e.target.closest('[data-gt]');if(t)paint(t.dataset.gt)})}
   const paint=k=>{const G=GUIDE[k];g.innerHTML=`<div class="set-in"><div class="set-top"><h2>Get real chart data</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
-   <p class="muted" style="margin:4px 0 12px">Download free 1-minute candles for one pair, then add the file here. Every time frame from 1m to weekly is built from it, and it stays on this device.</p>
+   <p class="muted" style="margin:4px 0 12px">Download free 1-minute data, then add it here. It stays on this device.</p>
    <div class="yd-tabs" role="tablist">${Object.keys(GUIDE).map(x=>`<button type="button" role="tab" data-gt="${x}" aria-selected="${x===k}">${GUIDE[x].t}</button>`).join('')}</div>
    <ol class="yd-steps">${G.s.map(([h,b])=>`<li><b>${h}</b><span>${b}</span></li>`).join('')}</ol><p class="muted small">${G.note}</p>
    <div class="set-foot"><span></span><button type="button" class="set-done" data-x>Got it</button></div></div>`};
@@ -183,7 +181,7 @@
   $.querySelector('#ydHow').onclick=guide;
   $.querySelector('#ydFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)};
   $.addEventListener('click',async e=>{const s=e.target.closest('[data-src]'),p=e.target.closest('[data-pick]'),d=e.target.closest('[data-del]');
-   if(s){if(s.dataset.src==='mine'&&!Object.keys(L.pairs).length){guide();return}L.mode=s.dataset.src;if(L.mode==='mine'&&!L.sel)L.sel=Object.keys(L.pairs)[0];draw();say('');restart()}
+   if(s){L.mode=s.dataset.src;if(L.mode==='mine'&&!L.sel)L.sel=Object.keys(L.pairs)[0];draw();say('');restart()}
    if(p){L.sel=p.dataset.pick;L.mode='mine';draw();restart()}
    if(d){const k=d.dataset.del;if(!confirm('Remove '+pl(k)+' data from this device?'))return;delete L.pairs[k];try{await store.del(k)}catch(e){}
     if(L.sel===k){L.sel=Object.keys(L.pairs)[0]||null;if(!L.sel)L.mode='practice'}draw();restart()}});
