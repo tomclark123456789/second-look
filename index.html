@@ -160,7 +160,6 @@ html.sl-glass .red:hover,html.sl-glass .del:hover,html.sl-glass .rule button:hov
  slApplyTheme()})();
 </script>
 <style>
-#v-backtest:not(.yd-mine) .btpairsel{display:none!important}
 #btPair option:disabled{color:#6B7280}
 .yd{padding:12px 14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
 .yd-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
@@ -1143,6 +1142,13 @@ body.btfs-on{overflow:hidden}
  #v-backtest.btfs .bttools .btb{flex:none}
  #v-backtest.btfs .bttally{display:none}
  #v-backtest.btfs .btmain{grid-template-rows:minmax(0,1fr) auto}}
+/* phones: time frames fit in one even row, no stray dividers */
+@media(max-width:700px){
+ #v-backtest:not(.btfs) .btbar [aria-label="Time frame"]{flex:1 1 100%;display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px!important}
+ #v-backtest:not(.btfs) .btbar [aria-label="Time frame"] .btb{min-width:0;padding:0;justify-content:center;font-size:13px;letter-spacing:-.01em}
+ #v-backtest:not(.btfs) .btbar .sep{display:none}
+ #v-backtest:not(.btfs) .btpairsel{flex:1 1 auto}#v-backtest:not(.btfs) .btpairsel select{flex:1;min-width:0}
+}
 /* phone on its side: short screen, so give the chart nearly all the height */
 @media(max-height:520px) and (orientation:landscape){
  #v-backtest.btfs{padding:4px 6px}
@@ -2217,7 +2223,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.94 · Landscape chart</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.95 · Demo pair picker</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {

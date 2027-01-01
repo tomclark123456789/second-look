@@ -137,7 +137,7 @@
   const bt=document.getElementById('v-backtest');if(bt)bt.classList.toggle('yd-mine',mine||oa);
   try{localStorage.setItem('sl-bt-src',L.mode)}catch(e){}
   const sp=selEl();if(sp){const have=Object.keys(L.pairs);
-   sp.querySelectorAll('option').forEach(o=>{if(oa){o.disabled=false;return}if(o.value==='random')o.disabled=!have.some(k=>MAJ7.includes(k));else if(o.value==='random-all')o.disabled=!have.length;else o.disabled=!L.pairs[o.value]});
+   sp.querySelectorAll('option').forEach(o=>{if(oa||!mine){o.disabled=false;return}if(o.value==='random')o.disabled=!have.some(k=>MAJ7.includes(k));else if(o.value==='random-all')o.disabled=!have.length;else o.disabled=!L.pairs[o.value]});
    if(mine&&have.length&&(sp.selectedOptions[0]||{}).disabled){sp.value=L.sel&&L.pairs[L.sel]?L.sel:have[0]}
    if(mine&&L.pairs[sp.value])L.sel=sp.value}
   const n=keys.length,lb=$.querySelector('#ydList');if(lb)lb.textContent=n?`Your data (${n})`:'Your data';
