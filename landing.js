@@ -1,5 +1,5 @@
 /* Second LookFx landing page for first-time visitors (website only).
-   Shown once to signed-out visitors who haven't used the app yet.
+   Shown to signed-out visitors on each visit until they've used the app (reviewed, logged a trade or edited a checklist).
    To switch it off: set ON to false, or remove the landing.js line from the page. */
 (function(){
  var ON=true;
@@ -10,7 +10,9 @@
   if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
   if(location.hash&&location.hash.length>1)return;
   var ls=localStorage;
-  if(ls.getItem('sl-landed')||ls.getItem('sl-welcomed')||ls.getItem('sl-checklist')||ls.getItem('tk-trades'))return;
+  /* shown to signed-out visitors until they've actually used the app; once per visit */
+  if(ls.getItem('sl-used')||ls.getItem('tk-trades'))return;
+  if(sessionStorage.getItem('sl-landed'))return;
   for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$/.test(ls.key(i)))return}
  }catch(e){return}
  window.__slLanding=true;
@@ -108,7 +110,7 @@
 </div>';
  document.body.appendChild(d);
  var prevOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';
- function close(then){try{localStorage.setItem('sl-landed','1')}catch(e){}window.__slLanding=false;document.documentElement.style.overflow=prevOverflow;d.remove();if(then)then()}
+ function close(then){try{sessionStorage.setItem('sl-landed','1')}catch(e){}window.__slLanding=false;document.documentElement.style.overflow=prevOverflow;d.remove();if(then)then()}
  d.addEventListener('click',function(e){var b=e.target.closest('[data-lp]');if(!b)return;
   if(b.dataset.lp==='go')close(function(){setTimeout(function(){try{if(!localStorage.getItem('sl-welcomed')&&window.slWelcome)window.slWelcome()}catch(e){}},200)});
   else close(function(){setTimeout(function(){try{window.__slMenu&&window.__slMenu.open&&window.__slMenu.open()}catch(e){}},300)})});

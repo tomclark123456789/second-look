@@ -2151,7 +2151,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.87 · Polish pack</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.88 · Landing until used</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2370,7 +2370,7 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return
   const a=parseReview(res.text);if(!a)throw{message:'The AI’s reply couldn’t be read as a review. Try again — if it keeps happening, turn off “Mark up my chart” or use fewer screenshots.',raw:res.text};fixLevels(a);const rv={...a,mode,score:0,min:minScore,rules:rules.map(r=>({...r})),pair:$('#pair').value.trim().toUpperCase(),linked:linkedSlot()?`Trade ${linkedSlot().i+1} (${linkedSlot().pct}%)`:'',tf:$('#tf').value,dir:$('#dir').value,
    rr:rr(),outcome:mode==='closed'?$('#outcome').value:'',resR:mode==='closed'?num('#resR'):null,created:Date.now()};
   rv.score=score(a.checklist);
-  $('#loading').classList.add('hide');const out=$('#out');out.classList.remove('hide');renderResult(rv,out);slReveal(out,rv.score);
+  $('#loading').classList.add('hide');const out=$('#out');out.classList.remove('hide');renderResult(rv,out);slReveal(out,rv.score);try{localStorage.setItem('sl-used','1')}catch(e){}
   if($('#markup').checked){let mk=Array.isArray(a.marks)?a.marks:[];if(mode==='entry'&&!tradeVerdict(rv).ok)mk=mk.filter(m=>!m.suggested);await drawMarks(mk,out,a.corrections);}
   delete rv.marks;await saveReview(rv,out);
  }catch(err){if(err?.raw!==undefined){showErr(err.message,err.raw);return}showErr(err?.code==='rate_limited'?'Too many reviews in a short time — wait a minute and try again.':err?.code==='not_granted'?'AI review wasn’t allowed. Allow it when asked to use the reviewer.':(err?.message||'Something went wrong. Try again.'))}
@@ -2518,7 +2518,7 @@ $('#stratChips').addEventListener('click',e=>{const b=e.target.closest('[data-st
 $('#stratEditLink').addEventListener('click',e=>{e.preventDefault();document.getElementById('ruleEditor').scrollIntoView({behavior:'smooth',block:'start'})});
 // saved on this device always, and to the account when signed in
 const stratDoc=()=>({v:16,rules:JSON.parse(JSON.stringify(rules)),minScore,strat:stratId,notes:stratNotes,custom:custom?JSON.parse(JSON.stringify({...custom,rules:stratId==='custom'?rules:custom.rules})):null});
-function saveStrat(){const d=stratDoc();try{localStorage.setItem('sl-checklist',JSON.stringify(d))}catch(e){}if(db&&uid)db.collection('data/users/'+uid).doc('checklist').set(d).catch(()=>{})}
+function saveStrat(){const d=stratDoc();try{if(window.event&&window.event.isTrusted)localStorage.setItem('sl-used','1')}catch(e){}try{localStorage.setItem('sl-checklist',JSON.stringify(d))}catch(e){}if(db&&uid)db.collection('data/users/'+uid).doc('checklist').set(d).catch(()=>{})}
 const cleanRule=(r,i)=>({id:String(r.id||('c'+i)),tf:r.tf?String(r.tf):undefined,choice:Array.isArray(r.choice)?r.choice.map(String):undefined,t:String(r.t||''),w:+r.w||0,req:!!r.req,extra:r.extra?true:undefined,note:r.note?String(r.note):undefined});
 function loadStratDoc(d){if(!d||d.v!==16)return false;if(Array.isArray(d.rules)&&d.rules.length)rules=d.rules.map(cleanRule);if(typeof d.minScore==='number')minScore=d.minScore;
  stratId=d.strat&&(STRATS[d.strat]||d.strat==='custom')?d.strat:'fx';stratNotes=typeof d.notes==='string'?d.notes:'';
@@ -2985,7 +2985,7 @@ function readForm(){
 async function commit(t){if(overLimit(t)){$t('#tkErr').textContent=`Free plan: ${FREE_TRADES} trades a month. Upgrade to Pro for unlimited trades.`;limitPrompt(t.entry.slice(0,7));return}
  try{await put(t)}catch(e){$t('#tkErr').textContent='Couldn’t save — try again.';return}
  if(shotsDirty){try{await putShots(t.id,shots);shotsDirty=false}catch(e){$t('#tkErr').textContent='Trade saved, but the screenshots were too big to save. Try fewer or smaller pictures.';return}}
- dlg.close();window.slToast&&slToast(t.status==='open'?'Trade saved':'Trade logged')}
+ dlg.close();try{localStorage.setItem('sl-used','1')}catch(e){}window.slToast&&slToast(t.status==='open'?'Trade saved':'Trade logged')}
 $t('#tkFrm').addEventListener('submit',e=>{e.preventDefault();const t=readForm();if(!t)return;if(t.status!=='open'&&t.close<t.entry){$t('#tkErr').textContent='Close day can’t be before the entry day.';return}commit(t)});
 function finish(status,res){const t=readForm();if(!t)return;const c=F('close').value;
  if(!c){$t('#tkErr').textContent='Pick the day it '+(status==='win'?'hit TP':status==='loss'?'hit SL':'closed')+'.';return}
