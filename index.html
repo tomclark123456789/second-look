@@ -1142,6 +1142,8 @@ body.btfs-on{overflow:hidden}
  #v-backtest.btfs .bttools .btb{flex:none}
  #v-backtest.btfs .bttally{display:none}
  #v-backtest.btfs .btmain{grid-template-rows:minmax(0,1fr) auto}}
+/* iPhone: the native glass menu is light and uses each option's text colour, so give options dark text there */
+@supports(-webkit-touch-callout:none){select option,select optgroup{color:#111827}select option:disabled,#btPair option:disabled{color:#9CA3AF}}
 /* phones: time frames fit in one even row, no stray dividers */
 @media(max-width:700px){
  #v-backtest:not(.btfs) .btbar [aria-label="Time frame"]{flex:1 1 100%;display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px!important}
@@ -2223,7 +2225,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.96 · 6 free pairs</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.97 · iPhone menus</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
