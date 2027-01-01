@@ -151,7 +151,7 @@
  const GUIDE={
   ios:{t:'Phone / web',s:[
    ['Open HistData','Tap <a href="https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData</a> and pick your pair (e.g. EUR/USD).'],
-   ['Download the years you want','Tap a year, then tap the blue <b>.zip</b> link. Do this for each year (e.g. 2016 to 2025).'],
+   ['Download the years you want','Scroll down past the months to the years. Tap a year, then tap the blue <b>.zip</b> link. Do this for each year (e.g. 2022 to 2025).'],
    ['Add them here','Tap <b>Add data file</b> and select all the zips at once.']],
    note:'No need to unzip. Add more years or months any time.'},
   mt5:{t:'MT5',s:[
