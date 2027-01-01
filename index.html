@@ -1143,6 +1143,29 @@ body.btfs-on{overflow:hidden}
  #v-backtest.btfs .bttools .btb{flex:none}
  #v-backtest.btfs .bttally{display:none}
  #v-backtest.btfs .btmain{grid-template-rows:minmax(0,1fr) auto}}
+/* phone on its side: short screen, so give the chart nearly all the height */
+@media(max-height:520px) and (orientation:landscape){
+ #v-backtest.btfs{padding:4px 6px}
+ #v-backtest.btfs .yd,#v-backtest.btfs .bthead,#v-backtest.btfs .btlegend,#v-backtest.btfs .bttally{display:none!important}
+ #v-backtest.btfs .btbar{flex-wrap:nowrap;overflow-x:auto;padding:4px;gap:4px;margin-bottom:4px;border-radius:12px;scrollbar-width:none}
+ #v-backtest.btfs .btbar::-webkit-scrollbar{display:none}
+ #v-backtest.btfs .btbar>*,#v-backtest.btfs .btbar [role=group]>*{flex:none}
+ #v-backtest.btfs .btbar [role=group]{gap:4px!important}
+ #v-backtest.btfs .btbar .sep{display:none}
+ #v-backtest.btfs .btb,#v-backtest.btfs .btb.go,#v-backtest.btfs select.btb,#v-backtest.btfs .btpairsel select{min-height:32px;height:32px;padding:0 9px;font-size:13px;border-radius:8px}
+ #v-backtest.btfs select.btb{padding-right:24px}
+ #v-backtest.btfs .btpairsel>span{display:none}
+ #v-backtest.btfs .btb svg{width:16px;height:16px}
+ #v-backtest.btfs .fsl{display:none}
+ #v-backtest.btfs #btFs{order:-1}
+ #v-backtest.btfs .btinfo{margin-left:6px;flex-wrap:nowrap;white-space:nowrap;font-size:13px;gap:6px}
+ #v-backtest.btfs .btinfo small{font-size:12px}
+ #v-backtest.btfs .btmain{grid-template-columns:40px minmax(0,1fr);gap:4px}
+ #v-backtest.btfs .bttools{padding:3px;gap:3px;border-radius:10px;align-self:stretch}
+ #v-backtest.btfs .bttools .btb{width:32px;min-height:32px;height:32px;padding:0}
+ #v-backtest.btfs .btwrap{border-radius:10px}
+ #v-backtest.btfs .btres{max-height:18vh;margin-top:4px}
+}
 #v-backtest .btpos{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-left:5px solid #6B7280;border-radius:10px;padding:10px 12px}
 #v-backtest .btpos.win{border-left-color:#15803D}#v-backtest .btpos.loss{border-left-color:#DC2626}#v-backtest .btpos.open{border-left-color:#FDE047}
 #v-backtest .btpos small{display:block;color:var(--mute);font-size:13px}
@@ -2194,7 +2217,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.93 · Data per account</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.94 · Landscape chart</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
