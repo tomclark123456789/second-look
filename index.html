@@ -159,8 +159,47 @@ html.sl-glass .red:hover,html.sl-glass .del:hover,html.sl-glass .rule button:hov
  window.slDay=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:slTZ(),year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
  slApplyTheme()})();
 </script>
+<style>
+#v-backtest:not(.yd-mine) .btpairsel{display:none!important}
+#btPair option:disabled{color:#6B7280}
+.yd{padding:12px 14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.yd-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.yd-sw{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.yd-sw button{border:0;border-radius:9px;padding:9px 14px;font:600 14px Inter,system-ui,sans-serif;color:var(--mute);background:transparent;min-height:40px;cursor:pointer}
+.yd-sw button[aria-pressed=true]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.1) 48%,rgba(255,255,255,0) 52%),linear-gradient(180deg,#189A4A,#0F6630);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.yd-act{display:flex;gap:8px;flex-wrap:wrap}
+.yd [hidden]{display:none!important}
+.yd-pairs{display:flex;flex-wrap:wrap;gap:8px}
+.yd-pair{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2)}
+.yd-pair.on{border-color:#22C55E;box-shadow:0 0 0 1px #22C55E inset}
+.yd-pair button{border:0;background:none;color:var(--ink);font:inherit;padding:8px 10px;cursor:pointer;min-height:40px}
+.yd-pair small{color:var(--mute)}
+.yd-pair .yd-x{border-left:1px solid var(--line);font-size:18px;padding:0 12px;color:var(--mute)}
+.yd-none{color:var(--mute);font-size:14px}
+.yd-row-pair{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--panel2)}
+.yd-row-pair.on{border-color:#22C55E}
+.yd-rp-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.yd-rp-top b{font-size:16px}.yd-rp-n{margin-left:auto;color:var(--mute);font-size:13px}
+.yd-cov{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.yd-cov span{font-size:13px;padding:4px 9px;border-radius:999px;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3);color:var(--ink)}
+.yd-rp-act{display:flex;gap:8px;align-items:center}
+.yd-dlg .yd-b{flex:0 0 auto;width:auto;height:auto;min-height:40px;padding:9px 18px}
+.yd-b{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 16px;font:600 14px Inter,system-ui,sans-serif;min-height:40px;cursor:pointer}
+.yd-b.go{border-color:transparent;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.1) 48%,rgba(255,255,255,0) 52%),linear-gradient(180deg,#189A4A,#0F6630);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.yd-msg{font-size:13.5px;color:var(--mute)}.yd-msg.err{color:#F87171}
+.yd-msg:empty,.yd-pairs:empty{display:none!important}
+.yd-dlg .yd-f{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:13px;color:var(--mute)}
+.yd-dlg select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:500 15px Inter,system-ui,sans-serif}
+.yd-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin-bottom:12px}
+.yd-tabs button{flex:1;border:0;border-radius:9px;padding:9px 10px;font:600 13.5px Inter,system-ui,sans-serif;color:var(--mute);background:transparent;cursor:pointer;min-height:40px}
+.yd-tabs button[aria-selected=true]{color:#fff;background:linear-gradient(180deg,#189A4A,#0F6630)}
+.yd-steps{margin:0 0 10px;padding-left:22px;display:flex;flex-direction:column;gap:10px}
+.yd-steps li>b{display:block;margin-bottom:2px}.yd-steps li span{color:var(--mute);font-size:14px;line-height:1.45}
+.yd-steps a,.yd-dlg .small a{color:#86EFAC}
+.yd-shot{display:block;width:100%;height:auto;margin-top:8px;border-radius:12px;border:1px solid var(--line)}
+.yd-dlg .set-in{max-height:calc(100dvh - 40px);overflow-y:auto}
+</style>
 </head>
 <body>
+<script src="/yourdata.js"></script>
 <script src="/landing.js"></script>
 <script>
 /* Second LookFx standalone runtime.
@@ -1114,7 +1153,7 @@ body.btfs-on{overflow:hidden}
 }
 </style>
 <div class="bthead">
- <div><h1>Backtest</h1><p class="muted">Jump to a random moment on one of the 7 majors. The future is hidden — step forward candle by candle, mark up the chart and place your trade.</p></div>
+ <div><h1>Backtest</h1><p class="muted">Practise on a generated demo chart, or add your own free data file for real price history. The future is hidden: step forward candle by candle, mark up the chart and place your trade.</p></div>
 </div>
 <div class="btbar" role="toolbar" aria-label="Replay controls">
  <label class="btpairsel" title="Pair for the next random start"><span>Pair</span><select id="btPair" aria-label="Pair"></select></label>
@@ -2153,7 +2192,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.90 · ECB rates</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.91 · Demo / Real data</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -3377,9 +3416,11 @@ async function randomStart(){
  const ukHour=t=>+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/London'}).format(new Date(t))%24;
  for(;;){const d=new Date(min+Math.random()*(max-min));const h=8+Math.floor(Math.random()*9),m=15*Math.floor(Math.random()*4);d.setUTCHours(h,m,0,0);T=d.getTime();T-=(ukHour(T)-h)*36e5;
   const wd=new Date(T).getUTCDay(),uh=ukHour(T);if(wd>=1&&wd<=4&&uh>=8&&uh<17)break}
+ const LP=window.__slLocal&&window.__slLocal.pick();if(LP&&!LP.oanda)T=LP.T;
+ if(LP&&LP.locked){S={...S,pair:LP.pair,T,cursor:T,data:{},loading:{},demo:false,ready:false};render();setInfo();msg(LP.title,LP.body);if(LP.bind)LP.bind();return}
  const pk=proLocked('btpair')&&!BT_FREE.includes($b('#btPair').value)?'EURUSD':$b('#btPair').value;
  const pool=pk==='random-all'?PAIRS_ALL:PAIRS7;
- S={pair:PAIRS_ALL.includes(pk)?pk:pool[Math.floor(Math.random()*pool.length)],T,cursor:T,tf:S.tf,data:{},loading:{},demo:S.forceDemo||false,forceDemo:S.forceDemo,ready:false};
+ S={pair:LP&&!LP.oanda?LP.pair:(PAIRS_ALL.includes(pk)?pk:pool[Math.floor(Math.random()*pool.length)]),T,cursor:T,tf:S.tf,data:{},loading:{},demo:window.__slLocal?!LP:(S.forceDemo||false),forceDemo:S.forceDemo,ready:false};
  view={sp:8,off:8,auto:true,mid:0,rng:1};msg('Loading…','Fetching price history');setInfo();
  try{
   if(S.demo)makeDemo();
@@ -3406,7 +3447,7 @@ async function setTF(tf){S.tf=tf;document.querySelectorAll('#v-backtest [data-tf
  window.__btPairDeco=()=>{const lk=proLocked('btpair');sp.querySelectorAll('option').forEach(o=>{const b=LBL[o.value]||o.value.slice(0,3)+'/'+o.value.slice(3);o.textContent=lk&&!BT_FREE.includes(o.value)?b+'  🔒 Pro':b});
   if(lk&&!BT_FREE.includes(sp.value)){sp.value='EURUSD';last='EURUSD'}};window.__btPairDeco();
  sp.onchange=()=>{if(!BT_FREE.includes(sp.value)&&proLocked('btpair')&&!proGate('btpair')){sp.value=last;return}last=sp.value;try{localStorage.setItem('bt-pair',sp.value)}catch(e){};if(S.ready)randomStart()}}
-$b('#btRandom').onclick=randomStart;
+$b('#btRandom').onclick=randomStart;window.__btRandom=randomStart;
 const saveOpt=()=>{try{localStorage.setItem('bt-opts',JSON.stringify(opt))}catch(e){}};
 const IND_KEYS=['nogap','st','sess','ema','ema2','sma','bb','rsi','atr'];
 const syncOpt=()=>{const n=IND_KEYS.filter(k=>k==='ema2'?opt.ema&&opt.ema2:opt[k]).length;$b('#btIndN').textContent=n};syncOpt();

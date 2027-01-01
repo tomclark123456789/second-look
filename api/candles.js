@@ -2,7 +2,10 @@
 //   GET /api/candles?pair=EURUSD&tf=H4&to=<unix ms>&count=300    → candles ending at `to`
 //   GET /api/candles?pair=EURUSD&tf=H4&from=<unix ms>&count=500  → candles starting at `from`
 // Needs OANDA_API_KEY in Vercel (a practice/demo token works). Set OANDA_ENV=live for a live-account token.
-import { clean, getUser, STRIPE_KEY } from './_lib.js';
+// PRIVATE: OANDA's API licence is for the account holder's own use, so only signed-in users whose email is in
+// OANDA_EMAILS (comma-separated, set in Vercel) get these prices. Everyone else backtests on demo charts or their own data files.
+//   GET /api/candles?access=1  → { oanda: true|false } for the signed-in user
+import { clean, getUser } from './_lib.js';
 
 const TF = { W: 'W', D: 'D', H4: 'H4', H2: 'H2', H1: 'H1', M30: 'M30', M15: 'M15', M5: 'M5', M1: 'M1' };
 const PAIRS = ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'NZDUSD',
@@ -13,11 +16,12 @@ export default async function handler(req, res) {
   const key = clean(process.env.OANDA_API_KEY);
   if (!key) return res.status(503).json({ code: 'nodata', error: 'Price history is not connected yet' });
 
-  // Backtest needs an account when payments are switched on (Free gets random pairs, Pro can pick the pair)
-  if (STRIPE_KEY()) {
-    const user = await getUser(req);
-    if (!user) return res.status(401).json({ code: 'login', error: 'Sign in to use Backtest' });
-  }
+  const allowed = clean(process.env.OANDA_EMAILS).toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+  const user = allowed.length ? await getUser(req).catch(() => null) : null;
+  const ok = !!(user && user.email && allowed.includes(String(user.email).toLowerCase()));
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (req.query?.access) return res.status(200).json({ oanda: ok });
+  if (!ok) return res.status(403).json({ code: 'private', error: 'Built-in price history is private. Use a demo chart or add your own data.' });
   const pair = String(req.query?.pair || '').toUpperCase();
   const tf = TF[String(req.query?.tf || '')];
   const count = Math.min(5000, Math.max(1, parseInt(req.query?.count, 10) || 300));
@@ -38,7 +42,7 @@ export default async function handler(req, res) {
       o: +c.mid.o, h: +c.mid.h, l: +c.mid.l, c: +c.mid.c,
     }));
     // Past prices never change; cache in the user's browser only (a shared CDN copy would skip the Pro check)
-    res.setHeader('Cache-Control', STRIPE_KEY() ? 'private, max-age=86400' : 'public, s-maxage=86400, max-age=3600');
+    res.setHeader('Cache-Control', 'private, max-age=86400');   // never a shared/CDN copy: private data
     return res.status(200).json({ pair, tf, candles });
   } catch (e) {
     return res.status(502).json({ error: 'Could not reach the price feed' });
