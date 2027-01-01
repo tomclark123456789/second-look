@@ -150,8 +150,9 @@
 
  const GUIDE={
   ios:{t:'Phone / web',s:[
-   ['Open HistData','Tap <a href="https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData</a> and pick your pair (e.g. EUR/USD).'],
-   ['Download the years you want','Scroll down past the months to the years. Tap a year, then tap the blue <b>.zip</b> link. Do this for each year (e.g. 2022 to 2025).'],
+   ['Open HistData and tap your pair','Tap <a href="https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData</a>, then tap your pair (e.g. EUR/USD).','/guide/histdata-1-pair.png'],
+   ['Tap a year','Scroll down past the months to the years and tap one (e.g. 2025).','/guide/histdata-2-years.png'],
+   ['Tap the .zip link','This downloads the year. Go back and repeat for each year you want (e.g. 2022 to 2025).','/guide/histdata-3-zip.png'],
    ['Add them here','Tap <b>Add data file</b> and select all the zips at once.']],
    note:'No need to unzip. Add more years or months any time.'},
   mt5:{t:'MT5',s:[
@@ -167,7 +168,7 @@
   const paint=k=>{const G=GUIDE[k];g.innerHTML=`<div class="set-in"><div class="set-top"><h2>Get real chart data</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
    <p class="muted" style="margin:4px 0 12px">Download free 1-minute data, then add it here. It stays on this device.</p>
    <div class="yd-tabs" role="tablist">${Object.keys(GUIDE).map(x=>`<button type="button" role="tab" data-gt="${x}" aria-selected="${x===k}">${GUIDE[x].t}</button>`).join('')}</div>
-   <ol class="yd-steps">${G.s.map(([h,b])=>`<li><b>${h}</b><span>${b}</span></li>`).join('')}</ol><p class="muted small">${G.note}</p>
+   <ol class="yd-steps">${G.s.map(([h,b,im])=>`<li><b>${h}</b><span>${b}</span>${im?`<img src="${im}" alt="" loading="lazy" class="yd-shot">`:''}</li>`).join('')}</ol><p class="muted small">${G.note}</p>
    <div class="set-foot"><span></span><button type="button" class="set-done" data-x>Got it</button></div></div>`};
   paint('ios');g.showModal()}
 
