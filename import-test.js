@@ -113,18 +113,22 @@
  const say=(m,err)=>{const e=$&&$.querySelector('#ydMsg');if(e){e.textContent=m||'';e.className='yd-msg'+(err?' err':'')}};
  function restart(){if(window.__btRandom)window.__btRandom()}
 
- async function importFile(file){
-  say('Reading '+file.name+'…');
-  try{const d=await parseFile(file,p=>say('Reading '+file.name+'… '+Math.round(p*100)+'%'));
+ const answers={};
+ async function importFiles(list){const files=[...list].sort((a,b)=>a.name.localeCompare(b.name));for(const k in answers)delete answers[k];
+  for(let i=0;i<files.length;i++){const ok=await importFile(files[i],files.length>1?` (${i+1} of ${files.length})`:'');if(ok===false)break}}
+ async function importFile(file,of){of=of||'';
+  say('Reading '+file.name+of+'…');
+  try{const d=await parseFile(file,p=>say('Reading '+file.name+of+'… '+Math.round(p*100)+'%'));
    let pair=guessPair(file.__inner||file.name)||guessPair(file.name);
-   const ask=await confirmDlg(file.name,d,pair);if(!ask)return say('');pair=ask.pair;
+   const key=(pair||'?')+'|'+d.fmt;let ask=answers[key];
+   if(!ask){ask=await confirmDlg(file.name,d,pair);if(!ask){say('');return false}answers[key]=ask}pair=ask.pair;
    shift(d,ask.tz);const prev=L.pairs[pair];const m=merge(prev,d);
    const rec={pair,t:m.t,o:m.o,h:m.h,l:m.l,c:m.c,src:d.fmt,added:Date.now()};
    L.pairs[pair]=rec;Object.keys(L.agg).forEach(k=>{if(k.indexOf(pair)===0)delete L.agg[k]});
    try{await store.put(rec)}catch(e){say('Loaded, but this browser couldn\'t save it for next time (storage full?).',true)}
    L.sel=pair;L.mode='mine';draw();
    say(`${pl(pair)} ready: ${m.t.length.toLocaleString('en-GB')} candles, ${fmtM(m.t[0])} – ${fmtM(m.t[m.t.length-1])}.`);restart();
-  }catch(e){say(e.message||'That file couldn\'t be read.',true)}}
+  }catch(e){say((e.message||'That file couldn\'t be read.')+' ('+file.name+')',true)}}
 
  function confirmDlg(name,d,pair){return new Promise(ok=>{const g=document.createElement('dialog');g.className='setdlg yd-dlg';g.setAttribute('aria-label','Check your file');
   const tz=TZ_DEFAULT[d.fmt]??0;const tzs=[[-5,'New York (UTC−5)'],[0,'UTC / GMT'],[1,'UTC+1'],[2,'UTC+2 (most MetaTrader brokers)'],[3,'UTC+3']];
@@ -142,9 +146,9 @@
   ios:{t:'iPhone / any browser',s:[
    ['Open the free data page','Tap <a href="https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData: free 1-minute data</a>. It opens in Safari. No account or MetaTrader needed.'],
    ['Pick your pair','Scroll the list and tap your pair, e.g. <b>EUR/USD</b>.'],
-   ['Download a month or a year','Tap a month (this year) or a whole year (past years). On the next page, tap the blue <b>HISTDATA_COM_ASCII…zip</b> link. It saves to <b>Files → Downloads</b>.'],
-   ['Pick it here','Come back, tap <b>Add data file</b> and pick the zip from <b>Downloads</b>. No need to unzip it.']],
-   note:'Add more months any time: pick the next file and it joins onto the same pair.'},
+   ['Download a year and this year\'s months','Past years come as one file (e.g. <b>2025 – Full Year</b>); this year is month by month. On each page, tap the blue <b>HISTDATA_COM_ASCII…zip</b> link. Files save to <b>Files → Downloads</b>.'],
+   ['Add them here','Come back, tap <b>Add data file</b> and select all the zips at once. No need to unzip them: they join into one chart.']],
+   note:'About 2 years (last year plus this year\'s months) is plenty. Add new months any time and they join onto the same pair.'},
   mt5:{t:'MetaTrader 5',s:[
    ['Open the Symbols window','On your computer, open MetaTrader 5 and press <b>Ctrl + U</b> (or <b>View → Symbols</b>).'],
    ['Request 1-minute bars','Open the <b>Bars</b> tab, pick your pair, set <b>M1</b> and a date range, then press <b>Request</b>.'],
@@ -167,18 +171,18 @@
  function mount(){const v=document.getElementById('v-backtest');const bar=v&&v.querySelector('.btbar');if(!bar){return setTimeout(mount,200)}
   $=document.createElement('div');$.className='yd card';$.innerHTML=`
    <div class="yd-row"><div class="yd-sw" role="group" aria-label="Chart data"><button type="button" data-src="practice" aria-pressed="true">Practice chart</button><button type="button" data-src="mine" aria-pressed="false">Your data</button></div>
-   <div class="yd-act"><button type="button" class="btb go" id="ydAdd">+ Add data file</button><button type="button" class="btb" id="ydHow">How to get data</button><input type="file" id="ydFile" accept=".csv,.txt,.zip,text/csv,text/plain,application/zip" hidden></div></div>
+   <div class="yd-act"><button type="button" class="btb go" id="ydAdd">+ Add data file</button><button type="button" class="btb" id="ydHow">How to get data</button><input type="file" id="ydFile" accept=".csv,.txt,.zip,text/csv,text/plain,application/zip" multiple hidden></div></div>
    <div class="yd-pairs" id="ydPairs"></div><div class="yd-msg" id="ydMsg" role="status" aria-live="polite"></div>`;
   bar.parentNode.insertBefore($,bar);
   $.querySelector('#ydAdd').onclick=()=>$.querySelector('#ydFile').click();
   $.querySelector('#ydHow').onclick=guide;
-  $.querySelector('#ydFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
+  $.querySelector('#ydFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)};
   $.addEventListener('click',async e=>{const s=e.target.closest('[data-src]'),p=e.target.closest('[data-pick]'),d=e.target.closest('[data-del]');
    if(s){if(s.dataset.src==='mine'&&!Object.keys(L.pairs).length){guide();return}L.mode=s.dataset.src;if(L.mode==='mine'&&!L.sel)L.sel=Object.keys(L.pairs)[0];draw();say('');restart()}
    if(p){L.sel=p.dataset.pick;L.mode='mine';draw();restart()}
    if(d){const k=d.dataset.del;if(!confirm('Remove '+pl(k)+' data from this device?'))return;delete L.pairs[k];try{await store.del(k)}catch(e){}
     if(L.sel===k){L.sel=Object.keys(L.pairs)[0]||null;if(!L.sel)L.mode='practice'}draw();restart()}});
-  ['dragover','drop'].forEach(ev=>v.addEventListener(ev,e=>{if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0])importFile(e.dataTransfer.files[0])}));
+  ['dragover','drop'].forEach(ev=>v.addEventListener(ev,e=>{if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop'&&e.dataTransfer.files.length)importFiles(e.dataTransfer.files)}));
   draw()}
  store.all().then(rows=>{(rows||[]).forEach(r=>L.pairs[r.pair]=r);const k=Object.keys(L.pairs);if(k.length){L.sel=k[0];L.mode='mine'}draw();if(k.length)setTimeout(restart,400)}).catch(()=>{});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
