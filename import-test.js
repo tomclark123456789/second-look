@@ -1,0 +1,172 @@
+/* Second LookFx: "Your data" import test (used only by /import-test.html).
+   Reads candle files the user picks (Dukascopy, MetaTrader 4/5, HistData), keeps them in this browser
+   (IndexedDB), and answers the Backtester's /api/candles requests from them. Nothing is uploaded. */
+(function(){
+ const PAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
+ const H=36e5, DAY=864e5, WK=7*DAY, SUN22=3*DAY+22*H;   // 1970-01-04 22:00 UTC, a Sunday: forex week start
+ const TF={M1:6e4,M5:3e5,M15:9e5,M30:18e5,H1:H,H2:2*H,H4:4*H,D:DAY,W:WK};
+ const bucket=(tf,t)=>{const d=TF[tf];
+  if(tf==='W')return Math.floor((t-SUN22)/WK)*WK+SUN22;
+  if(tf==='D')return Math.floor((t-22*H)/DAY)*DAY+22*H;          // forex day starts 22:00 UTC (5pm New York)
+  if(tf==='H4')return Math.floor((t-2*H)/d)*d+2*H;                 // 4h candles line up with the 22:00 day start
+  return Math.floor(t/d)*d};
+
+ /* ---------- storage (IndexedDB) ---------- */
+ const DB='sl-local-data';
+ const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('pairs',{keyPath:'pair'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ const tx=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('pairs',mode),s=t.objectStore('pairs');const r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
+ const store={all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))};
+
+ const L=window.__slLocal={mode:'practice',pairs:{},sel:null,agg:{},
+  pick(){if(this.mode!=='mine')return null;const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;
+   const i=Math.floor(p.t.length*(0.15+Math.random()*0.7));return {pair:p.pair,T:p.t[i]*1000}}};
+
+ /* ---------- candles for the Backtester ---------- */
+ function series(pair,tf){const key=pair+tf;if(L.agg[key])return L.agg[key];const p=L.pairs[pair];if(!p)return null;
+  const out=[];let cur=null;
+  for(let i=0;i<p.t.length;i++){const t=p.t[i]*1000,b=tf==='M1'?t:bucket(tf,t);
+   if(!cur||cur.t!==b){if(cur)out.push(cur);cur={t:b,o:p.o[i],h:p.h[i],l:p.l[i],c:p.c[i]}}
+   else{if(p.h[i]>cur.h)cur.h=p.h[i];if(p.l[i]<cur.l)cur.l=p.l[i];cur.c=p.c[i]}}
+  if(cur)out.push(cur);const r=4;out.forEach(c=>{const f=/JPY/.test(pair)?1e3:1e5;c.o=Math.round(c.o*f)/f;c.h=Math.round(c.h*f)/f;c.l=Math.round(c.l*f)/f;c.c=Math.round(c.c*f)/f});
+  return L.agg[key]=out}
+ const lb=(a,t)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].t<t)lo=m+1;else hi=m}return lo};
+ const _fetch=window.fetch.bind(window);
+ window.fetch=function(u,o){const s=typeof u==='string'?u:(u&&u.url)||'';
+  if(s.indexOf('/api/candles')!==0&&s.indexOf(location.origin+'/api/candles')!==0)return _fetch(u,o);
+  const q=new URL(s,location.href).searchParams,pair=q.get('pair'),tf=q.get('tf'),n=Math.min(5000,+q.get('count')||300),from=+q.get('from'),to=+q.get('to');
+  const a=TF[tf]&&series(pair,tf);
+  const json=(st,b)=>Promise.resolve(new Response(JSON.stringify(b),{status:st,headers:{'Content-Type':'application/json'}}));
+  if(!a)return json(404,{error:'Load a data file for '+pair+' first'});
+  let c;if(from>0){const i=lb(a,from);c=a.slice(i,i+n)}else{const i=lb(a,to+1);c=a.slice(Math.max(0,i-n),i)}
+  return json(200,{pair,tf,candles:c})};
+
+ /* ---------- reading files ---------- */
+ const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+ function parseTime(a,b){   // returns UTC ms as written in the file, or NaN
+  a=String(a).trim();b=b==null?'':String(b).trim();let m;
+  if(/^\d{12,13}$/.test(a))return +a;                                                     // epoch ms
+  if(/^\d{9,10}$/.test(a)&&!b)return +a*1000;                                             // epoch s
+  if((m=a.match(/^(\d{8})\s+(\d{6})$/)))a=m[1],b=m[2];                                     // HistData "20260101 170000"
+  if((m=a.match(/^(\d{4})(\d{2})(\d{2})$/))&&/^\d{6}$/.test(b))return Date.UTC(+m[1],m[2]-1,+m[3],+b.slice(0,2),+b.slice(2,4),+b.slice(4,6));
+  const full=(a+' '+b).trim();
+  if((m=full.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/)))return Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));   // 2026.12.31 09:00
+  if((m=full.match(/^(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/)))return Date.UTC(+m[3],m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0));   // 31.12.2026 09:00 (Dukascopy)
+  if((m=full.match(/^(\d{1,2})[ \-]([A-Za-z]{3})[a-z]*[ \-](\d{4})[ T]+(\d{1,2}):(\d{2})/))&&MON[m[2].toLowerCase()]!=null)return Date.UTC(+m[3],MON[m[2].toLowerCase()],+m[1],+m[4],+m[5]);
+  return NaN}
+ function guessPair(name){const s=String(name).toUpperCase().replace(/[^A-Z]/g,' ');const cur='EUR|GBP|USD|JPY|AUD|CAD|CHF|NZD';
+  const m=s.replace(/\s+/g,'').match(new RegExp('('+cur+')('+cur+')'));if(m&&PAIRS.includes(m[1]+m[2]))return m[1]+m[2];
+  const m2=String(name).toUpperCase().match(new RegExp('('+cur+')[^A-Z]?('+cur+')'));return m2&&PAIRS.includes(m2[1]+m2[2])?m2[1]+m2[2]:null}
+ async function parseFile(file,onProg){
+  let text=await file.text();const lines=text.split(/\r?\n/);text=null;
+  let i0=0;while(i0<lines.length&&!lines[i0].trim())i0++;
+  const first=lines[i0]||'';const delim=first.includes('\t')?'\t':first.split(';').length>3?';':',';
+  let fmt='Unknown';
+  if(/<DATE>/i.test(first))fmt='MetaTrader 5';else if(/gmt time|local time|utc/i.test(first))fmt='Dukascopy';else if(delim===';')fmt='HistData';else if(/^\d{4}\.\d{2}\.\d{2},\d{2}:\d{2},/.test(first))fmt='MetaTrader 4';
+  const T=[],O=[],Hh=[],Lo=[],C=[];let bad=0;
+  for(let i=i0;i<lines.length;i++){const ln=lines[i];if(!ln)continue;const f=ln.split(delim);if(f.length<5){bad++;continue}
+   let t,k;   // k = index of the Open column
+   if(/^\d{4}[.\-\/]\d{1,2}[.\-\/]\d{1,2}$/.test(f[0].trim())&&/^\d{1,2}:\d{2}/.test(f[1].trim())){t=parseTime(f[0],f[1]);k=2}
+   else if(/^\d{8}$/.test(f[0].trim())&&/^\d{6}$/.test((f[1]||'').trim())){t=parseTime(f[0],f[1]);k=2}
+   else{t=parseTime(f[0]);k=1}
+   const o=+f[k],h=+f[k+1],l=+f[k+2],c=+f[k+3];
+   if(!(t>0)||!(o>0)||!(h>0)||!(l>0)||!(c>0)){if(i!==i0)bad++;continue}
+   if(h<l||h<Math.max(o,c)-1e-9||l>Math.min(o,c)+1e-9){bad++;continue}
+   T.push(Math.round(t/1000));O.push(o);Hh.push(h);Lo.push(l);C.push(c);
+   if(i%50000===0){onProg&&onProg(i/lines.length);await new Promise(r=>setTimeout(r))}}
+  if(T.length<100)throw new Error('This file doesn\'t look like candle data. Use a .csv of 1-minute candles from Dukascopy, MetaTrader 4 or MetaTrader 5.');
+  // sort by time and drop duplicates
+  const idx=T.map((_,i)=>i).sort((a,b)=>T[a]-T[b]);const keep=[];for(let j=0;j<idx.length;j++)if(!j||T[idx[j]]!==T[idx[j-1]])keep.push(idx[j]);
+  const mk=(A,Ty)=>{const r=new Ty(keep.length);keep.forEach((x,j)=>r[j]=A[x]);return r};
+  const t=mk(T,Uint32Array);let step=Infinity;for(let j=1;j<Math.min(t.length,500);j++){const d=t[j]-t[j-1];if(d>0&&d<step)step=d}
+  return {fmt,bad,t,o:mk(O,Float32Array),h:mk(Hh,Float32Array),l:mk(Lo,Float32Array),c:mk(C,Float32Array),stepMin:Math.round(step/60)}}
+ const TZ_DEFAULT={'Dukascopy':0,'MetaTrader 4':2,'MetaTrader 5':2,'HistData':-5,'Unknown':0};
+ function shift(d,hours){if(!hours)return d;const s=hours*3600;for(let i=0;i<d.t.length;i++)d.t[i]-=s;return d}
+ function merge(a,b){if(!a)return b;const n=a.t.length+b.t.length,out={t:new Uint32Array(n),o:new Float32Array(n),h:new Float32Array(n),l:new Float32Array(n),c:new Float32Array(n)};
+  let i=0,j=0,k=0;while(i<a.t.length||j<b.t.length){let src,x;if(j>=b.t.length||(i<a.t.length&&a.t[i]<b.t[j]))src=a,x=i++;else if(i<a.t.length&&a.t[i]===b.t[j]){i++;continue}else src=b,x=j++;
+   out.t[k]=src.t[x];out.o[k]=src.o[x];out.h[k]=src.h[x];out.l[k]=src.l[x];out.c[k]=src.c[x];k++}
+  ['t','o','h','l','c'].forEach(f=>out[f]=out[f].slice(0,k));return out}
+
+ /* ---------- panel + guide ---------- */
+ const fmtM=s=>new Date(s*1000).toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
+ const pl=p=>p.slice(0,3)+'/'+p.slice(3);
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ let $=null;
+ function draw(){if(!$)return;const keys=Object.keys(L.pairs);
+  $.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.src===L.mode)));
+  const list=$.querySelector('#ydPairs');
+  list.innerHTML=keys.length?keys.map(k=>{const p=L.pairs[k];return `<span class="yd-pair${k===L.sel?' on':''}"><button type="button" data-pick="${k}" aria-pressed="${k===L.sel}"><b>${pl(k)}</b> <small>${fmtM(p.t[0])} – ${fmtM(p.t[p.t.length-1])}</small></button><button type="button" class="yd-x" data-del="${k}" aria-label="Remove ${pl(k)} data">×</button></span>`}).join('')
+   :'<span class="yd-none">No data files yet. Tap <b>Add data file</b>, or see <b>How to get data</b>.</span>'}
+ const say=(m,err)=>{const e=$&&$.querySelector('#ydMsg');if(e){e.textContent=m||'';e.className='yd-msg'+(err?' err':'')}};
+ function restart(){if(window.__btRandom)window.__btRandom()}
+
+ async function importFile(file){
+  say('Reading '+file.name+'…');
+  try{const d=await parseFile(file,p=>say('Reading '+file.name+'… '+Math.round(p*100)+'%'));
+   let pair=guessPair(file.name);
+   const ask=await confirmDlg(file.name,d,pair);if(!ask)return say('');pair=ask.pair;
+   shift(d,ask.tz);const prev=L.pairs[pair];const m=merge(prev,d);
+   const rec={pair,t:m.t,o:m.o,h:m.h,l:m.l,c:m.c,src:d.fmt,added:Date.now()};
+   L.pairs[pair]=rec;Object.keys(L.agg).forEach(k=>{if(k.indexOf(pair)===0)delete L.agg[k]});
+   try{await store.put(rec)}catch(e){say('Loaded, but this browser couldn\'t save it for next time (storage full?).',true)}
+   L.sel=pair;L.mode='mine';draw();
+   say(`${pl(pair)} ready: ${m.t.length.toLocaleString('en-GB')} candles, ${fmtM(m.t[0])} – ${fmtM(m.t[m.t.length-1])}.`);restart();
+  }catch(e){say(e.message||'That file couldn\'t be read.',true)}}
+
+ function confirmDlg(name,d,pair){return new Promise(ok=>{const g=document.createElement('dialog');g.className='setdlg yd-dlg';g.setAttribute('aria-label','Check your file');
+  const tz=TZ_DEFAULT[d.fmt]??0;const tzs=[[-5,'New York (UTC−5)'],[0,'UTC / GMT'],[1,'UTC+1'],[2,'UTC+2 (most MetaTrader brokers)'],[3,'UTC+3']];
+  g.innerHTML=`<form method="dialog" class="set-in"><div class="set-top"><h2>Check your file</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
+   <p class="muted" style="margin:4px 0 12px">${esc(name)} · found <b>${esc(d.fmt)}</b> format · ${d.t.length.toLocaleString('en-GB')} candles · ${fmtM(d.t[0])} – ${fmtM(d.t[d.t.length-1])}${d.stepMin>1?` · <b>${d.stepMin}-minute</b> candles (1-minute works best)`:''}${d.bad?` · ${d.bad.toLocaleString('en-GB')} line${d.bad===1?'':'s'} skipped`:''}</p>
+   <label class="yd-f">Pair<select name="pair">${PAIRS.map(p=>`<option value="${p}"${p===pair?' selected':''}>${pl(p)}</option>`).join('')}</select></label>
+   <label class="yd-f">Times in the file are in<select name="tz">${tzs.map(([v,l])=>`<option value="${v}"${v===tz?' selected':''}>${l}</option>`).join('')}</select></label>
+   <p class="muted small" style="margin:6px 0 0">Dukascopy files use UTC. MetaTrader files use your broker's server time, which is usually UTC+2.</p>
+   <div class="set-foot"><button type="button" class="btb" data-x>Cancel</button><button type="submit" class="set-done" value="ok">Use this file</button></div></form>`;
+  document.body.append(g);g.showModal();const done=v=>{g.close();g.remove();ok(v)};
+  g.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>done(null));g.addEventListener('cancel',()=>done(null));
+  g.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);done({pair:f.get('pair'),tz:+f.get('tz')})}})}
+
+ const GUIDE={
+  ios:{t:'iPhone / any browser',s:[
+   ['Open the free data page','Tap <a href="https://www.dukascopy.com/swiss/english/marketwatch/historical/" target="_blank" rel="noopener">Dukascopy Historical Data Export</a>. It opens in Safari. No MetaTrader needed.'],
+   ['Pick pair, 1 minute, dates','Choose your pair (e.g. EUR/USD), set the candle time frame to <b>1 minute</b> and pick your dates. One year is a good start.'],
+   ['Download the CSV','Tap <b>Download</b> and choose <b>CSV</b>. Safari saves it to <b>Files → Downloads</b>.'],
+   ['Pick it here','Come back, tap <b>Add data file</b> and pick it from <b>Downloads</b>.']],
+   note:'If Dukascopy doesn\'t work for you, <a href="https://www.histdata.com/download-free-forex-data/" target="_blank" rel="noopener">HistData.com</a> has free 1-minute files by month (they download as a zip: tap it in Files to unzip).'},
+  mt5:{t:'MetaTrader 5',s:[
+   ['Open the Symbols window','On your computer, open MetaTrader 5 and press <b>Ctrl + U</b> (or <b>View → Symbols</b>).'],
+   ['Request 1-minute bars','Open the <b>Bars</b> tab, pick your pair, set <b>M1</b> and a date range, then press <b>Request</b>.'],
+   ['Export the file','Press <b>Export Bars</b> and save the <b>.csv</b> file.'],
+   ['Pick it here','Tap <b>Add data file</b> and choose the file.']],note:'The MetaTrader phone apps can\'t export files, so this needs a computer.'},
+  mt4:{t:'MetaTrader 4',s:[
+   ['Open the History Center','On your computer, open MetaTrader 4 and press <b>F2</b> (or <b>Tools → History Center</b>).'],
+   ['Pick the pair and M1','Open your pair and double-click <b>1 Minute (M1)</b>. Press <b>Download</b> if it\'s empty.'],
+   ['Export the file','Press <b>Export</b> and save it as <b>.csv</b>.'],
+   ['Pick it here','Tap <b>Add data file</b> and choose the file.']],note:'The MetaTrader phone apps can\'t export files, so this needs a computer.'}};
+ function guide(){let g=document.getElementById('ydGuide');if(!g){g=document.createElement('dialog');g.id='ydGuide';g.className='setdlg yd-dlg';g.setAttribute('aria-label','How to get data');document.body.append(g);
+   g.addEventListener('click',e=>{if(e.target===g||e.target.closest('[data-x]'))g.close();const t=e.target.closest('[data-gt]');if(t)paint(t.dataset.gt)})}
+  const paint=k=>{const G=GUIDE[k];g.innerHTML=`<div class="set-in"><div class="set-top"><h2>Get real chart data</h2><button type="button" class="set-x" data-x aria-label="Close">×</button></div>
+   <p class="muted" style="margin:4px 0 12px">Download free 1-minute candles for one pair, then add the file here. Every time frame from 1m to weekly is built from it, and it stays on this device.</p>
+   <div class="yd-tabs" role="tablist">${Object.keys(GUIDE).map(x=>`<button type="button" role="tab" data-gt="${x}" aria-selected="${x===k}">${GUIDE[x].t}</button>`).join('')}</div>
+   <ol class="yd-steps">${G.s.map(([h,b])=>`<li><b>${h}</b><span>${b}</span></li>`).join('')}</ol><p class="muted small">${G.note}</p>
+   <div class="set-foot"><span></span><button type="button" class="set-done" data-x>Got it</button></div></div>`};
+  paint('ios');g.showModal()}
+
+ function mount(){const v=document.getElementById('v-backtest');const bar=v&&v.querySelector('.btbar');if(!bar){return setTimeout(mount,200)}
+  $=document.createElement('div');$.className='yd card';$.innerHTML=`
+   <div class="yd-row"><div class="yd-sw" role="group" aria-label="Chart data"><button type="button" data-src="practice" aria-pressed="true">Practice chart</button><button type="button" data-src="mine" aria-pressed="false">Your data</button></div>
+   <div class="yd-act"><button type="button" class="btb go" id="ydAdd">+ Add data file</button><button type="button" class="btb" id="ydHow">How to get data</button><input type="file" id="ydFile" accept=".csv,.txt,text/csv,text/plain" hidden></div></div>
+   <div class="yd-pairs" id="ydPairs"></div><div class="yd-msg" id="ydMsg" role="status" aria-live="polite"></div>`;
+  bar.parentNode.insertBefore($,bar);
+  $.querySelector('#ydAdd').onclick=()=>$.querySelector('#ydFile').click();
+  $.querySelector('#ydHow').onclick=guide;
+  $.querySelector('#ydFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
+  $.addEventListener('click',async e=>{const s=e.target.closest('[data-src]'),p=e.target.closest('[data-pick]'),d=e.target.closest('[data-del]');
+   if(s){if(s.dataset.src==='mine'&&!Object.keys(L.pairs).length){guide();return}L.mode=s.dataset.src;if(L.mode==='mine'&&!L.sel)L.sel=Object.keys(L.pairs)[0];draw();say('');restart()}
+   if(p){L.sel=p.dataset.pick;L.mode='mine';draw();restart()}
+   if(d){const k=d.dataset.del;if(!confirm('Remove '+pl(k)+' data from this device?'))return;delete L.pairs[k];try{await store.del(k)}catch(e){}
+    if(L.sel===k){L.sel=Object.keys(L.pairs)[0]||null;if(!L.sel)L.mode='practice'}draw();restart()}});
+  ['dragover','drop'].forEach(ev=>v.addEventListener(ev,e=>{if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0])importFile(e.dataTransfer.files[0])}));
+  draw()}
+ store.all().then(rows=>{(rows||[]).forEach(r=>L.pairs[r.pair]=r);const k=Object.keys(L.pairs);if(k.length){L.sel=k[0];L.mode='mine'}draw();if(k.length)setTimeout(restart,400)}).catch(()=>{});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+ window.__slLocalTest={parseFile,guessPair,series,bucket};
+})();
