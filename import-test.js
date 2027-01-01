@@ -140,7 +140,7 @@
 
  const GUIDE={
   ios:{t:'iPhone / any browser',s:[
-   ['Open the free data page','Tap <a href="https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData: free 1-minute data</a>. It opens in Safari. No account or MetaTrader needed.'],
+   ['Open the free data page','Tap <a href="https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes" target="_blank" rel="noopener">HistData: free 1-minute data</a>. It opens in Safari. No account or MetaTrader needed.'],
    ['Pick your pair','Scroll the list and tap your pair, e.g. <b>EUR/USD</b>.'],
    ['Download a month or a year','Tap a month (this year) or a whole year (past years). On the next page, tap the blue <b>HISTDATA_COM_ASCII…zip</b> link. It saves to <b>Files → Downloads</b>.'],
    ['Pick it here','Come back, tap <b>Add data file</b> and pick the zip from <b>Downloads</b>. No need to unzip it.']],
