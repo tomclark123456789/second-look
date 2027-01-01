@@ -1101,8 +1101,10 @@ button,.btn2,.go{transition:transform .08s ease,filter .15s ease,background-colo
 #v-backtest .btmain{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px}
 #v-backtest .bttools{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;align-self:start}
 #v-backtest .bttools .btb{width:40px;min-height:40px;padding:0;justify-content:center}
-#v-backtest .btwrap{position:relative;background:#FFFFFF;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(68vh,640px);min-height:360px;touch-action:none}
+#v-backtest .btwrap{position:relative;background:#FFFFFF;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:auto;min-height:max(360px,min(68vh,640px));touch-action:none}
+#v-backtest .btmain{align-items:stretch}
 #v-backtest canvas{display:block;width:100%;height:100%;cursor:crosshair}
+#v-backtest .btwrap>#btCv{position:absolute;inset:0}
 #v-backtest .btmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#4A4E59;pointer-events:none}
 #v-backtest .btmsg>div{max-width:460px;pointer-events:auto}
 #v-backtest .btmsg[hidden]{display:none}
@@ -2192,7 +2194,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.91 · Demo / Real data</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.92 · Taller chart</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
