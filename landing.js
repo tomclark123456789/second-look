@@ -91,7 +91,7 @@
 <div class="lp-glass lp-f">'+ic.fix+'<b>Corrections on your chart</b><p>See a better stop loss or entry drawn straight onto your screenshot.</p></div>\
 <div class="lp-glass lp-f">'+ic.list+'<b>Any strategy</b><p>Set &amp; forget, ICT, supply &amp; demand, trend, breakout, scalping, or your own custom rules.</p></div>\
 <div class="lp-glass lp-f">'+ic.journal+'<b>Journal and tracker</b><p>Every trade logged with your stats, plus a monthly report on your habits.</p></div>\
-<div class="lp-glass lp-f">'+ic.back+'<b>Backtester</b><p>Replay real charts from 1 minute to weekly, with indicators, sessions and drawing tools.</p></div>\
+<div class="lp-glass lp-f">'+ic.back+'<b>Backtester</b><p>Practise on demo charts, or add free real price data. 1 minute to weekly, with indicators, sessions and drawing tools.</p></div>\
 <div class="lp-glass lp-f">'+ic.game+'<b>Spot the pattern</b><p>A daily challenge and pattern game to sharpen your eye.</p></div>\
 <div class="lp-glass lp-f">'+ic.calc+'<b>Lot size calculator</b><p>Position size from your risk and stop, with live rates.</p></div>\
 <div class="lp-glass lp-f">'+ic.learn+'<b>Learn</b><p>Short lessons on structure, areas of interest, patterns, risk and psychology.</p></div>\

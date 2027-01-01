@@ -1,7 +1,7 @@
 // Second LookFx service worker: opens instantly and works offline for the app itself.
 // Pages: network first (always the latest version), cached copy if offline. Other files: cached, refreshed in the background.
 // Never caches /api (AI reviews, prices, billing) or other websites.
-const CACHE = 'slfx-v28';
+const CACHE = 'slfx-v29';
 const CORE = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/legal.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
