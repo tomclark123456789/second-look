@@ -4,6 +4,8 @@
 (function(){
  const PAIRS=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY','AUDJPY','CADJPY','CHFJPY','NZDJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDCAD','AUDCHF','AUDNZD','CADCHF','NZDCAD','NZDCHF'];
  const FREE=['EURUSD','GBPUSD','USDJPY'];
+ const MAJ7=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'];
+ const selEl=()=>document.getElementById('btPair');
  const locked=p=>!FREE.includes(p)&&!!(window.slProLocked&&window.slProLocked('btpair'));
  const H=36e5, DAY=864e5, WK=7*DAY, SUN22=3*DAY+22*H;   // 1970-01-04 22:00 UTC, a Sunday: forex week start
  const TF={M1:6e4,M5:3e5,M15:9e5,M30:18e5,H1:H,H2:2*H,H4:4*H,D:DAY,W:WK};
@@ -20,7 +22,10 @@
  const store={all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))};
 
  const L=window.__slLocal={mode:'practice',pairs:{},sel:null,agg:{},
-  pick(){if(this.mode!=='mine')return null;const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;if(locked(p.pair)){say('');return {locked:true,pair:p.pair,T:p.t[Math.floor(p.t.length/2)]*1000,title:pl(p.pair)+' needs Pro',
+  pick(){if(this.mode!=='mine')return null;const v=selEl()?selEl().value:this.sel;
+   if(v==='random'||v==='random-all'){const pool=Object.keys(this.pairs).filter(k=>(v==='random-all'||MAJ7.includes(k))&&!locked(k)&&this.pairs[k].t.length>=2000);
+    if(!pool.length)return null;this.sel=pool[Math.floor(Math.random()*pool.length)];draw()}else if(this.pairs[v])this.sel=v;
+   const p=this.pairs[this.sel];if(!p||p.t.length<2000)return null;if(locked(p.pair)){say('');return {locked:true,pair:p.pair,T:p.t[Math.floor(p.t.length/2)]*1000,title:pl(p.pair)+' needs Pro',
     body:'Backtesting '+pl(p.pair)+' is part of Pro. On the Free plan you can backtest EUR/USD, GBP/USD and USD/JPY.<br><br><button type="button" class="btb go" id="ydUp" style="pointer-events:auto">Unlock with Pro</button>',
     bind(){const u=document.getElementById('ydUp');if(u)u.onclick=()=>{if(window.slProGate)window.slProGate('btpair')}}}}
    const i=Math.floor(p.t.length*(0.15+Math.random()*0.7));return {pair:p.pair,T:p.t[i]*1000}}};
@@ -117,6 +122,11 @@
  function draw(){if(!$)return;const keys=Object.keys(L.pairs);
   $.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.src===L.mode)));
   const mine=L.mode==='mine';['#ydPairs','#ydMsg','.yd-act'].forEach(q=>{const el=$.querySelector(q);if(el)el.hidden=!mine});
+  const bt=document.getElementById('v-backtest');if(bt)bt.classList.toggle('yd-mine',mine);
+  const sp=selEl();if(sp){const have=Object.keys(L.pairs);
+   sp.querySelectorAll('option').forEach(o=>{if(o.value==='random')o.disabled=!have.some(k=>MAJ7.includes(k));else if(o.value==='random-all')o.disabled=!have.length;else o.disabled=!L.pairs[o.value]});
+   if(mine&&have.length&&(sp.selectedOptions[0]||{}).disabled){sp.value=L.sel&&L.pairs[L.sel]?L.sel:have[0]}
+   if(mine&&L.pairs[sp.value])L.sel=sp.value}
   const list=$.querySelector('#ydPairs');
   list.innerHTML=keys.length?keys.map(k=>{const p=L.pairs[k];return `<span class="yd-pair${k===L.sel?' on':''}"><button type="button" data-pick="${k}" aria-pressed="${k===L.sel}"><b>${pl(k)}</b>${locked(k)?' <small>🔒 Pro</small>':''} <small>${fmtM(p.t[0])} – ${fmtM(p.t[p.t.length-1])}</small></button><button type="button" class="yd-x" data-del="${k}" aria-label="Remove ${pl(k)} data">×</button></span>`}).join('')
    :'<span class="yd-none">No data yet. Tap <b>How to get data</b> to download it free, then <b>Add data file</b>.</span>'}
@@ -137,7 +147,7 @@
    const rec={pair,t:m.t,o:m.o,h:m.h,l:m.l,c:m.c,src:d.fmt,added:Date.now()};
    L.pairs[pair]=rec;
    try{await store.put(rec)}catch(e){say('Loaded, but this browser couldn\'t save it for next time (storage full?).',true)}
-   L.sel=pair;L.mode='mine';draw();
+   L.sel=pair;L.mode='mine';draw();if(selEl())selEl().value=pair;
    say(`${pl(pair)} ready: ${m.t.length.toLocaleString('en-GB')} candles, ${fmtM(m.t[0])} – ${fmtM(m.t[m.t.length-1])}.`);restart();
   }catch(e){say((e.message||'That file couldn\'t be read.')+' ('+file.name+')',true)}}
 
@@ -188,9 +198,10 @@
   $.querySelector('#ydFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)};
   $.addEventListener('click',async e=>{const s=e.target.closest('[data-src]'),p=e.target.closest('[data-pick]'),d=e.target.closest('[data-del]');
    if(s){L.mode=s.dataset.src;if(L.mode==='mine'&&!L.sel)L.sel=Object.keys(L.pairs)[0];draw();say('');restart()}
-   if(p){L.sel=p.dataset.pick;L.mode='mine';draw();restart()}
+   if(p){L.sel=p.dataset.pick;L.mode='mine';if(selEl())selEl().value=L.sel;draw();restart()}
    if(d){const k=d.dataset.del;if(!confirm('Remove '+pl(k)+' data from this device?'))return;delete L.pairs[k];try{await store.del(k)}catch(e){}
     if(L.sel===k){L.sel=Object.keys(L.pairs)[0]||null;if(!L.sel)L.mode='practice'}draw();restart()}});
+  const sp=selEl();if(sp)sp.addEventListener('change',()=>{if(L.mode!=='mine')return;if(L.pairs[sp.value])L.sel=sp.value;draw();setTimeout(restart,0)});
   ['dragover','drop'].forEach(ev=>v.addEventListener(ev,e=>{if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop'&&e.dataTransfer.files.length)importFiles(e.dataTransfer.files)}));
   draw()}
  store.all().then(rows=>{(rows||[]).forEach(r=>L.pairs[r.pair]=r);const k=Object.keys(L.pairs);if(k.length){L.sel=k[0];L.mode='mine'}draw();if(k.length)setTimeout(restart,400)}).catch(()=>{});

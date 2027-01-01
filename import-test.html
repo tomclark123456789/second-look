@@ -8,7 +8,8 @@
 <script>if(location.hash!=='#backtest')history.replaceState(null,'','#backtest');window.__slLanding=true;
 addEventListener('hashchange',()=>{if(location.hash!=='#backtest')location.hash='#backtest'});</script>
 <style>
-header.top nav,.btab,#v-backtest .btpairsel{display:none!important}
+header.top nav,.btab,#v-backtest:not(.yd-mine) .btpairsel{display:none!important}
+#btPair option:disabled{color:#6B7280}
 .yd-banner{background:linear-gradient(90deg,#1D4ED8,#2563EB);color:#fff;text-align:center;font:600 13px Inter,system-ui,sans-serif;padding:8px 12px}
 .yd{padding:12px 14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
 .yd-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
