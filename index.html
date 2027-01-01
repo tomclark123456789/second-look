@@ -2153,7 +2153,7 @@ drawProgress();show(cur,false);drawClock();setInterval(drawClock,1000);
 <style>
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
 </style>
-<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.89 · Learn menu fix</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
+<footer><div class="wrap"><span class="pill" style="margin-right:8px">Version 9.90 · ECB rates</span>Second LookFx is an educational tool for reviewing your own trades. It does not give buy or sell signals or financial advice, and it can misread a chart — always check the prices it lists. Trading carries a high risk of losing money.</div></footer>
 
 <script>
 {
@@ -2595,10 +2595,10 @@ try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v){for(const k of ['
 const money=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,maximumFractionDigits:c==='JPY'?0:2}).format(v)}catch(e){return v.toFixed(2)+' '+c}};
 let lastRateKey='';
 let liveKey='',liveId=0;
-async function fetchLive(A,Q,key){liveKey=key;const id=++liveId;$('#lRateHint').textContent='Getting the live rate…';
+async function fetchLive(A,Q,key){liveKey=key;const id=++liveId;$('#lRateHint').textContent='Getting the latest rate…';
  try{const r=await fetch(`/api/rates?from=${A}&to=${Q}`);const d=await r.json();if(id!==liveId)return;
   if(!r.ok||!(d.rate>0))throw 0;$('#lRate').value=+(+d.rate).toPrecision(6);calcLots();
-  $('#lRateHint').textContent=`Live: ${d.source}${d.time?' · '+String(d.time).slice(0,16).replace('T',' '):''}. You can type over it.`;}
+  $('#lRateHint').textContent=`${d.source}${d.time?' ('+String(d.time).slice(0,10)+')':''}. For today's exact price, type it in from your chart.`;}
  catch(e){if(id!==liveId)return;liveKey='';$('#lRateHint').textContent='Couldn’t load the live rate — type it in from your chart.';}}
 function calcLots(){
  const A=$('#lAcc').value,P=$('#lPair').value,B=P.slice(0,3),Q=P.slice(3),pip=Q==='JPY'?0.01:0.0001;
