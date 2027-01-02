@@ -66,3 +66,5 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;
+-- ===== Owner dashboard =====
+-- See supabase-dashboard.sql (run it once, with your own email filled in at the bottom).

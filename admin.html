@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Owner dashboard · Second LookFx</title>
+<link rel="icon" href="/icon-192.png?v=3">
+<meta name="theme-color" content="#2B2E34">
+<style>
+:root{--ink:#F3F5F8;--mute:#C3C9D2;--dim:#8B93A0;--line:rgba(255,255,255,.12);--card:rgba(255,255,255,.07);--green:#4ADE80;--red:#F87171;--blue:#60A5FA}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+ background:radial-gradient(700px 520px at 12% 8%,#4A4F58 0,rgba(74,79,88,0) 100%),radial-gradient(800px 600px at 92% 20%,#535862 0,rgba(83,88,98,0) 100%),
+ radial-gradient(700px 600px at 30% 70%,#0B0C0F 0,rgba(11,12,15,0) 100%),radial-gradient(800px 600px at 80% 95%,#4D525B 0,rgba(77,82,91,0) 100%),#1B1D22;background-attachment:fixed}
+.wrap{max-width:1100px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header img{width:44px;height:44px;border-radius:12px}
+h1{font-size:22px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--dim);font-size:13px}
+.sp{flex:1}
+a.btn,button.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:0;color:var(--ink);font-weight:600;font-size:14px;font-family:inherit;text-decoration:none;cursor:pointer;
+ background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.grid{display:grid;gap:12px}
+.g5{grid-template-columns:repeat(5,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.g5{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}}
+@media(max-width:520px){.g5{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.k{font-size:12.5px;color:var(--mute);font-weight:600}
+.v{font-size:30px;font-weight:800;letter-spacing:-.8px;margin-top:4px;font-variant-numeric:tabular-nums}
+.s{font-size:12.5px;color:var(--dim);margin-top:2px}
+.live .v{color:var(--green);display:flex;align-items:center;gap:10px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:p 1.8s infinite}
+@keyframes p{70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.bar{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:13px}
+.bar .t{height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.bar .t i{display:block;height:100%;border-radius:6px;background:var(--green)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--dim);font-size:13px;padding:6px 0}
+#chart svg{width:100%;height:220px;display:block}
+.leg{display:flex;gap:16px;font-size:12.5px;color:var(--mute);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.msg{max-width:520px;margin:12vh auto;text-align:center}
+.msg p{color:var(--mute);line-height:1.5}
+.note{color:var(--dim);font-size:12.5px;margin-top:18px;line-height:1.5}
+.warn{color:#FCD34D}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="msg"><p>Loading your dashboard…</p></div></div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), app = $('#app');
+  const fmt = n => (n ?? 0).toLocaleString('en-GB');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let cfg = null, timer = null;
+  const keyName = () => Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
+  const session = () => { try { const k = keyName(); return k ? JSON.parse(localStorage.getItem(k)) : null; } catch (e) { return null; } };
+  async function refresh() {
+    const s = session(); if (!s?.refresh_token) return null;
+    const r = await fetch(cfg.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: cfg.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const merged = { ...s, ...d, expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600) };
+    try { localStorage.setItem(keyName(), JSON.stringify(merged)); } catch (e) {}
+    return merged.access_token;
+  }
+  async function token() {
+    const s = session(); if (!s?.access_token) return null;
+    if ((s.expires_at || 0) * 1000 < Date.now() + 60000) return (await refresh()) || null;
+    return s.access_token;
+  }
+  function gate(title, text, btn) {
+    app.innerHTML = `<div class="msg"><img src="/icon-192.png?v=3" width="64" height="64" style="border-radius:16px" alt=""><h1 style="margin-top:14px">${title}</h1><p>${text}</p>${btn || '<a class="btn" href="/">Open Second LookFx</a>'}</div>`;
+  }
+  const card = (k, v, s, cls = '') => `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  const bars = (rows, total) => {
+    if (!rows?.length) return '<div class="empty">No visits yet this week.</div>';
+    const max = Math.max(...rows.map(r => r.n), 1);
+    return '<div class="bars">' + rows.map(r => `<div class="bar"><span title="${esc(r.k)}">${esc(r.k)}</span><div class="t"><i style="width:${(r.n / max * 100).toFixed(1)}%"></i></div><b>${fmt(r.n)}</b></div>`).join('') + '</div>';
+  };
+  function chart(daily) {
+    const W = 700, H = 220, P = { l: 34, r: 10, t: 12, b: 26 }, n = daily.length;
+    const maxV = Math.max(4, ...daily.map(d => d.v)), maxU = Math.max(4, ...daily.map(d => d.u));
+    const top = Math.max(maxV, maxU);
+    const cw = (W - P.l - P.r) / n, y = v => P.t + (H - P.t - P.b) * (1 - v / top);
+    let g = '';
+    for (let i = 0; i <= 4; i++) { const v = Math.round(top * i / 4), yy = y(v); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.08)"/><text x="${P.l - 6}" y="${yy + 4}" fill="#8B93A0" font-size="11" text-anchor="end">${v}</text>`; }
+    daily.forEach((d, i) => {
+      const x = P.l + i * cw, bw = cw * .55;
+      g += `<rect x="${x + (cw - bw) / 2}" y="${y(d.v)}" width="${bw}" height="${Math.max(0, H - P.b - y(d.v))}" rx="4" fill="#60A5FA" opacity=".85"><title>${d.d}: ${d.v} visits, ${d.u} sign-ups</title></rect>`;
+      if (i % 2 === 0 || n <= 7) { const dt = new Date(d.d + 'T12:00:00'); g += `<text x="${x + cw / 2}" y="${H - 8}" fill="#8B93A0" font-size="11" text-anchor="middle">${dt.getDate()} ${dt.toLocaleString('en-GB', { month: 'short' })}</text>`; }
+    });
+    const pts = daily.map((d, i) => `${P.l + i * cw + cw / 2},${y(d.u)}`).join(' ');
+    g += `<polyline points="${pts}" fill="none" stroke="#4ADE80" stroke-width="2.5" stroke-linejoin="round"/>`;
+    daily.forEach((d, i) => { g += `<circle cx="${P.l + i * cw + cw / 2}" cy="${y(d.u)}" r="3.5" fill="#4ADE80"><title>${d.d}: ${d.u} sign-ups</title></circle>`; });
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Visits and sign-ups over the last 14 days">${g}</svg>`;
+  }
+  function render(d) {
+    const s = d.site || {}, b = d.subs;
+    const cur = (b?.currency || 'gbp').toUpperCase(), money = p => (p / 100).toLocaleString('en-GB', { style: 'currency', currency: cur });
+    const conv = s.visits_7d ? (s.users_7d / s.visits_7d * 100).toFixed(1) + '%' : '–';
+    const when = new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    app.innerHTML = `
+    <header><img src="/icon-192.png?v=3" alt=""><div><h1>Owner dashboard</h1><div class="sub">Updated ${when} · refreshes every 30 seconds</div></div><div class="sp"></div>
+      <button class="btn" id="rf">Refresh</button><a class="btn" href="/">Back to the app</a></header>
+    <div class="grid g5">
+      ${card('On the site now', `<span class="dot"></span>${fmt(s.live)}`, 'in the last 2 minutes', 'live')}
+      ${card('Visits today', fmt(s.visits_today), `${fmt(s.visits_7d)} this week`)}
+      ${card('Sign-ups today', fmt(s.users_today), `${fmt(s.users_7d)} this week`)}
+      ${card('Pro subscribers', b ? fmt(b.pro) : '–', b ? `${fmt(b.trialing)} on free trial` : (d.subsError ? '<span class="warn">Stripe unavailable</span>' : 'Stripe not connected'))}
+      ${card('Monthly revenue', b ? money(b.mrr) : '–', 'from paying Pro (MRR)')}
+    </div>
+    <h2>Last 14 days</h2>
+    <div class="card" id="chart">${chart(s.daily || [])}<div class="leg"><span><i style="background:#60A5FA"></i>Visits</span><span><i style="background:#4ADE80"></i>Sign-ups</span></div></div>
+    <h2>Accounts and usage</h2>
+    <div class="grid g4">
+      ${card('Total accounts', fmt(s.users_total), `${fmt(s.users_30d)} in the last 30 days`)}
+      ${card('Active this week', fmt(s.active_7d), 'signed in in the last 7 days')}
+      ${card('AI reviews this month', fmt(s.reviews_month), `by ${fmt(s.reviewers_month)} ${s.reviewers_month === 1 ? 'person' : 'people'}`)}
+      ${card('Visit → sign-up', conv, 'this week')}
+    </div>
+    <h2>Subscriptions</h2>
+    <div class="grid g4">
+      ${card('Free trials', b ? fmt(b.trialing) : '–', b ? `${fmt(b.trials_started_7d)} started this week` : '')}
+      ${card('Monthly / yearly', b ? `${fmt(b.monthly)} / ${fmt(b.yearly)}` : '–', 'paying Pro plans')}
+      ${card('Set to cancel', b ? fmt(b.cancelling) : '–', b && b.past_due ? `<span class="warn">${fmt(b.past_due)} payment failed</span>` : 'at the end of their period')}
+      ${card('Cancelled', b ? fmt(b.cancelled_30d) : '–', 'in the last 30 days')}
+    </div>
+    <h2>This week's visits</h2>
+    <div class="grid g3">
+      <div class="card"><div class="k">Where visits came from</div>${bars(s.sources)}</div>
+      <div class="card"><div class="k">First section opened</div>${bars(s.pages)}</div>
+      <div class="card"><div class="k">Devices</div>${bars(s.devices)}<div class="s" style="margin-top:10px">${fmt(s.app_7d)} of ${fmt(s.visits_7d)} visits used the installed app</div></div>
+    </div>
+    <p class="note">Visits are counted anonymously: no cookies, no names or IP addresses, nothing saved on visitors' devices. A visit is one opening of the site or app. Your own visits on this device aren't counted. Subscription numbers come straight from Stripe${b ? '' : ' (add STRIPE_SECRET_KEY in Vercel to see them)'}.</p>`;
+    $('#rf').onclick = load;
+  }
+  async function load() {
+    try {
+      if (!cfg) cfg = await (await fetch('/api/config')).json();
+      const t = await token();
+      if (!t) return gate('Sign in first', 'Open Second LookFx, sign in with your owner account, then come back to this page.');
+      let r = await fetch('/api/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' });
+      if (r.status === 401) { const t2 = await refresh(); if (t2) r = await fetch('/api/admin', { headers: { Authorization: 'Bearer ' + t2 }, cache: 'no-store' }); }
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) return gate('Sign in first', 'Your sign-in has expired. Open Second LookFx, sign in again, then come back.');
+      if (r.status === 403) { clearInterval(timer); return gate('Private page', 'This dashboard is only available to the owner account.'); }
+      if (!r.ok) { clearInterval(timer); return gate('Almost there', esc(d.error || 'The dashboard could not load.'), '<a class="btn" href="/admin.html">Try again</a>'); }
+      try { localStorage.setItem('sl-no-stats', '1'); } catch (e) {}
+      render(d);
+    } catch (e) {
+      if (!app.querySelector('header')) gate('Could not load', 'Check your connection and try again.', '<a class="btn" href="/admin.html">Try again</a>');
+    }
+  }
+  load();
+  timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+})();
+</script>
+</body>
+</html>
