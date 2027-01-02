@@ -2,9 +2,11 @@
 // (the database checks this; see supabase-dashboard.sql). Subscriptions come from Stripe.
 import { getUser, SB_URL, SB_KEY, STRIPE_KEY, stripe } from './_lib.js';
 
-async function subStats() {
+const PERIODS = { '7d': 7, '30d': 30, '6m': 182, '1y': 365, all: 100000 };
+
+async function subStats(period) {
   if (!STRIPE_KEY()) return null;
-  const now = Date.now() / 1000, DAY = 86400;
+  const now = Date.now() / 1000, DAY = 86400, since = now - (PERIODS[period] || 7) * DAY;
   let after = '', all = [];
   for (let i = 0; i < 10; i++) {
     const d = await stripe('subscriptions?status=all&limit=100' + (after ? '&starting_after=' + after : ''));
@@ -12,13 +14,13 @@ async function subStats() {
     if (!d.has_more || !d.data?.length) break;
     after = d.data[d.data.length - 1].id;
   }
-  const out = { pro: 0, trialing: 0, past_due: 0, cancelling: 0, monthly: 0, yearly: 0, mrr: 0, new_7d: 0, trials_started_7d: 0, cancelled_30d: 0, currency: 'gbp' };
+  const out = { pro: 0, trialing: 0, past_due: 0, cancelling: 0, monthly: 0, yearly: 0, mrr: 0, new: 0, trials_started: 0, cancelled: 0, currency: 'gbp' };
   for (const s of all) {
     const item = s.items?.data?.[0], price = item?.price, qty = item?.quantity || 1;
     if (price?.currency) out.currency = price.currency;
-    if (s.status === 'canceled') { if ((s.canceled_at || 0) > now - 30 * DAY) out.cancelled_30d++; continue; }
+    if (s.status === 'canceled') { if ((s.canceled_at || 0) >= since) out.cancelled++; continue; }
     if (!['active', 'trialing', 'past_due'].includes(s.status)) continue;
-    if (s.created > now - 7 * DAY) { out.new_7d++; if (s.status === 'trialing') out.trials_started_7d++; }
+    if (s.created >= since) { out.new++; if (s.trial_start && s.trial_start >= since) out.trials_started++; }
     if (s.cancel_at_period_end) out.cancelling++;
     if (s.status === 'trialing') { out.trialing++; continue; }
     if (s.status === 'past_due') out.past_due++; else out.pro++;
@@ -33,13 +35,14 @@ async function subStats() {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
+  const period = PERIODS[req.query?.period] ? req.query.period : '7d';
   const user = await getUser(req).catch(() => null);
   if (!user) return res.status(401).json({ error: 'Sign in first.' });
   // The database decides who is the owner: this fails for everyone else.
   const r = await fetch(`${SB_URL()}/rest/v1/rpc/slfx_admin_stats`, {
     method: 'POST',
     headers: { apikey: SB_KEY(), Authorization: 'Bearer ' + user.token, 'Content-Type': 'application/json' },
-    body: '{}',
+    body: JSON.stringify({ p_period: period }),
   });
   if (!r.ok) {
     const t = await r.text().catch(() => '');
@@ -48,6 +51,6 @@ export default async function handler(req, res) {
   }
   const site = await r.json();
   let subs = null, subsError = null;
-  try { subs = await subStats(); } catch (e) { subsError = e.message || 'Could not reach Stripe'; }
-  return res.status(200).json({ site, subs, subsError, at: new Date().toISOString() });
+  try { subs = await subStats(period); } catch (e) { subsError = e.message || 'Could not reach Stripe'; }
+  return res.status(200).json({ period, site, subs, subsError, at: new Date().toISOString() });
 }
