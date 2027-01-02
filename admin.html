@@ -39,7 +39,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
 .bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:var(--dim);font-size:13px;padding:6px 0}
-#chart svg{width:100%;height:220px;display:block}
+#chart svg{width:100%;height:auto;display:block}
 .leg{display:flex;gap:16px;font-size:12.5px;color:var(--mute);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .msg{max-width:520px;margin:12vh auto;text-align:center}
 .msg p{color:var(--mute);line-height:1.5}
@@ -88,7 +88,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
     return '<div class="bars">' + rows.map(r => `<div class="bar"><span title="${esc(r.k)}">${esc(r.k)}</span><div class="t"><i style="width:${(r.n / max * 100).toFixed(1)}%"></i></div><b>${fmt(r.n)}</b></div>`).join('') + '</div>';
   };
   function chart(daily, bucket) {
-    const W = 700, H = 220, P = { l: 34, r: 10, t: 12, b: 26 }, n = daily.length || 1;
+    const W = Math.max(300, Math.round((document.querySelector('.wrap')?.clientWidth || 732) - 66)), H = 220, P = { l: 34, r: 10, t: 12, b: 26 }, n = daily.length || 1;
     const step = Math.ceil(n / 8), span = daily.length && daily[0].d.slice(0, 4) !== daily[daily.length - 1].d.slice(0, 4);
     const tick = ds => { const dt = new Date(ds + 'T12:00:00'); return bucket === 'month' ? dt.toLocaleString('en-GB', { month: 'short' }) + (span ? ' ' + String(dt.getFullYear()).slice(2) : '') : dt.getDate() + ' ' + dt.toLocaleString('en-GB', { month: 'short' }); };
     const what = bucket === 'month' ? 'month of ' : bucket === 'week' ? 'week of ' : '';
@@ -97,15 +97,26 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
     const cw = (W - P.l - P.r) / n, y = v => P.t + (H - P.t - P.b) * (1 - v / top);
     let g = '';
     for (let i = 0; i <= 4; i++) { const v = Math.round(top * i / 4), yy = y(v); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.08)"/><text x="${P.l - 6}" y="${yy + 4}" fill="#8B93A0" font-size="11" text-anchor="end">${v}</text>`; }
+    const cx = i => P.l + i * cw + cw / 2, base = H - P.b;
+    // hover areas + date labels
     daily.forEach((d, i) => {
-      const x = P.l + i * cw, bw = cw * .55;
-      g += `<rect x="${x + (cw - bw) / 2}" y="${y(d.v)}" width="${bw}" height="${Math.max(0, H - P.b - y(d.v))}" rx="${Math.min(4, bw / 3)}" fill="#60A5FA" opacity=".85"><title>${what}${tick(d.d)}: ${d.v} visits, ${d.u} sign-ups</title></rect>`;
-      if (i % step === 0) g += `<text x="${x + cw / 2}" y="${H - 8}" fill="#8B93A0" font-size="11" text-anchor="middle">${tick(d.d)}</text>`;
+      g += `<rect x="${P.l + i * cw}" y="${P.t}" width="${cw}" height="${base - P.t}" fill="transparent"><title>${what}${tick(d.d)}: ${d.v} visits, ${d.u} sign-ups</title></rect>`;
+      if (i % step === 0) g += `<text x="${cx(i)}" y="${H - 8}" fill="#8B93A0" font-size="11" text-anchor="middle">${tick(d.d)}</text>`;
     });
-    const pts = daily.map((d, i) => `${P.l + i * cw + cw / 2},${y(d.u)}`).join(' ');
-    g += `<polyline points="${pts}" fill="none" stroke="#4ADE80" stroke-width="2.5" stroke-linejoin="round"/>`;
-    if (n <= 40) daily.forEach((d, i) => { g += `<circle cx="${P.l + i * cw + cw / 2}" cy="${y(d.u)}" r="3.5" fill="#4ADE80"><title>${what}${tick(d.d)}: ${d.u} sign-ups</title></circle>`; });
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Visits and sign-ups">${g}</svg>`;
+    const line = k => daily.map((d, i) => `${cx(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join(' ');
+    // visits: soft blue area with a line on top
+    g += `<defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60A5FA" stop-opacity=".45"/><stop offset="1" stop-color="#60A5FA" stop-opacity="0"/></linearGradient>
+      <linearGradient id="ug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ADE80" stop-opacity=".18"/><stop offset="1" stop-color="#4ADE80" stop-opacity="0"/></linearGradient></defs>`;
+    if (daily.length) {
+      g += `<polygon points="${cx(0).toFixed(1)},${base} ${line('v')} ${cx(daily.length - 1).toFixed(1)},${base}" fill="url(#vg)"/>`;
+      g += `<polyline points="${line('v')}" fill="none" stroke="#60A5FA" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      g += `<polygon points="${cx(0).toFixed(1)},${base} ${line('u')} ${cx(daily.length - 1).toFixed(1)},${base}" fill="url(#ug)"/>`;
+      g += `<polyline points="${line('u')}" fill="none" stroke="#4ADE80" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (n <= 40) daily.forEach((d, i) => {
+        g += `<circle cx="${cx(i)}" cy="${y(d.v)}" r="3.5" fill="#60A5FA" pointer-events="none"/><circle cx="${cx(i)}" cy="${y(d.u)}" r="3.5" fill="#4ADE80" pointer-events="none"/>`;
+      });
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits and sign-ups">${g}</svg>`;
   }
   function render(d) {
     const s = d.site || {}, b = d.subs, L = lbl();
@@ -126,7 +137,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
       ${card('Monthly revenue', b ? money(b.mrr) : '–', 'from paying Pro (MRR)')}
     </div>
     <h2>${Head}: visits and sign-ups ${by}</h2>
-    <div class="card" id="chart">${chart(s.series || [], s.bucket)}<div class="leg"><span><i style="background:#60A5FA"></i>Visits</span><span><i style="background:#4ADE80"></i>Sign-ups</span></div></div>
+    <div class="card" id="chart">${chart(s.series || [], s.bucket)}<div class="leg"><span><i style="background:#60A5FA;border-radius:50%"></i>Visits</span><span><i style="background:#4ADE80;border-radius:50%"></i>Sign-ups</span></div></div>
     <h2>Accounts and usage · ${L}</h2>
     <div class="grid g4">
       ${card('New accounts', fmt(s.users), `${fmt(s.users_total)} accounts in total`)}
@@ -164,11 +175,13 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
       if (r.status === 403) { clearInterval(timer); return gate('Private page', 'This dashboard is only available to the owner account.'); }
       if (!r.ok) { clearInterval(timer); return gate('Almost there', esc(d.error || 'The dashboard could not load.'), '<a class="btn" href="/admin.html">Try again</a>'); }
       try { localStorage.setItem('sl-no-stats', '1'); } catch (e) {}
-      render(d);
+      lastData = d; render(d);
     } catch (e) {
       if (!app.querySelector('header')) gate('Could not load', 'Check your connection and try again.', '<a class="btn" href="/admin.html">Try again</a>');
     }
   }
+  let lastData = null, rz = 0;
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (lastData) render(lastData); }, 150); });
   load();
   timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
