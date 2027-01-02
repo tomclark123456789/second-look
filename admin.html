@@ -47,7 +47,12 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
 .warn{color:#FCD34D}
 .seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
+@media(max-width:560px){.seg{display:grid;grid-template-columns:1fr 1fr}.seg button,.seg select{width:100%}}
 .seg button{flex:1 0 auto;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg select{flex:1 0 auto;min-height:36px;padding:0 30px 0 14px;border:0;border-radius:10px;color:var(--mute);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;appearance:none;-webkit-appearance:none;
+ background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23C3C9D2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center}
+.seg select option{color:#111827;background:#fff}
+.seg select.on{color:#fff;background-color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"),linear-gradient(180deg,rgba(74,222,128,.55),rgba(21,128,61,.75));background-repeat:no-repeat;background-position:right 12px center,0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .seg button[aria-pressed=true]{color:#fff;background:linear-gradient(180deg,rgba(74,222,128,.55),rgba(21,128,61,.75));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 </style>
 </head>
@@ -59,9 +64,17 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
   const fmt = n => (n ?? 0).toLocaleString('en-GB');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let cfg = null, timer = null;
-  const PER = [['7d', '7 days', 'last 7 days'], ['30d', '30 days', 'last 30 days'], ['6m', '6 months', 'last 6 months'], ['1y', '1 year', 'last year'], ['all', 'All time', 'all time']];
-  let period = (() => { try { const v = localStorage.getItem('sl-admin-period'); return PER.some(p => p[0] === v) ? v : '7d'; } catch (e) { return '7d'; } })();
-  const lbl = () => PER.find(p => p[0] === period)[2];
+  // Periods: '7d', 'm:YYYY-MM' (a month), 'y:YYYY' (a year), 'all'. Months and years start from January 2027.
+  const FIRST = [2027, 1];
+  const nowL = () => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit' }).formatToParts(new Date()); return [+p.find(x => x.type === 'year').value, +p.find(x => x.type === 'month').value]; };
+  const months = () => { let [y, m] = nowL(); const out = []; while (y > FIRST[0] || (y === FIRST[0] && m >= FIRST[1])) { out.push(`${y}-${String(m).padStart(2, '0')}`); if (--m === 0) { m = 12; y--; } } return out; };
+  const years = () => { const out = []; for (let y = nowL()[0]; y >= FIRST[0]; y--) out.push(String(y)); return out; };
+  const mName = ym => new Date(ym + '-15T12:00:00').toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+  const valid = v => v === '7d' || v === 'all' || (/^m:\d{4}-\d{2}$/.test(v) && months().includes(v.slice(2))) || (/^y:\d{4}$/.test(v) && years().includes(v.slice(2)));
+  let period = (() => { try { const v = localStorage.getItem('sl-admin-period'); return valid(v) ? v : '7d'; } catch (e) { return '7d'; } })();
+  // Words for the current period: heading ("January 2027"), and "in …" phrases for the cards
+  const name = () => period === '7d' ? 'Last 7 days' : period === 'all' ? 'All time' : period.startsWith('m:') ? mName(period.slice(2)) : period.slice(2);
+  const inP = () => period === '7d' ? 'in the last 7 days' : period === 'all' ? 'all time' : 'in ' + name();
   const keyName = () => Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
   const session = () => { try { const k = keyName(); return k ? JSON.parse(localStorage.getItem(k)) : null; } catch (e) { return null; } };
   async function refresh() {
@@ -119,40 +132,44 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits and sign-ups">${g}</svg>`;
   }
   function render(d) {
-    const s = d.site || {}, b = d.subs, L = lbl();
+    const s = d.site || {}, b = d.subs, N = name(), IN = inP();
     const cur = (b?.currency || 'gbp').toUpperCase(), money = p => (p / 100).toLocaleString('en-GB', { style: 'currency', currency: cur });
     const conv = s.visits ? (s.users / s.visits * 100).toFixed(1) + '%' : '–';
     const when = new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const Head = L.charAt(0).toUpperCase() + L.slice(1);
     const by = s.bucket === 'month' ? 'per month' : s.bucket === 'week' ? 'per week' : 'per day';
     app.innerHTML = `
     <header><img src="/icon-192.png?v=3" alt=""><div><h1>Owner dashboard</h1><div class="sub">Updated ${when} · refreshes every 30 seconds</div></div><div class="sp"></div>
       <button class="btn" id="rf">Refresh</button><a class="btn" href="/">Back to the app</a></header>
-    <div class="seg" role="group" aria-label="Time period">${PER.map(p => `<button type="button" data-p="${p[0]}" aria-pressed="${p[0] === period}">${p[1]}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Time period">
+      <button type="button" data-p="7d" aria-pressed="${period === '7d'}">7 days</button>
+      <select id="pm" aria-label="Choose a month" class="${period.startsWith('m:') ? 'on' : ''}">${period.startsWith('m:') ? '' : '<option value="" selected>Month</option>'}${months().map(m => `<option value="m:${m}" ${period === 'm:' + m ? 'selected' : ''}>${mName(m)}</option>`).join('')}</select>
+      <select id="py" aria-label="Choose a year" class="${period.startsWith('y:') ? 'on' : ''}">${period.startsWith('y:') ? '' : '<option value="" selected>Year</option>'}${years().map(y => `<option value="y:${y}" ${period === 'y:' + y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      <button type="button" data-p="all" aria-pressed="${period === 'all'}">All time</button>
+    </div>
     <div class="grid g5">
       ${card('On the site now', `<span class="dot"></span>${fmt(s.live)}`, 'in the last 2 minutes', 'live')}
-      ${card('Visits today', fmt(s.visits_today), `${fmt(s.visits)} in the ${L}`.replace('in the all time', 'all time'))}
-      ${card('Sign-ups today', fmt(s.users_today), `${fmt(s.users)} in the ${L}`.replace('in the all time', 'all time'))}
+      ${card('Visits today', fmt(s.visits_today), `${fmt(s.visits)} ${IN}`)}
+      ${card('Sign-ups today', fmt(s.users_today), `${fmt(s.users)} ${IN}`)}
       ${card('Pro subscribers', b ? fmt(b.pro) : '–', b ? `${fmt(b.trialing)} on free trial` : (d.subsError ? '<span class="warn">Stripe unavailable</span>' : 'Stripe not connected'))}
       ${card('Monthly revenue', b ? money(b.mrr) : '–', 'from paying Pro (MRR)')}
     </div>
-    <h2>${Head}: visits and sign-ups ${by}</h2>
+    <h2>${N}: visits and sign-ups ${by}</h2>
     <div class="card" id="chart">${chart(s.series || [], s.bucket)}<div class="leg"><span><i style="background:#60A5FA;border-radius:50%"></i>Visits</span><span><i style="background:#4ADE80;border-radius:50%"></i>Sign-ups</span></div></div>
-    <h2>Accounts and usage · ${L}</h2>
+    <h2>Accounts and usage · ${N}</h2>
     <div class="grid g4">
       ${card('New accounts', fmt(s.users), `${fmt(s.users_total)} accounts in total`)}
-      ${card('Active users', fmt(s.active), `signed in during the ${L}`.replace('during the all time', 'at any time'))}
-      ${card('AI reviews', fmt(s.reviews), `by ${fmt(s.reviewers)} ${s.reviewers === 1 ? 'person' : 'people'}${period === '7d' || period === '30d' ? ' · whole months' : ''}`)}
-      ${card('Visit → sign-up', conv, L)}
+      ${card('Active users', fmt(s.active), period === 'all' ? 'signed in at any time' : 'signed in ' + IN.replace(/^in /, 'during '))}
+      ${card('AI reviews', fmt(s.reviews), `by ${fmt(s.reviewers)} ${s.reviewers === 1 ? 'person' : 'people'}${period === '7d' ? ' · whole months' : ''}`)}
+      ${card('Visit → sign-up', conv, N)}
     </div>
     <h2>Subscriptions</h2>
     <div class="grid g4">
-      ${card('Free trials now', b ? fmt(b.trialing) : '–', b ? `${fmt(b.trials_started)} started in the ${L}`.replace('in the all time', 'all time') : '')}
+      ${card('Free trials now', b ? fmt(b.trialing) : '–', b ? `${fmt(b.trials_started)} started ${IN}` : '')}
       ${card('Monthly / yearly', b ? `${fmt(b.monthly)} / ${fmt(b.yearly)}` : '–', 'paying Pro plans now')}
       ${card('Set to cancel', b ? fmt(b.cancelling) : '–', b && b.past_due ? `<span class="warn">${fmt(b.past_due)} payment failed</span>` : 'at the end of their period')}
-      ${card('Cancelled', b ? fmt(b.cancelled) : '–', L)}
+      ${card('Cancelled', b ? fmt(b.cancelled) : '–', N)}
     </div>
-    <h2>Visits · ${L}</h2>
+    <h2>Visits · ${N}</h2>
     <div class="grid g3">
       <div class="card"><div class="k">Where visits came from</div>${bars(s.sources)}</div>
       <div class="card"><div class="k">First section opened</div>${bars(s.pages)}</div>
@@ -160,14 +177,16 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:700}
     </div>
     <p class="note">Visits are counted anonymously: no cookies, no names or IP addresses, nothing saved on visitors' devices. A visit is one opening of the site or app, counted from when the dashboard was set up. Your own visits on this device aren't counted. AI reviews are counted per calendar month, so short periods include the whole current month. Subscription numbers come straight from Stripe${b ? '' : ' (add STRIPE_SECRET_KEY in Vercel to see them)'}.</p>`;
     $('#rf').onclick = load;
-    app.querySelectorAll('.seg button').forEach(bt => bt.onclick = () => { if (bt.dataset.p === period) return; period = bt.dataset.p; try { localStorage.setItem('sl-admin-period', period); } catch (e) {} app.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === bt))); load(); });
+    const pick = v => { if (!v || v === period) return; period = v; try { localStorage.setItem('sl-admin-period', period); } catch (e) {} load(); };
+    app.querySelectorAll('.seg button').forEach(bt => bt.onclick = () => pick(bt.dataset.p));
+    $('#pm').onchange = e => pick(e.target.value); $('#py').onchange = e => pick(e.target.value);
   }
   async function load() {
     try {
       if (!cfg) cfg = await (await fetch('/api/config')).json();
       const t = await token();
       if (!t) return gate('Sign in first', 'Open Second LookFx, sign in with your owner account, then come back to this page.');
-      const q = '/api/admin?period=' + period;
+      const q = '/api/admin?period=' + encodeURIComponent(period);
       let r = await fetch(q, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' });
       if (r.status === 401) { const t2 = await refresh(); if (t2) r = await fetch(q, { headers: { Authorization: 'Bearer ' + t2 }, cache: 'no-store' }); }
       const d = await r.json().catch(() => ({}));
